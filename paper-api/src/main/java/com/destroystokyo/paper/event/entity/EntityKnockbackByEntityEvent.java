@@ -15,11 +15,19 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEvent {
 
+    private final Entity directEntity;
     private final float knockbackStrength;
 
     @ApiStatus.Internal
+    @Deprecated(forRemoval = true)
     public EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
+        this(entity, hitBy, hitBy, cause, knockbackStrength, knockback);
+    }
+
+    @ApiStatus.Internal
+    public EntityKnockbackByEntityEvent(final LivingEntity entity, final Entity hitBy, final Entity directEntity, final EntityKnockbackEvent.Cause cause, final float knockbackStrength, final Vector knockback) {
         super(entity, cause, hitBy, knockback);
+        this.directEntity = directEntity;
         this.knockbackStrength = knockbackStrength;
     }
 
@@ -41,12 +49,24 @@ public class EntityKnockbackByEntityEvent extends EntityPushedByEntityAttackEven
     }
 
     /**
-     * Gets the causing entity. Same as {@link #getPushedBy()}.
+     * Gets the entity that is responsible for the hit. For explosions this is the entity that caused the explosion, if
+     * known, for example the player that primed the TNT. For projectiles this is the projectile itself, not its shooter.
+     * Same as {@link #getPushedBy()}.
      *
-     * @return the Entity which hit
+     * @return the entity that is responsible for the hit
+     * @see #getDirectEntity()
      */
     public Entity getHitBy() {
         return super.getPushedBy();
     }
 
+    /**
+     * Gets the entity that directly caused the knockback, for example the primed TNT rather than the player that ignited
+     * it. If there is no separate direct entity, this is the same as {@link #getHitBy()}.
+     *
+     * @return the entity that directly caused the knockback
+     */
+    public Entity getDirectEntity() {
+        return this.directEntity;
+    }
 }
