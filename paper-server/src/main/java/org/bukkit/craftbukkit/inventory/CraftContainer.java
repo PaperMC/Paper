@@ -245,9 +245,9 @@ public class CraftContainer extends AbstractContainerMenu {
                 this.addSlot(new Slot(top, 1 + col + row * 3, 30 + col * 18, 17 + row * 18, Slot.Section.INPUT));
             }
         }
-        // End copy from CraftingMenu
 
-        this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
+        this.addStandardInventorySlots(bottom, 8, 84);
+        // End copy from CraftingMenu
     }
 
     private void setupAnvil(Container top, Container bottom) {
@@ -261,23 +261,23 @@ public class CraftContainer extends AbstractContainerMenu {
     }
 
     private void setupSmithing(Container top, Container bottom) {
-        // This code copied from ContainerSmithing
+        // This code copied from SmithingMenu
         this.addSlot(new Slot(top, 0, 8, 48, Slot.Section.INPUT));
         this.addSlot(new Slot(top, 1, 26, 48, Slot.Section.INPUT));
         this.addSlot(new Slot(top, 2, 44, 48, Slot.Section.INPUT));
         this.addSlot(new Slot(top, 3, 98, 48, Slot.Section.RESULT));
-        // End copy from ContainerSmithing
+        // End copy from SmithingMenu
 
         this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
     }
 
     private void setupStoneCutter(Container top, Container bottom) {
-        // This code copied from StonecutterMenu and
+        // This code copied from StonecutterMenu
         this.addSlot(new Slot(top, 0, 20, 33, Slot.Section.INPUT));
         this.addSlot(new Slot(top, 1, 143, 33, Slot.Section.RESULT));
-        // End copy from StonecutterMenu
 
-        this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
+        this.addStandardInventorySlots(bottom, 8, 84);
+        // End copy from StonecutterMenu
     }
 
     @Override

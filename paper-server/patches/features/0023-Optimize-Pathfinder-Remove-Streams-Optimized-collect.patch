@@ -16,7 +16,7 @@ This lets us get faster foreach iteration, as well as avoids map lookups on
 the values when needed.
 
 diff --git a/net/minecraft/world/level/pathfinder/PathFinder.java b/net/minecraft/world/level/pathfinder/PathFinder.java
-index 911d3ebbfb889ed9a456dc95af14c3fd8009df4a..1239e056e81c4ca9b07158a1482e4bc8ba832352 100644
+index 911d3ebbfb889ed9a456dc95af14c3fd8009df4a..0d7fb9f9706403bbe6f2db72d2c8e44e9730f125 100644
 --- a/net/minecraft/world/level/pathfinder/PathFinder.java
 +++ b/net/minecraft/world/level/pathfinder/PathFinder.java
 @@ -54,20 +54,24 @@ public class PathFinder {
@@ -90,12 +90,12 @@ index 911d3ebbfb889ed9a456dc95af14c3fd8009df4a..1239e056e81c4ca9b07158a1482e4bc8
 -            return null;
 +        // Paper start - Perf: remove streams and optimize collection
 +        Path best = null;
-+        boolean entryListIsEmpty = reachedTargets.isEmpty();
-+        Comparator<Path> comparator = entryListIsEmpty
++        boolean emptyReachedTargets = reachedTargets.isEmpty();
++        Comparator<Path> comparator = emptyReachedTargets
 +            ? Comparator.comparingDouble(Path::getDistToTarget).thenComparingInt(Path::getNodeCount)
 +            : Comparator.comparingInt(Path::getNodeCount);
-+        for (Map.Entry<Target, BlockPos> entry : entryListIsEmpty ? targets : reachedTargets) {
-+            Path path = this.reconstructPath(entry.getKey().getBestNode(), entry.getValue(), !entryListIsEmpty);
++        for (Map.Entry<Target, BlockPos> entry : emptyReachedTargets ? targets : reachedTargets) {
++            Path path = this.reconstructPath(entry.getKey().getBestNode(), entry.getValue(), !emptyReachedTargets);
 +            if (best == null || comparator.compare(path, best) < 0) {
 +                best = path;
 +            }
