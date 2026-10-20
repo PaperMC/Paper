@@ -47,6 +47,9 @@ subprojects {
     }
 
     repositories {
+        mavenLocal { // TODO local testing only
+            content { includeGroup("org.geysermc.configurate") }
+        }
         mavenCentral()
         maven(paperMavenPublicUrl)
     }
