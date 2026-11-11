@@ -1,5 +1,7 @@
 package io.papermc.paper.world;
 
+import io.papermc.paper.registry.RegistryElement;
+import io.papermc.paper.registry.data.WorldClockRegistryEntry;
 import org.bukkit.Keyed;
 import org.jetbrains.annotations.ApiStatus;
 
@@ -9,5 +11,5 @@ import org.jetbrains.annotations.ApiStatus;
  * @see WorldClocks
  */
 @ApiStatus.NonExtendable
-public interface WorldClock extends Keyed {
+public interface WorldClock extends RegistryElement.Buildable<WorldClock, WorldClockRegistryEntry, WorldClockRegistryEntry.Builder>, Keyed {
 }
