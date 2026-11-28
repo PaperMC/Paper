@@ -46,11 +46,14 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.decoration.HangingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.illager.Vindicator;
+import net.minecraft.world.entity.monster.skeleton.WitherSkeleton;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -145,6 +148,12 @@ public class WorldConfiguration extends ConfigurationPart {
             public class ImmuneToWitherEffect extends ConfigurationPart {
                 public boolean wither = true;
                 public boolean witherSkeleton = true;
+            }
+
+            public boolean immuneToWither(final LivingEntity entity) {
+                if (entity instanceof WitherBoss && immuneToWitherEffect.wither) return true;
+                if (entity instanceof WitherSkeleton && immuneToWitherEffect.witherSkeleton) return true;
+                return false;
             }
         }
 

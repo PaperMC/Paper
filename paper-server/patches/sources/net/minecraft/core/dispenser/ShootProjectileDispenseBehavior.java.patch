@@ -1,0 +1,52 @@
+--- a/net/minecraft/core/dispenser/ShootProjectileDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/ShootProjectileDispenseBehavior.java
+@@ -48,17 +_,42 @@
+         Direction direction = source.state().getValue(DispenserBlock.FACING);
+         Position position = DispenserBlock.getDispensePosition(source, this.scale, this.offset);
+         if (dispensed.getItem() instanceof ProjectileItem projectileItem) {
+-            Projectile.spawnProjectileUsingShoot(
+-                projectileItem.asProjectile(level, position, dispensed, direction),
++            // Paper start - BlockDispenseEvent
++            ItemStack singleItemStack = dispensed.copyWithCount(1);
++            org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
++            org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleItemStack);
++
++            org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector(direction.getStepX(), direction.getStepY(), direction.getStepZ()));
++            level.getCraftServer().getPluginManager().callEvent(event);
++
++            if (event.isCancelled()) return DispenseResult.stoppingFailure();
++
++            boolean shrink = true;
++            if (!event.getItem().equals(craftItem)) {
++                shrink = false;
++                // Chain to handler for new item
++                ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++                if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
++            }
++            final ItemStack projectileStack = org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem());
++            // Paper end - BlockDispenseEvent
++            final Projectile.Delayed<Projectile> delayedProjectile = Projectile.spawnProjectileUsingShootDelayed( // Paper - projectile source
++                projectileItem.asProjectile(level, position, projectileStack, direction), // Paper - BlockDispenseEvent
+                 level,
+-                dispensed,
+-                direction.getStepX(),
+-                direction.getStepY(),
+-                direction.getStepZ(),
++                // Paper start - BlockDispenseEvent
++                projectileStack,
++                event.getVelocity().getX(),
++                event.getVelocity().getY(),
++                event.getVelocity().getZ(),
++                // Paper end - BlockDispenseEvent
+                 this.power,
+                 this.uncertainty
+             );
+-            dispensed.shrink(1);
++            // Paper start - BlockDispenseEvent
++            delayedProjectile.projectile().projectileSource = new org.bukkit.craftbukkit.projectiles.CraftBlockProjectileSource(source.blockEntity());
++            delayedProjectile.spawn();
++            if (shrink) dispensed.shrink(1);
++            // Paper end - BlockDispenseEvent
+             return DispenseBehavior.DispenseResult.success(dispensed);
+         } else {
+             return DispenseBehavior.DispenseResult.failure();
