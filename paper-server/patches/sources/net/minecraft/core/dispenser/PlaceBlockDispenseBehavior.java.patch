@@ -1,6 +1,6 @@
 --- a/net/minecraft/core/dispenser/PlaceBlockDispenseBehavior.java
 +++ b/net/minecraft/core/dispenser/PlaceBlockDispenseBehavior.java
-@@ -25,9 +_,28 @@
+@@ -25,9 +_,29 @@
              BlockPos relativePos = source.pos().relative(facing);
              Direction clickedFace = source.level().isEmptyBlock(relativePos.below()) ? facing : Direction.UP;
  
@@ -14,17 +14,18 @@
 +            if (event.isCancelled()) return DispenseResult.stoppingFailure();
 +
 +            boolean shrink = true;
++            ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
 +            if (!event.getItem().equals(craftItem)) {
 +                shrink = false;
 +                // Chain to handler for new item
-+                ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
 +                if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
 +            }
++            if (!(eventStack.getItem() instanceof final BlockItem newBlockItem)) return DispenseResult.redispense(eventStack);
 +            // CraftBukkit end
 +
              try {
 -                boolean placed = blockItem.place(new DirectionalPlaceContext(source.level(), relativePos, facing, dispensed, clickedFace)).consumesAction();
-+                boolean placed = blockItem.place(new DirectionalPlaceContext(source.level(), relativePos, facing, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()), clickedFace)).consumesAction(); // Paper - BlockDispenseEvent
++                boolean placed = newBlockItem.place(new DirectionalPlaceContext(source.level(), relativePos, facing, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()), clickedFace)).consumesAction(); // Paper - BlockDispenseEvent
                  if (placed) {
 +                    if (shrink) dispensed.shrink(1); // Paper - BlockDispenseEvent - vanilla shrink is in the place function above, manually handle it here
                      return DispenseBehavior.DispenseResult.success(dispensed);
