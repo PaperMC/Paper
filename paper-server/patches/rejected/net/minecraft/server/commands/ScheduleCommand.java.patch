@@ -1,0 +1,37 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/server/commands/ScheduleCommand.java b/net/minecraft/server/commands/ScheduleCommand.java
+index 113a305e6819973647e2d1d527a001d5f7e30953..779e26e83c5c960ed794cb66409f6d54b884867f 100644
+--- a/net/minecraft/server/commands/ScheduleCommand.java
++++ b/net/minecraft/server/commands/ScheduleCommand.java
+@@ -32,7 +32,7 @@ public class ScheduleCommand {
+     );
+     private static final SimpleCommandExceptionType ERROR_MACRO = new SimpleCommandExceptionType(Component.translatableEscape("commands.schedule.macro"));
+     private static final SuggestionProvider<CommandSourceStack> SUGGEST_SCHEDULE = (c, p) -> SharedSuggestionProvider.suggestResource(
+-        c.getSource().getServer().getScheduledEvents().getEventsIds().stream().map(Identifier::parse), p
++        c.getSource().getLevel().scheduledEvents.getEventsIds().stream().map(Identifier::parse), p // Paper - Make schedule command per-world
+     );
+ 
+     public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
+@@ -102,7 +102,7 @@ public class ScheduleCommand {
+ 
+         long tickTime = source.getLevel().getGameTime() + time;
+         Identifier callbackId = callback.getFirst();
+-        TimerQueue<MinecraftServer> queue = source.getServer().getScheduledEvents();
++        TimerQueue<MinecraftServer> queue = source.getLevel().scheduledEvents; // CraftBukkit - SPIGOT-6667: Use world specific function timer
+         Optional<CommandFunction<CommandSourceStack>> function = callback.getSecond().left();
+         if (function.isPresent()) {
+             if (function.get() instanceof MacroFunction) {
+@@ -131,7 +131,7 @@ public class ScheduleCommand {
+ 
+     private static int remove(final CommandSourceStack source, final Identifier id) throws CommandSyntaxException {
+         String stringId = id.toString();
+-        int count = source.getServer().getScheduledEvents().remove(stringId);
++        int count = source.getLevel().scheduledEvents.remove(stringId); // Paper - Make schedule command per-world
+         if (count == 0) {
+             throw ERROR_CANT_REMOVE.create(stringId);
+         }

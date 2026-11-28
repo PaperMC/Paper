@@ -1,0 +1,347 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
+index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d8fefaa58 100644
+--- a/net/minecraft/world/item/ItemStack.java
++++ b/net/minecraft/world/item/ItemStack.java
+@@ -190,9 +190,17 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+                 if (itemStack.isEmpty()) {
+                     output.writeVarInt(0);
+                 } else {
+-                    output.writeVarInt(itemStack.getCount());
++                    output.writeVarInt(io.papermc.paper.util.sanitizer.ItemComponentSanitizer.sanitizeCount(io.papermc.paper.util.sanitizer.ItemObfuscationSession.currentSession(), itemStack, itemStack.getCount())); // Paper - potentially sanitize count
+                     Item.STREAM_CODEC.encode(output, itemStack.typeHolder());
++                    // Paper start - adventure; conditionally render translatable components
++                    boolean prev = net.minecraft.network.chat.ComponentSerialization.DONT_RENDER_TRANSLATABLES.get();
++                    try (final io.papermc.paper.util.SafeAutoClosable ignored = io.papermc.paper.util.sanitizer.ItemObfuscationSession.withContext(c -> c.itemStack(itemStack))) { // pass the itemstack as context to the obfuscation session
++                        net.minecraft.network.chat.ComponentSerialization.DONT_RENDER_TRANSLATABLES.set(true);
+                     patchCodec.encode(output, itemStack.components.asPatch());
++                    } finally {
++                        net.minecraft.network.chat.ComponentSerialization.DONT_RENDER_TRANSLATABLES.set(prev);
++                    }
++                    // Paper end - adventure; conditionally render translatable components
+                 }
+             }
+         };
+@@ -204,7 +212,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+             public ItemStack decode(final RegistryFriendlyByteBuf input) {
+                 ItemStack itemStack = codec.decode(input);
+                 if (!itemStack.isEmpty()) {
+-                    RegistryOps<Unit> ops = input.registryAccess().createSerializationContext(NullOps.INSTANCE);
++                    RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registryAccess().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
+                     ItemStack.CODEC.encodeStart(ops, itemStack).getOrThrow(DecoderException::new);
+                 }
+ 
+@@ -369,12 +377,142 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+         } else {
+             ItemStack stackBeforeUse = this.copy();
+             Item usedItem = this.getItem();
+-            InteractionResult result = usedItem.useOn(context);
++            // CraftBukkit start - handle all block place event logic here
++            DataComponentPatch previousPatch = this.components.asPatch();
++            int previousCount = this.getCount();
++            ServerLevel level = (ServerLevel) context.getLevel();
++            boolean isBonemeal = usedItem == Items.BONE_MEAL;
++
++            if (!(usedItem instanceof BucketItem)) {
++                level.captureBlockStates = true;
++                level.captureTreeGeneration = isBonemeal;
++            }
++
++            List<org.bukkit.craftbukkit.block.CraftBlockState> capturedBlockStates;
++            List<net.minecraft.world.level.block.entity.BlockEntity> capturedBlockEntities;
++            org.bukkit.TreeType treeType;
++            InteractionResult result;
++            try {
++                result = usedItem.useOn(context);
++            } finally {
++                level.captureBlockStates = false;
++                level.captureTreeGeneration = false;
++
++                capturedBlockStates = new java.util.ArrayList<>(level.capturedBlockStates.values());
++                level.capturedBlockStates.clear();
++
++                capturedBlockEntities = new java.util.ArrayList<>(level.capturedBlockEntities.values());
++                level.capturedBlockEntities.clear();
++
++                treeType = net.minecraft.world.level.block.SaplingBlock.treeType;
++                net.minecraft.world.level.block.SaplingBlock.treeType = null;
++            }
++
++            DataComponentPatch newPatch = this.components.asPatch();
++            int newCount = this.getCount();
++            this.setCount(previousCount);
++            this.restorePatch(previousPatch);
++
++            if (result.consumesAction() && isBonemeal && !capturedBlockStates.isEmpty()) {
++                org.bukkit.Location location = org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level);
++                org.bukkit.event.world.StructureGrowEvent structureEvent = null;
++                if (treeType != null) {
++                    structureEvent = new org.bukkit.event.world.StructureGrowEvent(location, treeType, true, (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
++                    org.bukkit.Bukkit.getPluginManager().callEvent(structureEvent);
++                }
++
++                org.bukkit.event.block.BlockFertilizeEvent fertilizeEvent = new org.bukkit.event.block.BlockFertilizeEvent(org.bukkit.craftbukkit.block.CraftBlock.at(level, pos), (org.bukkit.entity.Player) player.getBukkitEntity(), (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates);
++                fertilizeEvent.setCancelled(structureEvent != null && structureEvent.isCancelled());
++                org.bukkit.Bukkit.getPluginManager().callEvent(fertilizeEvent);
++
++                if (!fertilizeEvent.isCancelled()) {
++                    // Change the stack to its new contents if it hasn't been tampered with.
++                    if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
++                        this.restorePatch(newPatch);
++                        this.setCount(newCount);
++                    }
++                    for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
++                        // SPIGOT-7572 - Move fix for SPIGOT-7248 to CapturedBlockState, to allow bees in bee nest
++                        snapshot.place(snapshot.getFlags());
++                        level.checkCapturedTreeStateForObserverNotify(pos, snapshot); // Paper - notify observers even if grow failed
++                    }
++                    player.awardStat(Stats.ITEM_USED.get(usedItem)); // SPIGOT-7236 - award stat
++                }
++                return result;
++            }
++
+             if (player != null && result instanceof InteractionResult.Success success && success.wasItemInteraction()) {
+-                player.awardStat(Stats.ITEM_USED.get(usedItem));
+-                ItemStack transformTo = success.heldItemTransformedTo() == null ? this : success.heldItemTransformedTo();
+-                ItemStack resultItemStack = transformTo.applyAfterUseComponentSideEffects(player, stackBeforeUse);
+-                return success.heldItemTransformedTo(resultItemStack);
++                InteractionHand hand = context.getHand();
++                org.bukkit.event.block.BlockPlaceEvent placeEvent = null;
++                if (capturedBlockStates.size() > 1) {
++                    placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockMultiPlaceEvent(level, player, hand, (List<org.bukkit.block.BlockState>) (List<? extends org.bukkit.block.BlockState>) capturedBlockStates, pos);
++                } else if (capturedBlockStates.size() == 1 && usedItem != Items.POWDER_SNOW_BUCKET) { // Paper - Fix cancelled powdered snow bucket placement
++                    placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent(level, player, hand, capturedBlockStates.getFirst(), pos);
++                }
++
++                if (placeEvent != null && (placeEvent.isCancelled() || !placeEvent.canBuild())) {
++                    result = InteractionResult.FAIL; // cancel placement
++                    // PAIL: Remove this when MC-99075 fixed
++                    player.containerMenu.forceHeldSlot(hand);
++                    // revert back all captured blocks
++                    for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
++                        snapshot.revertPlace(true); // poi updates needs to be skipped since the poi were never registered as part of the capture
++                    }
++                } else {
++                    // Change the stack to its new contents if it hasn't been tampered with.
++                    if (this.getCount() == previousCount && Objects.equals(this.components.asPatch(), previousPatch)) {
++                        this.restorePatch(newPatch);
++                        this.setCount(newCount);
++                    }
++
++                    for (net.minecraft.world.level.block.entity.BlockEntity blockEntity : capturedBlockEntities) {
++                        level.setBlockEntity(blockEntity);
++                    }
++
++                    for (org.bukkit.craftbukkit.block.CraftBlockState snapshot : capturedBlockStates) {
++                        net.minecraft.world.level.block.state.BlockState oldBlock = snapshot.getHandle();
++                        BlockPos newPos = snapshot.getPosition();
++                        net.minecraft.world.level.block.state.BlockState block = level.getBlockState(newPos);
++
++                        if (!(block.getBlock() instanceof net.minecraft.world.level.block.BaseEntityBlock)) { // Containers get placed automatically
++                            block.onPlace(level, newPos, oldBlock, true, context);
++                        }
++
++                        level.notifyAndUpdatePhysics(newPos, null, oldBlock, block, level.getBlockState(newPos), snapshot.getFlags(), net.minecraft.world.level.block.Block.UPDATE_LIMIT); // send null chunk as chunk.k() returns false by this point
++                    }
++
++                    BlockPos placedPos = success.paperSuccessContext().placedPos();
++                    if (usedItem == Items.WITHER_SKELETON_SKULL && placedPos != null) { // Special case skulls to allow wither spawns to be cancelled
++                        net.minecraft.world.level.block.entity.BlockEntity blockEntity = level.getBlockEntity(placedPos);
++                        if (blockEntity instanceof net.minecraft.world.level.block.entity.SkullBlockEntity placedSkull) {
++                            net.minecraft.world.level.block.WitherSkullBlock.checkSpawn(level, placedPos, placedSkull);
++                        }
++                    }
++
++                    if (placedPos != null) {
++                        if (level.getBlockState(placedPos).getBlock() instanceof net.minecraft.world.level.block.SignBlock sign
++                            && level.getBlockEntity(placedPos) instanceof net.minecraft.world.level.block.entity.SignBlockEntity signEntity
++                            && !signEntity.isWaxed()
++                            && signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasEditableText(player.isTextFilteringEnabled())
++                            && !signEntity.getText(net.minecraft.world.level.block.entity.SignTextSlot.FRONT).hasMessage(player.isTextFilteringEnabled()) // Paper - don't open editor for signs placed with existing text, re-submitting would strip formatting
++                        ) {
++                            sign.openTextEdit(player, signEntity, net.minecraft.world.level.block.entity.SignTextSlot.FRONT, io.papermc.paper.event.player.PlayerOpenSignEvent.Cause.PLACE);
++                        }
++                    }
++
++                    if (usedItem instanceof BlockItem blockItem && placedPos != null) {
++                        BlockState placedState = level.getBlockState(placedPos);
++                        net.minecraft.world.level.block.SoundType soundType = placedState.getSoundType();
++                        level.playSound(player, pos, blockItem.getPlaceSound(placedState), net.minecraft.sounds.SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
++                    }
++
++                    player.awardStat(Stats.ITEM_USED.get(usedItem));
++                    ItemStack transformTo = success.heldItemTransformedTo() == null ? this : success.heldItemTransformedTo();
++                    ItemStack resultItemStack = transformTo.applyAfterUseComponentSideEffects(player, stackBeforeUse);
++                    return success.heldItemTransformedTo(resultItemStack);
++                }
++                return result;
++                // CraftBukkit end
+             } else {
+                 return result;
+             }
+@@ -452,31 +590,67 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+         return this.isDamageableItem() && this.getDamageValue() >= this.getMaxDamage() - 1;
+     }
+ 
+-    public void hurtAndBreak(final int amount, final ServerLevel level, final @Nullable ServerPlayer player, final Consumer<ItemStack> onBreak) {
+-        int newAmount = this.processDurabilityChange(amount, level, player);
+-        if (newAmount != 0) {
++    public void hurtAndBreak(final int amount, final ServerLevel level, final @Nullable LivingEntity player, final Consumer<ItemStack> onBreak) { // Paper - Add EntityDamageItemEvent
++        // Paper start - add force boolean overload
++        this.hurtAndBreak(amount, level, player, onBreak, false);
++    }
++
++    public void hurtAndBreak(final int amount, final ServerLevel level, final @Nullable LivingEntity player, final Consumer<ItemStack> onBreak, final boolean force) { // Paper - Add EntityDamageItemEvent
++        // Paper end
++        final int originalDamage = amount; // Paper - Expand PlayerItemDamageEvent
++        int newAmount = this.processDurabilityChange(amount, level, player, force); // Paper
++        // CraftBukkit start
++        if (newAmount > 0 && player instanceof final ServerPlayer serverPlayer) { // Paper - Add EntityDamageItemEvent - limit to positive damage and run for player
++            org.bukkit.event.player.PlayerItemDamageEvent event = new org.bukkit.event.player.PlayerItemDamageEvent(serverPlayer.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(this), newAmount, originalDamage); // Paper - Add EntityDamageItemEvent
++            event.getPlayer().getServer().getPluginManager().callEvent(event);
++            if (event.isCancelled()) {
++                return;
++            }
++
++            newAmount = event.getDamage();
++            // Paper start - Add EntityDamageItemEvent
++        } else if (newAmount > 0 && player != null) {
++            io.papermc.paper.event.entity.EntityDamageItemEvent event = new io.papermc.paper.event.entity.EntityDamageItemEvent(player.getBukkitEntity(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(this), newAmount);
++            if (!event.callEvent()) {
++                return;
++            }
++            newAmount = event.getDamage();
++            // Paper end - Add EntityDamageItemEvent
++        }
++        // CraftBukkit end
++        if (newAmount != 0) { // Paper - Add EntityDamageItemEvent - diff on change for above event ifs.
+             this.applyDamage(this.getDamageValue() + newAmount, player, onBreak);
+         }
+     }
+ 
+-    private int processDurabilityChange(final int amount, final ServerLevel level, final @Nullable ServerPlayer player) {
++    private int processDurabilityChange(final int amount, final ServerLevel level, final @Nullable LivingEntity player) { // Paper - Add EntityDamageItemEvent
++        // Paper start - itemstack damage api
++        return this.processDurabilityChange(amount, level, player, false);
++    }
++    private int processDurabilityChange(final int amount, final ServerLevel level, final @Nullable LivingEntity player, final boolean force) {
++        // Paper end - itemstack damage api
+         if (!this.isDamageableItem()) {
+             return 0;
+-        } else if (player != null && player.hasInfiniteMaterials()) {
++        } else if (player instanceof ServerPlayer && player.hasInfiniteMaterials() && !force) { // Paper - Add EntityDamageItemEvent
+             return 0;
+         } else {
+             return amount > 0 ? EnchantmentHelper.processDurabilityChange(level, this, amount) : amount;
+         }
+     }
+ 
+-    private void applyDamage(final int newDamage, final @Nullable ServerPlayer player, final Consumer<ItemStack> onBreak) {
+-        if (player != null) {
+-            CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(player, this, newDamage);
++    private void applyDamage(final int newDamage, final @Nullable LivingEntity player, final Consumer<ItemStack> onBreak) { // Paper - Add EntityDamageItemEvent
++        if (player instanceof final ServerPlayer serverPlayer) { // Paper - Add EntityDamageItemEvent
++            CriteriaTriggers.ITEM_DURABILITY_CHANGED.trigger(serverPlayer, this, newDamage); // Paper - Add EntityDamageItemEvent
+         }
+ 
+         this.setDamageValue(newDamage);
+         if (this.isBroken()) {
+             ItemStack broken = this.copy();
++            // CraftBukkit start - Check for item breaking
++            if (this.getCount() == 1 && player instanceof final ServerPlayer serverPlayer) { // Paper - Add EntityDamageItemEvent
++                org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerItemBreakEvent(serverPlayer, this); // Paper - Add EntityDamageItemEvent
++            }
++            // CraftBukkit end
+             this.shrink(1);
+             onBreak.accept(broken);
+         }
+@@ -489,7 +663,26 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+                 return;
+             }
+ 
+-            int newDamage = Math.min(this.getDamageValue() + newAmount, this.getMaxDamage() - 1);
++            int newDamage = Math.min(this.getDamageValue() + newAmount, this.getMaxDamage() - 1); // Paper - Expand PlayerItemDamageEvent - diff on change as min computation is copied post event.
++
++            // Paper start - Expand PlayerItemDamageEvent
++            if (newDamage - this.getDamageValue() > 0) {
++                org.bukkit.event.player.PlayerItemDamageEvent event = new org.bukkit.event.player.PlayerItemDamageEvent(
++                    serverPlayer.getBukkitEntity(),
++                    org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(this),
++                    newDamage - this.getDamageValue(),
++                    amount
++                );
++                if (!event.callEvent() || event.getDamage() == 0) {
++                    return;
++                }
++
++                // Prevent breaking the item in this code path as callers may expect the item to survive
++                // (given the method name)
++                newDamage = Math.min(this.getDamageValue() + event.getDamage(), this.getMaxDamage() - 1);
++            }
++            // Paper end - Expand PlayerItemDamageEvent
++
+             this.applyDamage(newDamage, serverPlayer, i -> {});
+         }
+     }
+@@ -499,9 +692,14 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+     }
+ 
+     public void hurtAndBreak(final int amount, final LivingEntity owner, final EquipmentSlot slot) {
++        // Paper start - add param to skip infinite mats check
++        this.hurtAndBreak(amount, owner, slot, false);
++    }
++    public void hurtAndBreak(final int amount, final LivingEntity owner, final EquipmentSlot slot, final boolean force) {
++        // Paper end - add param to skip infinite mats check
+         if (owner.level() instanceof ServerLevel serverLevel) {
+             this.hurtAndBreak(
+-                amount, serverLevel, owner instanceof ServerPlayer player ? player : null, brokenItem -> owner.onEquippedItemBroken(brokenItem, slot)
++                amount, serverLevel, owner, brokenItem -> {if (slot != null) owner.onEquippedItemBroken(brokenItem, slot); }, force // Paper - Add EntityDamageItemEvent & itemstack damage API - do not process entity related callbacks when damaging from API
+             );
+         }
+     }
+@@ -760,6 +958,12 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+         return this.getItem().useOnRelease(this);
+     }
+ 
++    // CraftBukkit start
++    public void restorePatch(DataComponentPatch datacomponentpatch) {
++        this.components.restorePatch(datacomponentpatch);
++    }
++    // CraftBukkit end
++
+     public <T> @Nullable T set(final DataComponentType<T> type, final @Nullable T value) {
+         return this.components.set(type, value);
+     }
+@@ -1032,6 +1236,18 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+         EnchantmentHelper.forEachModifier(this, slot, consumer);
+     }
+ 
++    // CraftBukkit start
++    @Deprecated
++    public void setItem(Item item) {
++        this.item = item.builtInRegistryHolder();
++        // Paper start - change base component prototype
++        final DataComponentPatch patch = this.getComponentsPatch();
++        this.components = new PatchedDataComponentMap(this.item.components());
++        this.applyComponents(patch);
++        // Paper end - change base component prototype
++    }
++    // CraftBukkit end
++
+     public Component getDisplayName() {
+         MutableComponent hoverName = Component.empty().append(this.getHoverName());
+         if (this.has(DataComponents.CUSTOM_NAME)) {
+@@ -1100,7 +1316,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+     }
+ 
+     public void consume(final int amount, final @Nullable LivingEntity owner) {
+-        if (owner == null || !owner.hasInfiniteMaterials()) {
++        if ((owner == null || !owner.hasInfiniteMaterials())) {
+             this.shrink(amount);
+         }
+     }

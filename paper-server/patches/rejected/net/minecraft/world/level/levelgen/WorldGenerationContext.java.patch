@@ -1,0 +1,54 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/level/levelgen/WorldGenerationContext.java b/net/minecraft/world/level/levelgen/WorldGenerationContext.java
+index 4facbfe48211de0eb4e18fcb779303741f5dd49e..a10d47cacd49b206458a99266944c68db4fd3810 100644
+--- a/net/minecraft/world/level/levelgen/WorldGenerationContext.java
++++ b/net/minecraft/world/level/levelgen/WorldGenerationContext.java
+@@ -9,6 +9,7 @@ public class WorldGenerationContext {
+     private final int minY;
+     private final int height;
+     private final int seaLevel;
++    private final net.minecraft.world.level.@org.jspecify.annotations.Nullable Level level; // Paper - Flat bedrock generator settings
+ 
+     public static WorldGenerationContext of(final LevelAccessor level) {
+         return level instanceof WorldGenLevel worldGenLevel
+@@ -17,6 +18,13 @@ public class WorldGenerationContext {
+     }
+ 
+     public WorldGenerationContext(final ChunkGenerator generator, final LevelHeightAccessor heightAccessor) {
++        // Paper start - Flat bedrock generator settings
++        this(generator, heightAccessor, null);
++    }
++
++    public WorldGenerationContext(final ChunkGenerator generator, final LevelHeightAccessor heightAccessor, final net.minecraft.world.level.@org.jspecify.annotations.Nullable Level level) {
++        this.level = level;
++        // Paper end - Flat bedrock generator settings
+         this.minY = Math.max(heightAccessor.getMinY(), generator.getMinY());
+         this.height = Math.min(heightAccessor.getHeight(), generator.getGenDepth());
+         this.seaLevel = generator.getSeaLevel();
+@@ -26,6 +34,7 @@ public class WorldGenerationContext {
+         this.minY = level.getMinY();
+         this.height = level.getHeight();
+         this.seaLevel = level.getSeaLevel();
++        this.level = null; // Paper - Flat bedrock generator settings
+     }
+ 
+     public int getMinGenY() {
+@@ -39,4 +48,13 @@ public class WorldGenerationContext {
+     public int seaLevel() {
+         return this.seaLevel;
+     }
++
++    // Paper start - Flat bedrock generator settings
++    public net.minecraft.world.level.Level level() {
++        if (this.level == null) {
++            throw new NullPointerException("WorldGenerationContext was initialized without a Level, but WorldGenerationContext#level was called");
++        }
++        return this.level;
++    }
++    // Paper end - Flat bedrock generator settings
+ }

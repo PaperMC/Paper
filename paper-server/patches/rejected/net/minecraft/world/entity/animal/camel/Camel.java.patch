@@ -1,0 +1,67 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/entity/animal/camel/Camel.java b/net/minecraft/world/entity/animal/camel/Camel.java
+index 31d999e9da27376c7d0df92152edfa0b5ffbfe51..5ed0ad722a3dfb84d5aabd9888bce24e8e1847c3 100644
+--- a/net/minecraft/world/entity/animal/camel/Camel.java
++++ b/net/minecraft/world/entity/animal/camel/Camel.java
+@@ -423,12 +423,12 @@ public class Camel extends AbstractHorse {
+ 
+         boolean couldHeal = this.getHealth() < this.getMaxHealth();
+         if (couldHeal) {
+-            this.heal(2.0F);
++            this.heal(2.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+         }
+ 
+         boolean couldSetInLove = this.isTamed() && this.getAge() == 0 && this.canFallInLove();
+         if (couldSetInLove) {
+-            this.setInLove(player);
++            this.setInLove(player, itemStack.copy()); // Paper - Fix EntityBreedEvent copying
+         }
+ 
+         boolean couldAgeUp = this.canAgeUp();
+@@ -485,9 +485,13 @@ public class Camel extends AbstractHorse {
+     }
+ 
+     @Override
+-    protected void actuallyHurt(final ServerLevel level, final DamageSource source, final float dmg) {
++    // CraftBukkit start - void -> boolean
++    public boolean actuallyHurt(final ServerLevel level, final DamageSource source, final float dmg, final org.bukkit.event.entity.EntityDamageEvent event) {
++        boolean damageResult = super.actuallyHurt(level, source, dmg, event);
++        if (!damageResult) return false;
++        // CraftBukkit end
+         this.standUpInstantly();
+-        super.actuallyHurt(level, source, dmg);
++        return true; // CraftBukkit
+     }
+ 
+     @Override
+@@ -585,7 +589,7 @@ public class Camel extends AbstractHorse {
+     }
+ 
+     public void sitDown() {
+-        if (!this.isCamelSitting()) {
++        if (!this.isCamelSitting() && new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), true).callEvent()) { // Paper - Add EntityToggleSitEvent
+             this.makeSound(this.getSitDownSound());
+             this.setPose(Pose.SITTING);
+             this.gameEvent(GameEvent.ENTITY_ACTION);
+@@ -594,7 +598,7 @@ public class Camel extends AbstractHorse {
+     }
+ 
+     public void standUp() {
+-        if (this.isCamelSitting()) {
++        if (this.isCamelSitting() && new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), false).callEvent()) { // Paper - Add EntityToggleSitEvent
+             this.makeSound(this.getStandUpSound());
+             this.setPose(Pose.STANDING);
+             this.gameEvent(GameEvent.ENTITY_ACTION);
+@@ -611,6 +615,7 @@ public class Camel extends AbstractHorse {
+     }
+ 
+     public void standUpInstantly() {
++        if (this.isCamelSitting() && !new io.papermc.paper.event.entity.EntityToggleSitEvent(this.getBukkitEntity(), false).callEvent()) return; // Paper - Add EntityToggleSitEvent
+         this.setPose(Pose.STANDING);
+         this.gameEvent(GameEvent.ENTITY_ACTION);
+         this.resetLastPoseChangeTickToFullStand(this.level().getGameTime());

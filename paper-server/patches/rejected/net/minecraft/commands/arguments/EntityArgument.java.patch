@@ -1,0 +1,41 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/commands/arguments/EntityArgument.java b/net/minecraft/commands/arguments/EntityArgument.java
+index 3a90eb01983f9bcee1691d523893394262a6fc97..2d20317d50c9b5602ab547ab1217a5fe3c26b381 100644
+--- a/net/minecraft/commands/arguments/EntityArgument.java
++++ b/net/minecraft/commands/arguments/EntityArgument.java
+@@ -106,9 +106,14 @@ public class EntityArgument implements ArgumentType<EntitySelector> {
+     }
+ 
+     private EntitySelector parse(final StringReader reader, final boolean allowSelectors) throws CommandSyntaxException {
++        // CraftBukkit start
++        return this.parse(reader, allowSelectors, false);
++    }
++    public EntitySelector parse(final StringReader reader, final boolean allowSelectors, final boolean overridePermissions) throws CommandSyntaxException {
++        // CraftBukkit end
+         int start = 0;
+         EntitySelectorParser parser = new EntitySelectorParser(reader, allowSelectors);
+-        EntitySelector selector = parser.parse();
++        EntitySelector selector = parser.parse(overridePermissions); // CraftBukkit
+         if (selector.getMaxResults() > 1 && this.single) {
+             if (this.playersOnly) {
+                 reader.setCursor(0);
+@@ -130,7 +135,13 @@ public class EntityArgument implements ArgumentType<EntitySelector> {
+         if (contextBuilder.getSource() instanceof SharedSuggestionProvider source) {
+             StringReader reader = new StringReader(builder.getInput());
+             reader.setCursor(builder.getStart());
+-            EntitySelectorParser parser = new EntitySelectorParser(reader, source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS));
++            // Paper start - Fix EntityArgument permissions
++            final boolean permission = source instanceof CommandSourceStack stack
++                ? stack.bypassSelectorPermissions || stack.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector")
++                // Only CommandSourceStack implements SharedSuggestionProvider. If *somehow* anything else ends up here, try to query its permission level, otherwise yield false.
++                : source.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
++            EntitySelectorParser parser = new EntitySelectorParser(reader, permission);
++            // Paper end - Fix EntityArgument permissions
+ 
+             try {
+                 parser.parse();

@@ -15,7 +15,7 @@ plugins {
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.3+build.2")
+    mache("io.papermc:mache:26.4-pre-2+build.2")
     paperclip("io.papermc:paperclip:3.0.4")
 }
 
@@ -24,7 +24,7 @@ paperweight {
     gitFilePatches = false
 
     updatingMinecraft {
-        //oldPaperCommit = "e5fe71723e2ffde7cc9fafc085ac3bb73e63175e"
+        oldPaperCommit = "26e0e6344fe7625e70cdf32b89e7aea11d6fb3b2"
     }
 }
 

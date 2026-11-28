@@ -1,0 +1,56 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/entity/animal/equine/Llama.java b/net/minecraft/world/entity/animal/equine/Llama.java
+index 19393a5ff73a327fdbc5c92ae933e1254ed087d5..aa3f316705e00a040dc37aa509963f760335db2b 100644
+--- a/net/minecraft/world/entity/animal/equine/Llama.java
++++ b/net/minecraft/world/entity/animal/equine/Llama.java
+@@ -75,18 +75,19 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
+         .scale(0.5F);
+     private boolean didSpit;
+     private @Nullable Llama caravanHead;
+-    private @Nullable Llama caravanTail;
++    public @Nullable Llama caravanTail; // Paper - public
+ 
+     public Llama(final EntityType<? extends Llama> type, final Level level) {
+         super(type, level);
+         this.getNavigation().setRequiredPathLength(40.0F);
++        this.maxDomestication = 30; // Paper - Missing entity API; configure max temper instead of a hardcoded value
+     }
+ 
+     public boolean isTraderLlama() {
+         return false;
+     }
+ 
+-    private void setStrength(final int strength) {
++    public void setStrength(final int strength) { // Paper - public
+         this.entityData.set(DATA_STRENGTH_ID, Math.max(1, Math.min(5, strength)));
+     }
+ 
+@@ -191,12 +192,12 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
+             heal = 10.0F;
+             if (this.isTamed() && this.getAge() == 0 && this.canFallInLove()) {
+                 itemUsed = true;
+-                this.setInLove(player);
++                this.setInLove(player, itemStack.copy()); // Paper - Fix EntityBreedEvent copying
+             }
+         }
+ 
+         if (this.getHealth() < this.getMaxHealth() && heal > 0.0F) {
+-            this.heal(heal);
++            this.heal(heal, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.EATING); // Paper - Add missing regain reason
+             itemUsed = true;
+         }
+ 
+@@ -308,7 +309,7 @@ public class Llama extends AbstractChestedHorse implements RangedAttackMob {
+ 
+     @Override
+     public int getMaxTemper() {
+-        return 30;
++        return super.getMaxTemper(); // Paper - Missing entity API; delegate to parent
+     }
+ 
+     @Override

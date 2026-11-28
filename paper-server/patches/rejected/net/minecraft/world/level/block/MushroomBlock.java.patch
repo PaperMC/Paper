@@ -1,0 +1,42 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/level/block/MushroomBlock.java b/net/minecraft/world/level/block/MushroomBlock.java
+index 78bc3786de91b6e5c9100031278ab9e8342fd94d..c0779cb3c237e4399a53a7e6fc95bb2d88483bca 100644
+--- a/net/minecraft/world/level/block/MushroomBlock.java
++++ b/net/minecraft/world/level/block/MushroomBlock.java
+@@ -36,12 +36,13 @@ public class MushroomBlock extends VegetationBlock implements BonemealableBlock
+ 
+     @Override
+     protected void randomTick(final BlockState state, final ServerLevel level, BlockPos pos, final RandomSource random) {
+-        if (random.nextInt(25) == 0) {
++        if (random.nextFloat() < (level.spigotConfig.mushroomModifier / (100.0F * 25))) { // Spigot - SPIGOT-7159: Better modifier resolution
+             if (!this.canSpread(level, pos)) {
+                 return;
+             }
+ 
+             BlockPos offset = pos.offset(random.nextInt(3) - 1, random.nextInt(2) - random.nextInt(2), random.nextInt(3) - 1);
++            final BlockPos sourcePos = pos; // Paper - Use correct source for mushroom block spread event
+ 
+             for (int i = 0; i < 4; i++) {
+                 if (level.isEmptyBlock(offset) && state.canSurvive(level, offset)) {
+@@ -52,7 +53,7 @@ public class MushroomBlock extends VegetationBlock implements BonemealableBlock
+             }
+ 
+             if (level.isEmptyBlock(offset) && state.canSurvive(level, offset)) {
+-                level.setBlock(offset, state, Block.UPDATE_CLIENTS);
++                org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockSpreadEvent(level, sourcePos, offset, state, Block.UPDATE_CLIENTS); // CraftBukkit // Paper - Use correct source for mushroom block spread event
+             }
+         }
+     }
+@@ -82,6 +83,7 @@ public class MushroomBlock extends VegetationBlock implements BonemealableBlock
+         }
+ 
+         level.removeBlock(pos, false);
++        SaplingBlock.treeType = (this == Blocks.BROWN_MUSHROOM) ? org.bukkit.TreeType.BROWN_MUSHROOM : org.bukkit.TreeType.RED_MUSHROOM; // CraftBukkit
+         if (feature.get().value().place(level, level.getChunkSource().getGenerator(), random, pos)) {
+             return true;
+         }

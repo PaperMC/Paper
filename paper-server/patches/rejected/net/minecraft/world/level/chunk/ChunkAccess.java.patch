@@ -1,0 +1,90 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/level/chunk/ChunkAccess.java b/net/minecraft/world/level/chunk/ChunkAccess.java
+index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87d23d87ae 100644
+--- a/net/minecraft/world/level/chunk/ChunkAccess.java
++++ b/net/minecraft/world/level/chunk/ChunkAccess.java
+@@ -63,7 +63,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+     protected final @Nullable ShortList[] postProcessing;
+     private volatile boolean unsaved;
+     private volatile boolean isLightCorrect;
+-    protected final ChunkPos chunkPos;
++    protected final ChunkPos chunkPos; public final long coordinateKey; public final int locX; public final int locZ; // Paper - cache coordinate key
+     private long inhabitedTime;
+     @Deprecated
+     private @Nullable BiomeGenerationSettings carverBiomeSettings;
+@@ -77,6 +77,10 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+     public final Map<BlockPos, BlockEntity> blockEntities = new Object2ObjectOpenHashMap<>();
+     protected final LevelHeightAccessor levelHeightAccessor;
+     protected final LevelChunkSection[] sections;
++    // CraftBukkit start - SPIGOT-6814: move to ChunkAccess to account for 1.17 to 1.18 chunk upgrading.
++    private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
++    public org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.DirtyCraftPersistentDataContainer(ChunkAccess.DATA_TYPE_REGISTRY);
++    // CraftBukkit end
+ 
+     public ChunkAccess(
+         final ChunkPos chunkPos,
+@@ -87,7 +91,8 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+         final LevelChunkSection @Nullable [] sections,
+         final @Nullable BlendingData blendingData
+     ) {
+-        this.chunkPos = chunkPos;
++        this.locX = chunkPos.x(); this.locZ = chunkPos.z(); // Paper - reduce need for field lookups
++        this.chunkPos = chunkPos; this.coordinateKey = ChunkPos.pack(this.locX, this.locZ); // Paper - cache long key
+         this.upgradeData = upgradeData;
+         this.levelHeightAccessor = levelHeightAccessor;
+         this.sections = new LevelChunkSection[levelHeightAccessor.getSectionsCount()];
+@@ -118,6 +123,8 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+         return GameEventListenerRegistry.NOOP;
+     }
+ 
++    public abstract BlockState getBlockState(final int x, final int y, final int z); // Paper
++
+     public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state) {
+         return this.setBlockState(pos, state, Block.UPDATE_ALL);
+     }
+@@ -264,6 +271,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+     public boolean tryMarkSaved() {
+         if (this.unsaved) {
+             this.unsaved = false;
++            this.persistentDataContainer.dirty(false); // CraftBukkit - SPIGOT-6814: chunk was saved, pdc is no longer dirty
+             return true;
+         } else {
+             return false;
+@@ -271,7 +279,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+     }
+ 
+     public boolean isUnsaved() {
+-        return this.unsaved;
++        return this.unsaved || this.persistentDataContainer.dirty(); // CraftBukkit - SPIGOT-6814: chunk is unsaved if pdc was mutated
+     }
+ 
+     public abstract ChunkStatus getPersistedStatus();
+@@ -429,6 +437,23 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+         }
+     }
+ 
++    // CraftBukkit start
++    public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
++        try {
++            int quartMinY = QuartPos.fromBlock(this.getMinY());
++            int quartMaxY = quartMinY + QuartPos.fromBlock(this.getHeight()) - 1;
++            int clampedQuartY = Mth.clamp(quartY, quartMinY, quartMaxY);
++            int sectionIndex = this.getSectionIndex(QuartPos.toBlock(clampedQuartY));
++            this.sections[sectionIndex].setNoiseBiome(quartX & 3, clampedQuartY & 3, quartZ & 3, biome);
++        } catch (Throwable throwable) {
++            CrashReport report = CrashReport.forThrowable(throwable, "Setting biome");
++            CrashReportCategory category = report.addCategory("Biome being set");
++            category.setDetail("Location", () -> CrashReportCategory.formatLocation(this, quartX, quartY, quartZ));
++            throw new ReportedException(report);
++        }
++    }
++    // CraftBukkit end
++
+     public void fillBiomesFromNoise(final BiomeResolver biomeResolver) {
+         ChunkPos pos = this.getPos();
+         int quartMinX = QuartPos.fromBlock(pos.getMinBlockX());

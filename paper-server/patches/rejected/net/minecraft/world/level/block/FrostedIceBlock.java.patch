@@ -1,0 +1,46 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/level/block/FrostedIceBlock.java b/net/minecraft/world/level/block/FrostedIceBlock.java
+index 8897ee239926c536615378b0f64f78f1990bfe6b..e0cf2165a1459636bf1c7a41234e5906b61e63ac 100644
+--- a/net/minecraft/world/level/block/FrostedIceBlock.java
++++ b/net/minecraft/world/level/block/FrostedIceBlock.java
+@@ -36,6 +36,7 @@ public class FrostedIceBlock extends IceBlock {
+ 
+     @Override
+     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
++        if (!level.paperConfig().environment.frostedIce.enabled) return; // Paper - Frosted ice options
+         if (random.nextInt(3) == 0 || this.fewerNeigboursThan(level, pos, 4)) {
+             int brightness = level.dimension() == Level.END ? level.getBrightness(LightLayer.BLOCK, pos) : level.getMaxLocalRawBrightness(pos);
+             if (brightness > 11 - state.getValue(AGE) - state.getLightDampening() && this.slightlyMelt(state, level, pos)) {
+@@ -45,7 +46,7 @@ public class FrostedIceBlock extends IceBlock {
+                     neighborPos.setWithOffset(pos, direction);
+                     BlockState neighbour = level.getBlockState(neighborPos);
+                     if (neighbour.is(this) && !this.slightlyMelt(neighbour, level, neighborPos)) {
+-                        level.scheduleTick(neighborPos, this, Mth.nextInt(random, 20, 40));
++                        level.scheduleTick(neighborPos, this, Mth.nextInt(random, level.paperConfig().environment.frostedIce.delay.min, level.paperConfig().environment.frostedIce.delay.max)); // Paper - Frosted ice options
+                     }
+                 }
+ 
+@@ -53,12 +54,17 @@ public class FrostedIceBlock extends IceBlock {
+             }
+         }
+ 
+-        level.scheduleTick(pos, this, Mth.nextInt(random, 20, 40));
++        level.scheduleTick(pos, this, Mth.nextInt(random, level.paperConfig().environment.frostedIce.delay.min, level.paperConfig().environment.frostedIce.delay.max)); // Paper - Frosted ice options
+     }
+ 
+     private boolean slightlyMelt(final BlockState state, final Level level, final BlockPos pos) {
+         int age = state.getValue(AGE);
+         if (age < 3) {
++            // Paper start - FrostedIce BlockFadeEvent
++            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, state.setValue(AGE, age + 1)).isCancelled()) {
++                return false;
++            }
++            // Paper end - FrostedIce BlockFadeEvent
+             level.setBlock(pos, state.setValue(AGE, age + 1), Block.UPDATE_CLIENTS);
+             return false;
+         } else {

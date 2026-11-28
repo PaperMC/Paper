@@ -1,0 +1,132 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/server/commands/TimeCommand.java b/net/minecraft/server/commands/TimeCommand.java
+index 28a534d4b8d97376724024922ad3c115655c6347..e7c82b4ffa9caf5338a60767c7bccf92a42cdf48 100644
+--- a/net/minecraft/server/commands/TimeCommand.java
++++ b/net/minecraft/server/commands/TimeCommand.java
+@@ -135,7 +135,7 @@ public class TimeCommand {
+         final CommandSourceStack source, final SuggestionsBuilder builder, final Holder<WorldClock> clock
+     ) {
+         return SharedSuggestionProvider.suggestResource(
+-            source.getServer().clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder
++            source.getLevel().clockManager().commandTimeMarkersForClock(clock).map(ResourceKey::identifier), builder // Paper - per-world time
+         );
+     }
+ 
+@@ -157,7 +157,7 @@ public class TimeCommand {
+     }
+ 
+     private static int queryTime(final CommandSourceStack source, final Holder<WorldClock> clock) {
+-        ServerClockManager clockManager = source.getServer().clockManager();
++        ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
+         long totalTicks = clockManager.getInstance(clock).totalTicks();
+         source.sendSuccess(() -> Component.translatable("commands.time.query.absolute", clock.getRegisteredName(), totalTicks), false);
+         return wrapTime(totalTicks);
+@@ -168,7 +168,7 @@ public class TimeCommand {
+             throw ERROR_WRONG_TIMELINE_FOR_CLOCK.create(clock.getRegisteredName(), timeline.getRegisteredName());
+         }
+ 
+-        ServerClockManager clockManager = source.getServer().clockManager();
++        ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
+         long currentTicks = timeline.value().getCurrentTicks(clockManager);
+         source.sendSuccess(() -> Component.translatable("commands.time.query.timeline", timeline.getRegisteredName(), currentTicks), false);
+         return wrapTime(currentTicks);
+@@ -179,34 +179,50 @@ public class TimeCommand {
+             throw ERROR_WRONG_TIMELINE_FOR_CLOCK.create(clock.getRegisteredName(), timeline.getRegisteredName());
+         }
+ 
+-        ServerClockManager clockManager = source.getServer().clockManager();
++        ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
+         long repetitions = timeline.value().getPeriodCount(clockManager);
+         source.sendSuccess(() -> Component.translatable("commands.time.query.timeline.repetitions", timeline.getRegisteredName(), repetitions), false);
+         return wrapTime(repetitions);
+     }
+ 
+     private static int setTotalTicks(final CommandSourceStack source, final Holder<WorldClock> clock, final int totalTicks) throws CommandSyntaxException {
+-        ServerClockManager clockManager = source.getServer().clockManager();
+-        if (clockManager.getInstance(clock).totalTicks() == totalTicks) {
+-            throw ERROR_ALREADY_AT_TIME.create(clock.getRegisteredName(), totalTicks);
++        // Paper start - per-world time
++        ServerClockManager clockManager = source.getLevel().clockManager();
++        long currentTotalTicks = clockManager.getInstance(clock).totalTicks();
++        org.bukkit.event.world.ClockTimeSkipEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.createTimeSkipEvent(source, clock, totalTicks - currentTotalTicks);
++        final long newTotalTicks;
++        final boolean cancelled = !event.callEvent();
++        if (!cancelled) {
++            newTotalTicks = Math.max(currentTotalTicks + event.getSkipAmount(), 0L);
++        } else {
++            newTotalTicks = totalTicks; // just pass it through
++        }
++        if (currentTotalTicks == newTotalTicks) {
++            throw ERROR_ALREADY_AT_TIME.create(clock.getRegisteredName(), newTotalTicks);
+         }
+ 
+-        clockManager.setTotalTicks(clock, totalTicks);
+-        source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", clock.getRegisteredName(), totalTicks), true);
+-        return totalTicks;
++        if (!cancelled) clockManager.setTotalTicks(clock, newTotalTicks);
++        source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", clock.getRegisteredName(), newTotalTicks), true);
++        return wrapTime(newTotalTicks);
++        // Paper end - per-world time
+     }
+ 
+     private static int addTime(final CommandSourceStack source, final Holder<WorldClock> clock, final int time) {
+-        ServerClockManager clockManager = source.getServer().clockManager();
+-        clockManager.addTicks(clock, time);
++        // Paper start - per-world time
++        ServerClockManager clockManager = source.getLevel().clockManager();
++        org.bukkit.event.world.ClockTimeSkipEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.createTimeSkipEvent(source, clock, time);
++        if (event.callEvent()) {
++            clockManager.addTicks(clock, event.getSkipAmount());
++        }
++        // Paper end - per-world time
+         long totalTicks = clockManager.getInstance(clock).totalTicks();
+         source.sendSuccess(() -> Component.translatable("commands.time.set.absolute", clock.getRegisteredName(), totalTicks), true);
+         return wrapTime(totalTicks);
+     }
+ 
+     private static int setTimeToTimeMarker(final CommandSourceStack source, final Holder<WorldClock> clock, final ResourceKey<ClockTimeMarker> timeMarkerId) throws CommandSyntaxException {
+-        ServerClockManager clockManager = source.getServer().clockManager();
+-        ServerClockManager.MoveResult moveResult = clockManager.moveToTimeMarker(clock, timeMarkerId);
++        ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
++        ServerClockManager.MoveResult moveResult = moveToTimeMarker(clock, timeMarkerId, clockManager, source); // Paper - time skip event
+         String clockName = clock.getRegisteredName();
+         String timeMarkerName = timeMarkerId.identifier().toString();
+         switch (moveResult) {
+@@ -221,8 +237,22 @@ public class TimeCommand {
+         }
+     }
+ 
++    // Paper start - time skip event
++    private static ServerClockManager.MoveResult moveToTimeMarker(final Holder<WorldClock> clock, final ResourceKey<ClockTimeMarker> timeMarkerId, final ServerClockManager clockManager, final CommandSourceStack source) {
++        final ServerClockManager.TimerMove timerMove = clockManager.resolveTimerMove(clock, timeMarkerId);
++        if (timerMove == null) return ServerClockManager.MoveResult.NO_TIME_MARKER_FOUND;
++
++        // We consider it an attempted move even if the marker occurs at this point in time for event calling purposes.
++        final org.bukkit.event.world.ClockTimeSkipEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.createTimeSkipEvent(source, clock, timerMove.targetTime() - timerMove.currentTime());
++        if (!event.callEvent() || event.getSkipAmount() == 0) return ServerClockManager.MoveResult.NOT_MOVED;
++
++        clockManager.setTotalTicks(clock, timerMove.currentTime() + event.getSkipAmount());
++        return ServerClockManager.MoveResult.MOVED;
++    }
++    // Paper end - time skip event
++
+     private static int setPaused(final CommandSourceStack source, final Holder<WorldClock> clock, final boolean paused) throws CommandSyntaxException {
+-        ServerClockManager clockManager = source.getServer().clockManager();
++        ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
+         String clockName = clock.getRegisteredName();
+         if (clockManager.getInstance(clock).isPaused() == paused) {
+             if (paused) {
+@@ -238,7 +268,7 @@ public class TimeCommand {
+     }
+ 
+     private static int setRate(final CommandSourceStack source, final Holder<WorldClock> clock, final float rate) throws CommandSyntaxException {
+-        ServerClockManager clockManager = source.getServer().clockManager();
++        ServerClockManager clockManager = source.getLevel().clockManager(); // Paper - per-world time
+         if (clockManager.getInstance(clock).rate() == rate) {
+             throw ERROR_ALREADY_SAME_RATE.create(clock.getRegisteredName(), rate);
+         }

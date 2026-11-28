@@ -1,0 +1,53 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/core/dispenser/SpawnEggItemBehavior.java b/net/minecraft/core/dispenser/SpawnEggItemBehavior.java
+index 6d9768302ae918da687e57b3ec2e187d6a6d671d..eb8ab3901a318ca814b959f81b009dbe790f4341 100644
+--- a/net/minecraft/core/dispenser/SpawnEggItemBehavior.java
++++ b/net/minecraft/core/dispenser/SpawnEggItemBehavior.java
+@@ -20,9 +20,32 @@ public class SpawnEggItemBehavior extends DefaultDispenseItemBehavior {
+             return dispensed;
+         }
+ 
++        // Paper start - block dispense event
++        ItemStack singleDispensed = dispensed.copyWithCount(1);
++        final org.bukkit.inventory.ItemStack eventItemCopy = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleDispensed);
++        final org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(
++            org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos()),
++            eventItemCopy,
++            new org.bukkit.util.Vector(0, 0, 0)
++        );
++        if (!event.callEvent()) return dispensed;
++
++        final boolean shrink = event.getItem().equals(eventItemCopy);
++        if (!shrink) {
++            final ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem());
++            final DispenseItemBehavior dispenseBehavior = DispenserBlock.getDispenseBehavior(source, eventStack);
++            if (dispenseBehavior != DispenseItemBehavior.NOOP && dispenseBehavior != this) {
++                dispenseBehavior.dispense(source, eventStack);
++                return dispensed;
++            }
++
++            type = SpawnEggItem.getType(eventStack);
++            singleDispensed = eventStack;
++        }
++        // Paper end - block dispense event
+         try {
+             Entity spawned = type.spawn(
+-                source.level(), dispensed, null, source.pos().relative(direction), EntitySpawnReason.DISPENSER, direction != Direction.UP, false
++                source.level(), singleDispensed, null, source.pos().relative(direction), EntitySpawnReason.DISPENSER, direction != Direction.UP, false // Paper - block dispense event - update used item stack
+             );
+             if (spawned == null) {
+                 return dispensed;
+@@ -32,7 +55,7 @@ public class SpawnEggItemBehavior extends DefaultDispenseItemBehavior {
+             return ItemStack.EMPTY;
+         }
+ 
+-        dispensed.shrink(1);
++        if (shrink) dispensed.shrink(1); // Paper - block dispense event - only shrink if above logic requires it.
+         source.level().gameEvent(null, GameEvent.ENTITY_PLACE, source.pos());
+         return dispensed;
+     }

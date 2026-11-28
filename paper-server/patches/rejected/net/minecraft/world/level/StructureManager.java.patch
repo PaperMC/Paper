@@ -1,0 +1,57 @@
+From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
+From: File <noreply+automated@papermc.io>
+Date: Sun, 20 Apr 1997 13:37:42 +0000
+Subject: [PATCH] paper File Patches
+
+
+diff --git a/net/minecraft/world/level/StructureManager.java b/net/minecraft/world/level/StructureManager.java
+index 6b20499921310b954a29e8280b8ebb3cbabf5f6f..e355f7c04aefed172776edfccc584f112808e3d7 100644
+--- a/net/minecraft/world/level/StructureManager.java
++++ b/net/minecraft/world/level/StructureManager.java
+@@ -48,7 +48,13 @@ public class StructureManager {
+     }
+ 
+     public List<StructureStart> startsForStructure(final int sectionX, final int sectionZ, final Predicate<Structure> matcher) {
+-        Map<Structure, LongSet> allReferences = this.level.getChunk(sectionX, sectionZ, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
++        // Paper start - Fix swamp hut cat generation deadlock
++        return this.startsForStructure(sectionX, sectionZ, matcher, null);
++    }
++
++    public List<StructureStart> startsForStructure(final int sectionX, final int sectionZ, final Predicate<Structure> matcher, final @Nullable LevelAccessor levelAccessor) {
++        Map<Structure, LongSet> allReferences = (levelAccessor == null ? this.level : levelAccessor).getChunk(sectionX, sectionZ, ChunkStatus.STRUCTURE_REFERENCES).getAllReferences();
++        // Paper end - Fix swamp hut cat generation deadlock
+         Builder<StructureStart> result = ImmutableList.builder();
+ 
+         for (Entry<Structure, LongSet> entry : allReferences.entrySet()) {
+@@ -125,14 +131,29 @@ public class StructureManager {
+     }
+ 
+     public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final HolderSet<Structure> structures) {
+-        return this.getStructureWithPieceAt(blockPos, structures::contains);
++        // Paper start - Fix swamp hut cat generation deadlock
++        return this.getStructureWithPieceAt(blockPos, structures, null);
++    }
++    public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final HolderSet<Structure> structures, final @Nullable ServerLevelAccessor levelAccessor) {
++        return this.getStructureWithPieceAt(blockPos, structures::contains, levelAccessor);
++        // Paper end - Fix swamp hut cat generation deadlock
+     }
+ 
+     public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate) {
++        // Paper start - Fix swamp hut cat generation deadlock
++        return this.getStructureWithPieceAt(blockPos, predicate, null);
++    }
++
++    public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final TagKey<Structure> structureTag, final @Nullable ServerLevelAccessor levelAccessor) {
++        return this.getStructureWithPieceAt(blockPos, structure -> structure.is(structureTag), levelAccessor);
++    }
++
++    public StructureStart getStructureWithPieceAt(final BlockPos blockPos, final Predicate<Holder<Structure>> predicate, final @Nullable ServerLevelAccessor levelAccessor) {
++        // Paper end - Fix swamp hut cat generation deadlock
+         int sectionX = SectionPos.blockToSectionCoord(blockPos.getX());
+         int sectionZ = SectionPos.blockToSectionCoord(blockPos.getZ());
+ 
+-        for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, this.matching(predicate))) {
++        for (StructureStart structureStart : this.startsForStructure(sectionX, sectionZ, this.matching(predicate), levelAccessor)) { // Paper - Fix swamp hut cat generation deadlock
+             if (this.structureHasPieceAt(blockPos, structureStart)) {
+                 return structureStart;
+             }
