@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/level/block/IceBlock.java b/net/minecraft/world/level/block/IceBlock.java
-index 4c686ccbe50c2d98029baee0f8ec118f32bd1bd0..6bfa12fa60721cb4e50b0a3da88598a743c7580f 100644
 --- a/net/minecraft/world/level/block/IceBlock.java
 +++ b/net/minecraft/world/level/block/IceBlock.java
-@@ -34,8 +34,14 @@ public class IceBlock extends HalfTransparentBlock {
+@@ -41,8 +_,14 @@
          final BlockState state,
          final @Nullable BlockEntity blockEntity,
          final ItemStack destroyedWith
@@ -24,18 +16,19 @@ index 4c686ccbe50c2d98029baee0f8ec118f32bd1bd0..6bfa12fa60721cb4e50b0a3da88598a7
          if (!EnchantmentHelper.hasTag(destroyedWith, EnchantmentTags.PREVENTS_ICE_MELTING)) {
              if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
                  level.removeBlock(pos, false);
-@@ -57,7 +63,13 @@ public class IceBlock extends HalfTransparentBlock {
+@@ -69,8 +_,14 @@
      }
  
      protected void melt(final BlockState state, final Level level, final BlockPos pos) {
--        if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
 +        // Paper start - call BlockFadeEvent
 +        final boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos);
 +        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, waterEvaporates ? Blocks.AIR.defaultBlockState() : Blocks.WATER.defaultBlockState()).isCancelled()) {
 +            return;
 +        }
+         level.gameEvent(GameEvent.BLOCK_DESTROY, pos, GameEvent.Context.of(state));
+-        if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos)) {
 +        if (waterEvaporates) {
 +            // Paper end - call BlockFadeEvent
              level.removeBlock(pos, false);
          } else {
-             level.setBlockAndUpdate(pos, meltsInto());
+             level.setBlockAndUpdate(pos, this.meltsInto());
