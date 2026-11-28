@@ -34,6 +34,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DispenseBehavior;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
@@ -2307,33 +2308,27 @@ public class CraftEventFactory {
         return event.callEvent();
     }
 
-    public static @Nullable ItemStack handleBlockDispenseEvent(final BlockSource pointer, final BlockPos to, final ItemStack dispensed, final DispenseItemBehavior instance) {
-        return switch (handleBlockDispenseEventInspectable(pointer, to, dispensed, instance).result) {
-            case CANCELLED, ITEM_CHANGE_REROUTED -> dispensed;
-            case NO_REROUTED, ITEM_CHANGE_NO_REROUTE -> null;
-        };
+    public static @Nullable DispenseBehavior.DispenseResult handleBlockDispenseEvent(final BlockSource pointer, final BlockPos to, final ItemStack dispensed, final DispenseBehavior instance) {
+        return handleBlockDispenseEventInspectable(pointer, to, dispensed, instance).result;
     }
 
-    public static PaperBlockDispenseEvent handleBlockDispenseEventInspectable(final BlockSource pointer, final BlockPos to, final ItemStack dispensed, final DispenseItemBehavior instance) {
+    public static PaperBlockDispenseEvent handleBlockDispenseEventInspectable(final BlockSource pointer, final BlockPos to, final ItemStack dispensed, final DispenseBehavior instance) {
         final org.bukkit.block.Block bukkitBlock = CraftBlock.at(pointer.level(), pointer.pos());
         final org.bukkit.inventory.ItemStack craftItem = CraftItemStack.asBukkitMirror(dispensed.isDamageableItem() ? dispensed : dispensed.copyWithCount(1));
 
         final PaperBlockDispenseEvent event = new PaperBlockDispenseEvent(bukkitBlock, craftItem.clone(), CraftVector.toBukkit(to));
         if (!event.callEvent()) {
-            return event.trackResult(PaperBlockDispenseEvent.Result.CANCELLED);
+            return event.trackResult(DispenseBehavior.DispenseResult.stoppingFailure());
         }
 
         if (!event.getItem().equals(craftItem)) {
             // Chain to handler for new item
             final ItemStack eventStack = CraftItemStack.asNMSCopy(event.getItem());
-            final DispenseItemBehavior itemBehavior = net.minecraft.world.level.block.DispenserBlock.getDispenseBehavior(pointer, eventStack);
-            if (itemBehavior != DispenseItemBehavior.NOOP && itemBehavior != instance) {
-                itemBehavior.dispense(pointer, eventStack);
-                return event.trackResult(PaperBlockDispenseEvent.Result.ITEM_CHANGE_REROUTED);
+            if (pointer.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) {
+                return event.trackResult(DispenseBehavior.DispenseResult.redispense(eventStack));
             }
-            return event.trackResult(PaperBlockDispenseEvent.Result.ITEM_CHANGE_NO_REROUTE);
         }
-        return event.trackResult(PaperBlockDispenseEvent.Result.NO_REROUTED);
+        return event;
     }
 
     /**

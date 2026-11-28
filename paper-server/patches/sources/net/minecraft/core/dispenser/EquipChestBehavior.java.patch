@@ -1,0 +1,32 @@
+--- a/net/minecraft/core/dispenser/EquipChestBehavior.java
++++ b/net/minecraft/core/dispenser/EquipChestBehavior.java
+@@ -27,11 +_,27 @@
+             .getEntitiesOfClass(AbstractChestedHorse.class, new AABB(pos), entity -> entity.isAlive() && !entity.hasChest())) {
+             if (abstractChestedHorse.isTamed()) {
+                 SlotAccess slot = abstractChestedHorse.getSlot(AbstractHorse.CHEST_SLOT_OFFSET);
+-                if (slot != null && slot.set(dispensed)) {
++                // CraftBukkit start
++                if (slot != null/* && slot.set(dispensed)*/) {
++                    ItemStack singleCopy = dispensed.copyWithCount(1);
++                    org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos());
++                    org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleCopy);
++                    org.bukkit.event.block.BlockDispenseArmorEvent event = new org.bukkit.event.block.BlockDispenseArmorEvent(block, craftItem.clone(), abstractChestedHorse.getBukkitEntity());
++
++                    if (!event.callEvent()) return DispenseResult.stoppingFailure();
++
++                    boolean shrink = true;
++                    final ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++                    if (!event.getItem().equals(craftItem)) {
++                        shrink = false;
++                        if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack.copy());
++                    }
++                    slot.set(eventStack);
++                    // CraftBukkit end
+                     SoundEvent sound = abstractChestedHorse.getChestEquipSound();
+                     RandomSource random = source.level().getRandom();
+                     source.level().playSound(null, pos, sound, SoundSource.BLOCKS, 1.0F, (random.nextFloat() - random.nextFloat()) * 0.2F + 1.0F);
+-                    dispensed.shrink(1);
++                    if (shrink) dispensed.shrink(1); // Paper - actually handle here
+                     return DispenseBehavior.DispenseResult.success(dispensed);
+                 }
+             }

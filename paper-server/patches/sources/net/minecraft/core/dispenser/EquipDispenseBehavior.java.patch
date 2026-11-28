@@ -1,0 +1,38 @@
+--- a/net/minecraft/core/dispenser/EquipDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/EquipDispenseBehavior.java
+@@ -27,13 +_,33 @@
+ 
+         LivingEntity target = entities.getFirst();
+         EquipmentSlot slot = target.getEquipmentSlotForItem(dispensed);
+-        ItemStack equip = dispensed.split(1);
+-        target.setItemSlot(slot, equip);
++        ItemStack equip = dispensed.copyWithCount(1); // Paper - shrink below and single item in event
++        // CraftBukkit start
++        net.minecraft.world.level.Level world = source.level();
++        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(world, source.pos());
++        org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(equip);
++
++        org.bukkit.event.block.BlockDispenseArmorEvent event = new org.bukkit.event.block.BlockDispenseArmorEvent(block, craftItem.clone(), target.getBukkitEntity());
++        world.getCraftServer().getPluginManager().callEvent(event);
++
++        if (event.isCancelled()) return net.minecraft.core.dispenser.DispenseBehavior.DispenseResult.stoppingFailure();
++
++        boolean shrink = true;
++        if (!event.getItem().equals(craftItem)) {
++            shrink = false;
++            // Chain to handler for new item
++            ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++            if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
++        }
++
++        target.setItemSlot(slot, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()));
++        // CraftBukkit end
+         if (target instanceof Mob targetMob) {
+             targetMob.setGuaranteedDrop(slot);
+             targetMob.setPersistenceRequired();
+         }
+ 
++        if (shrink) dispensed.shrink(1); // Paper - shrink here
+         return DispenseBehavior.DispenseResult.success(dispensed);
+     }
+ 

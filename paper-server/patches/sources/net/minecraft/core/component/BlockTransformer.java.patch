@@ -1,17 +1,38 @@
 --- a/net/minecraft/core/component/BlockTransformer.java
 +++ b/net/minecraft/core/component/BlockTransformer.java
-@@ -64,6 +_,14 @@
+@@ -49,6 +_,24 @@
+     public static final StreamCodec<RegistryFriendlyByteBuf, Holder<BlockTransformer>> STREAM_CODEC = ByteBufCodecs.holderRegistry(Registries.BLOCK_TRANSFORMER);
+ 
+     public InteractionResult transformBlock(final UseOnContext context) {
++        // Paper start - EntityChangeBlockEvent/BlockDispenseEvent
++        return transformBlock(context, (player, pos, updatedShape, itemInHand) -> {
++            if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, updatedShape)) {
++                if (itemInHand.isStackable() && !player.hasInfiniteMaterials() && player instanceof ServerPlayer serverPlayer) {
++                    serverPlayer.containerMenu.forceHeldSlot(context.getHand());
++                }
++                return InteractionResult.PASS;
++            }
++            return null;
++        });
++    }
++
++    public interface BlockTransformEventCaller {
++        @Nullable InteractionResult callEvent(Player player, BlockPos pos, BlockState updatedShape, ItemStack itemInHand);
++    }
++
++    public InteractionResult transformBlock(final UseOnContext context, final @Nullable BlockTransformEventCaller eventCaller) {
++        // Paper end - EntityChangeBlockEvent/BlockDispenseEvent
+         if (playerHasBlockingItemUseIntent(context)) {
+             return InteractionResult.PASS;
+         }
+@@ -64,6 +_,10 @@
                      BlockState updatedShape = transformData.updateFromNeighbors ? Block.updateFromNeighbourShapes(newBlockState, level, pos) : newBlockState;
                      Player player = context.getPlayer();
                      ItemStack itemInHand = context.getItemInHand();
-+                    // Paper start - call EntityChangeBlockEvent
-+                    if (!org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(player, pos, updatedShape)) {
-+                        if (itemInHand.isStackable() && !player.hasInfiniteMaterials() && player instanceof ServerPlayer serverPlayer) {
-+                            serverPlayer.containerMenu.forceHeldSlot(context.getHand());
-+                        }
-+                        return InteractionResult.PASS;
-+                    }
-+                    // Paper end - call EntityChangeBlockEvent
++                    // Paper start - EntityChangeBlockEvent
++                    final net.minecraft.world.InteractionResult eventResult = eventCaller == null ? null : eventCaller.callEvent(player, pos, updatedShape, itemInHand);
++                    if (eventResult != null) return eventResult;
++                    // Paper end - EntityChangeBlockEvent
                      if (player instanceof ServerPlayer serverPlayer) {
                          CriteriaTriggers.ITEM_USED_ON_BLOCK.trigger(serverPlayer, pos, itemInHand);
                      }
