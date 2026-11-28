@@ -1,12 +1,16 @@
 package io.papermc.paper.event.block;
 
+import com.google.common.base.Preconditions;
 import org.bukkit.block.Block;
 import org.bukkit.event.HandlerList;
 import org.bukkit.event.block.BlockEvent;
 import org.bukkit.inventory.CookingRecipe;
 import org.bukkit.inventory.ItemStack;
+import org.checkerframework.checker.index.qual.Positive;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
+
+import static io.papermc.paper.util.BoundChecker.requirePositive;
 
 /**
  * Called every tick before a furnace checks whether its current recipe can be smelted.
@@ -70,7 +74,8 @@ public class FurnacePreSmeltEvent extends BlockEvent {
      * @param recipe the registered cooking recipe to use
      */
     public void setRecipe(final CookingRecipe<?> recipe) {
-        this.recipe = java.util.Objects.requireNonNull(recipe, "recipe");
+        Preconditions.checkArgument(recipe != null, "recipe cannot be null");
+        this.recipe = recipe;
     }
 
     /**
@@ -105,11 +110,8 @@ public class FurnacePreSmeltEvent extends BlockEvent {
      *
      * @param totalCookTime the total cooking time in ticks
      */
-    public void setTotalCookTime(final int totalCookTime) {
-        if (totalCookTime < 1) {
-            throw new IllegalArgumentException("Total cooking time must be at least 1 tick");
-        }
-        this.totalCookTime = totalCookTime;
+    public void setTotalCookTime(final @Positive int totalCookTime) {
+        this.totalCookTime = requirePositive(totalCookTime, "totalCookTime");
         this.totalCookTimeChanged = true;
     }
 
