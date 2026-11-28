@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d8fefaa58 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
-@@ -190,9 +190,17 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -193,9 +_,17 @@
                  if (itemStack.isEmpty()) {
                      output.writeVarInt(0);
                  } else {
@@ -27,16 +19,16 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
                  }
              }
          };
-@@ -204,7 +212,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -207,7 +_,7 @@
              public ItemStack decode(final RegistryFriendlyByteBuf input) {
                  ItemStack itemStack = codec.decode(input);
                  if (!itemStack.isEmpty()) {
--                    RegistryOps<Unit> ops = input.registryAccess().createSerializationContext(NullOps.INSTANCE);
-+                    RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registryAccess().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
+-                    RegistryOps<Unit> ops = input.registries().createSerializationContext(NullOps.INSTANCE);
++                    RegistryOps<io.papermc.paper.util.CountingOps.Value> ops = input.registries().createSerializationContext(io.papermc.paper.util.CountingOps.INSTANCE); // Paper - Track codec depth
                      ItemStack.CODEC.encodeStart(ops, itemStack).getOrThrow(DecoderException::new);
                  }
  
-@@ -369,12 +377,142 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -372,10 +_,141 @@
          } else {
              ItemStack stackBeforeUse = this.copy();
              Item usedItem = this.getItem();
@@ -107,9 +99,7 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
 +
              if (player != null && result instanceof InteractionResult.Success success && success.wasItemInteraction()) {
 -                player.awardStat(Stats.ITEM_USED.get(usedItem));
--                ItemStack transformTo = success.heldItemTransformedTo() == null ? this : success.heldItemTransformedTo();
--                ItemStack resultItemStack = transformTo.applyAfterUseComponentSideEffects(player, stackBeforeUse);
--                return success.heldItemTransformedTo(resultItemStack);
+-                return this.transformAfterSuccessfulInteraction(success, player, stackBeforeUse);
 +                InteractionHand hand = context.getHand();
 +                org.bukkit.event.block.BlockPlaceEvent placeEvent = null;
 +                if (capturedBlockStates.size() > 1) {
@@ -170,21 +160,20 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
 +
 +                    if (usedItem instanceof BlockItem blockItem && placedPos != null) {
 +                        BlockState placedState = level.getBlockState(placedPos);
-+                        net.minecraft.world.level.block.SoundType soundType = placedState.getSoundType();
-+                        level.playSound(player, pos, blockItem.getPlaceSound(placedState), net.minecraft.sounds.SoundSource.BLOCKS, (soundType.getVolume() + 1.0F) / 2.0F, soundType.getPitch() * 0.8F);
++                        final net.minecraft.world.level.block.sounds.BlockSoundSet sounds = placedState.getSounds(level);
++                        final net.minecraft.core.Holder<net.minecraft.sounds.SoundEvent> placeSound = blockItem.getPlaceSound(sounds);
++                        if (placeSound != null) level.playSound(player, pos, placeSound, net.minecraft.sounds.SoundSource.BLOCKS, (sounds.volume() + 1.0F) / 2.0F, sounds.pitch() * 0.8F);
 +                    }
 +
 +                    player.awardStat(Stats.ITEM_USED.get(usedItem));
-+                    ItemStack transformTo = success.heldItemTransformedTo() == null ? this : success.heldItemTransformedTo();
-+                    ItemStack resultItemStack = transformTo.applyAfterUseComponentSideEffects(player, stackBeforeUse);
-+                    return success.heldItemTransformedTo(resultItemStack);
++                    return this.transformAfterSuccessfulInteraction(success, player, stackBeforeUse);
 +                }
 +                return result;
 +                // CraftBukkit end
              } else {
                  return result;
              }
-@@ -452,31 +590,67 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -457,31 +_,67 @@
          return this.isDamageableItem() && this.getDamageValue() >= this.getMaxDamage() - 1;
      }
  
@@ -260,7 +249,7 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
              this.shrink(1);
              onBreak.accept(broken);
          }
-@@ -489,7 +663,26 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -494,7 +_,26 @@
                  return;
              }
  
@@ -288,7 +277,7 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
              this.applyDamage(newDamage, serverPlayer, i -> {});
          }
      }
-@@ -499,9 +692,14 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -504,9 +_,14 @@
      }
  
      public void hurtAndBreak(final int amount, final LivingEntity owner, final EquipmentSlot slot) {
@@ -304,7 +293,7 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
              );
          }
      }
-@@ -760,6 +958,12 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -765,6 +_,12 @@
          return this.getItem().useOnRelease(this);
      }
  
@@ -317,7 +306,7 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
      public <T> @Nullable T set(final DataComponentType<T> type, final @Nullable T value) {
          return this.components.set(type, value);
      }
-@@ -1032,6 +1236,18 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -1037,6 +_,18 @@
          EnchantmentHelper.forEachModifier(this, slot, consumer);
      }
  
@@ -336,7 +325,7 @@ index ff54c0d06663829dad04d3aaf9d6cb2911bb113f..a32f396bd974f3f079bd58e4be3d0d2d
      public Component getDisplayName() {
          MutableComponent hoverName = Component.empty().append(this.getHoverName());
          if (this.has(DataComponents.CUSTOM_NAME)) {
-@@ -1100,7 +1316,7 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -1105,7 +_,7 @@
      }
  
      public void consume(final int amount, final @Nullable LivingEntity owner) {

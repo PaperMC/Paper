@@ -1,0 +1,21 @@
+--- a/net/minecraft/world/entity/animal/sheep/Sheep.java
++++ b/net/minecraft/world/entity/animal/sheep/Sheep.java
+@@ -160,7 +_,17 @@
+             if (dyeColor != null && this.getColor() != dyeColor) {
+                 this.level().playSound(player, this, SoundEvents.DYE_USE, SoundSource.PLAYERS);
+                 if (!this.level().isClientSide()) {
+-                    this.setColor(dyeColor);
++                    // CraftBukkit start
++                    byte bColor = (byte) dyeColor.getId();
++                    org.bukkit.event.entity.SheepDyeWoolEvent event = new org.bukkit.event.entity.SheepDyeWoolEvent((org.bukkit.entity.Sheep) getBukkitEntity(), org.bukkit.DyeColor.getByWoolData(bColor), (org.bukkit.entity.Player) player.getBukkitEntity());
++                    level().getCraftServer().getPluginManager().callEvent(event);
++
++                    if (event.isCancelled()) {
++                        return InteractionResult.PASS;
++                    }
++
++                    setColor(DyeColor.byId((byte) event.getColor().getWoolData()));
++                    // CraftBukkit end
+                     itemStack.shrink(1);
+                 }
+ 

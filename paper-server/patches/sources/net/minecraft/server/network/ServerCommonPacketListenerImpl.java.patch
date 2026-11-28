@@ -1,15 +1,7 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc087a0f445b 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -37,7 +37,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
-     private static final Component TIMEOUT_DISCONNECTION_MESSAGE = Component.translatable("disconnect.timeout");
+@@ -45,7 +_,7 @@
+     );
      static final Component DISCONNECT_UNEXPECTED_QUERY = Component.translatable("multiplayer.disconnect.unexpected_query_response");
      protected final MinecraftServer server;
 -    protected final Connection connection;
@@ -17,10 +9,10 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
      private final boolean transferred;
      private long keepAliveTime;
      private boolean keepAlivePending;
-@@ -46,6 +46,16 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
-     private boolean closed = false;
+@@ -55,6 +_,15 @@
      private int latency;
      private volatile boolean suspendFlushingOnServerThread = false;
+     private final ClientDebugInfo debugInfo;
 +    // CraftBukkit start
 +    public final org.bukkit.craftbukkit.CraftServer cserver;
 +    // CraftBukkit end
@@ -28,33 +20,30 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
 +    private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30) * 1000; // Paper - provide property to set keepalive limit
 +    protected static final net.minecraft.resources.Identifier MINECRAFT_BRAND = net.minecraft.resources.Identifier.withDefaultNamespace("brand"); // Paper - Brand support
 +    // Paper start - retain certain values
-+    public @Nullable String clientBrand;
 +    public final java.util.Set<String> pluginMessagerChannels;
 +    // Paper end - retain certain values
  
      public ServerCommonPacketListenerImpl(final MinecraftServer server, final Connection connection, final CommonListenerCookie cookie) {
          this.server = server;
-@@ -53,8 +63,19 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
-         this.keepAliveTime = Util.getMillis();
+@@ -63,7 +_,17 @@
          this.latency = cookie.latency();
          this.transferred = cookie.transferred();
+         this.debugInfo = cookie.debugInfo();
 +        // Paper start
-+        this.clientBrand = cookie.clientBrand();
 +        this.cserver = server.server;
 +        this.pluginMessagerChannels = cookie.channels();
 +        // Paper end
      }
- 
++
 +    // Paper start - configuration phase API
 +    public abstract io.papermc.paper.connection.PlayerCommonConnection getApiConnection();
 +
 +    public abstract net.kyori.adventure.audience.Audience getAudience();
 +    // Paper end - configuration phase API
-+
+ 
      private void close() {
          if (!this.closed) {
-             this.closedListenerTime = Util.getMillis();
-@@ -83,7 +104,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -94,7 +_,7 @@
              this.latency = (this.latency * 3 + time) / 4;
              this.keepAlivePending = false;
          } else if (!this.isSingleplayerOwner()) {
@@ -63,7 +52,7 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
          }
      }
  
-@@ -91,14 +112,88 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -102,6 +_,11 @@
      public void handlePong(final ServerboundPongPacket serverboundPongPacket) {
      }
  
@@ -74,12 +63,16 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
 +
      @Override
      public void handleCustomPayload(final ServerboundCustomPayloadPacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
+@@ -114,12 +_,76 @@
+                 break;
+             default:
+         }
++
 +        // Paper start
 +        if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
 +            return;
 +        }
-+
-+        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
 +
 +        final net.minecraft.resources.Identifier identifier = packet.payload().type().id();
 +        final byte[] data = discardedPayload.data();
@@ -101,10 +94,6 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
 +                // Read the last one
 +                readChannelIdentifier(data, startIndex, data.length, registerChannel);
 +                return;
-+            }
-+
-+            if (identifier.equals(MINECRAFT_BRAND)) {
-+                this.clientBrand = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256);
 +            }
 +
 +            this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
@@ -152,11 +141,12 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
      }
  
      @Override
-@@ -106,21 +201,46 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -127,21 +_,46 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
          if (packet.action() == ServerboundResourcePackPacket.Action.DECLINED && this.server.isResourcePackRequired()) {
              LOGGER.info("Disconnecting {} due to resource pack {} rejection", this.playerProfile().name(), packet.id());
 -            this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"));
+-        }
 +            this.disconnect(Component.translatable("multiplayer.requiredTexturePrompt.disconnect"), io.papermc.paper.connection.DisconnectionReason.RESOURCE_PACK_REJECTION); // Paper - kick event cause
 +        }
 +        // Paper start - adventure pack callbacks
@@ -166,7 +156,7 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
 +            callback = this.packCallbacks.remove(packet.id());
 +        } else {
 +            callback = this.packCallbacks.get(packet.id());
-         }
++        }
 +        if (callback != null) {
 +            net.kyori.adventure.audience.Audience audience = switch (this) {
 +                case ServerGamePacketListenerImpl serverGamePacketListener -> serverGamePacketListener.getCraftPlayer();
@@ -203,7 +193,7 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
              } else if (this.checkIfClosed(now)) {
                  this.keepAlivePending = true;
                  this.keepAliveTime = now;
-@@ -135,7 +255,7 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -156,7 +_,7 @@
      private boolean checkIfClosed(final long now) {
          if (this.closed) {
              if (now - this.closedListenerTime >= 15000L) {
@@ -212,7 +202,7 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
              }
  
              return false;
-@@ -158,6 +278,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -179,6 +_,13 @@
      }
  
      public void send(final Packet<?> packet, final @Nullable ChannelFutureListener listener) {
@@ -226,7 +216,7 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
          if (packet.isTerminal()) {
              this.close();
          }
-@@ -174,16 +301,109 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -195,13 +_,88 @@
          }
      }
  
@@ -312,10 +302,14 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
 +    private void disconnect0(final DisconnectionDetails details) {
          this.connection.send(new ClientboundDisconnectPacket(details.reason()), PacketSendListener.thenRun(() -> this.connection.disconnect(details)));
          this.connection.setReadOnly();
--        this.server.executeBlocking(this.connection::handleDisconnection);
 +        this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
-+    }
-+
+     }
+ 
+     public void disconnectForShutdown() {
+@@ -210,6 +_,25 @@
+         this.connection.handleDisconnectionOnShutdown();
+     }
+ 
 +    // Paper start - add proper async disconnect
 +    public final void disconnectAsync(Component component, io.papermc.paper.connection.DisconnectionReason reason) {
 +        this.disconnectAsync(new DisconnectionDetails(component, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(reason)));
@@ -324,8 +318,8 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
 +    @Deprecated @io.papermc.paper.annotation.DoNotUse
 +    public final void disconnectAsync(Component component) {
 +        this.disconnectAsync(component, io.papermc.paper.connection.DisconnectionReason.UNKNOWN);
-     }
- 
++    }
++
 +    public abstract void disconnectAsync(DisconnectionDetails disconnectionInfo);
 +
 +    public boolean isTransferred() {
@@ -338,11 +332,11 @@ index 59c81395a4db30335de38936480a76fe72538d9f..563d5b7915bb321365f40246cce5cc08
      protected boolean isSingleplayerOwner() {
          return this.server.isSingleplayerOwner(new NameAndId(this.playerProfile()));
      }
-@@ -200,6 +420,6 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -230,6 +_,6 @@
      }
  
      protected CommonListenerCookie createCookie(final ClientInformation clientInformation) {
--        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred);
-+        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.clientBrand, this.pluginMessagerChannels); // Paper
+-        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo);
++        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo, this.pluginMessagerChannels); // Paper
      }
  }
