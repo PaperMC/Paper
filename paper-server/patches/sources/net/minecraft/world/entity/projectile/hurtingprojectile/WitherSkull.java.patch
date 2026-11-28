@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java b/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
-index bc3ed75981b65daa6fd887b7bee6e0e453d97fc8..2ca5fefa798af814e7e3d59def71df921b2afd54 100644
 --- a/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
 +++ b/net/minecraft/world/entity/projectile/hurtingprojectile/WitherSkull.java
-@@ -68,11 +68,11 @@ public class WitherSkull extends AbstractHurtingProjectile {
+@@ -68,11 +_,11 @@
                      if (var8.isAlive()) {
                          EnchantmentHelper.doPostAttackEffects(serverLevel, var8, damageSource);
                      } else {
@@ -22,7 +14,7 @@ index bc3ed75981b65daa6fd887b7bee6e0e453d97fc8..2ca5fefa798af814e7e3d59def71df92
              }
  
              if (wasHurt && var8 instanceof LivingEntity livingEntity) {
-@@ -84,7 +84,7 @@ public class WitherSkull extends AbstractHurtingProjectile {
+@@ -84,7 +_,7 @@
                  }
  
                  if (witherSeconds > 0) {
@@ -31,19 +23,32 @@ index bc3ed75981b65daa6fd887b7bee6e0e453d97fc8..2ca5fefa798af814e7e3d59def71df92
                  }
              }
          }
-@@ -94,8 +94,13 @@ public class WitherSkull extends AbstractHurtingProjectile {
+@@ -94,18 +_,23 @@
      protected void onHit(final HitResult hitResult) {
          super.onHit(hitResult);
          if (!this.level().isClientSide()) {
--            this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
--            this.discard();
-+            // CraftBukkit start
-+            org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent(this.getBukkitEntity(), 1.0F, false);
-+            if (event.callEvent()) {
-+                this.level().explode(this, this.getX(), this.getY(), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.MOB);
-+            }
-+            // CraftBukkit end
-+            this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.HIT); // CraftBukkit - add Bukkit remove cause
+-            this.explode();
++            this.explode(org.bukkit.event.entity.EntityRemoveEvent.Cause.HIT); // CraftBukkit - add Bukkit remove cause
          }
+     }
+ 
+-    private void explode() {
+-        this.level().explode(this, this.getX(), this.getY(), this.getZ(), 1.0F, false, Level.ExplosionInteraction.MOB);
+-        this.discard();
++    private void explode(final org.bukkit.event.entity.EntityRemoveEvent.Cause cause) { // CraftBukkit - add Bukkit remove cause
++        // CraftBukkit start
++        org.bukkit.event.entity.ExplosionPrimeEvent event = new org.bukkit.event.entity.ExplosionPrimeEvent(this.getBukkitEntity(), 1.0F, false);
++        if (event.callEvent()) {
++            this.level().explode(this, this.getX(), this.getY(), this.getZ(), event.getRadius(), event.getFire(), Level.ExplosionInteraction.MOB);
++        }
++        // CraftBukkit end
++        this.discard(cause); // CraftBukkit - add Bukkit remove cause
+     }
+ 
+     @Override
+     public void killFromHeight() {
+-        this.explode();
++        this.explode(org.bukkit.event.entity.EntityRemoveEvent.Cause.OUT_OF_WORLD); // CraftBukkit - add Bukkit remove cause
+         super.killFromHeight();
      }
  

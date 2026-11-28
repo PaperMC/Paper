@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/item/BucketItem.java b/net/minecraft/world/item/BucketItem.java
-index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdda80b6ebb 100644
 --- a/net/minecraft/world/item/BucketItem.java
 +++ b/net/minecraft/world/item/BucketItem.java
-@@ -34,6 +34,7 @@ import net.minecraft.world.phys.HitResult;
+@@ -33,6 +_,7 @@
  import org.jspecify.annotations.Nullable;
  
  public class BucketItem extends Item implements DispensibleContainerItem {
@@ -16,7 +8,7 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
      protected final Fluid content;
  
      public BucketItem(final Fluid content, final Item.Properties properties) {
-@@ -59,7 +60,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+@@ -58,7 +_,7 @@
          if (level.mayInteract(player, pos) && player.mayUseItemAt(directionOffsetPos, direction, itemStack)) {
              BlockState clicked = level.getBlockState(pos);
              BlockPos placePos = clicked.getBlock() instanceof LiquidBlockContainer && this.content == Fluids.WATER ? pos : directionOffsetPos;
@@ -25,7 +17,7 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
                  this.checkExtraContent(player, level, itemStack, placePos);
                  if (player instanceof ServerPlayer serverPlayer && this.content != Fluids.EMPTY) {
                      CriteriaTriggers.PLACED_BLOCK.trigger(serverPlayer, placePos, itemStack);
-@@ -72,12 +73,22 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+@@ -71,12 +_,22 @@
                  if (this.content == Fluids.EMPTY) {
                      BlockState blockState = level.getBlockState(pos);
                      if (blockState.getBlock() instanceof BucketPickup bucketPickupBlock) {
@@ -42,14 +34,14 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
                          ItemStack taken = bucketPickupBlock.pickupBlock(player, level, pos, blockState);
                          if (!taken.isEmpty()) {
                              player.awardStat(Stats.ITEM_USED.get(this));
-                             bucketPickupBlock.getPickupSound().ifPresent(soundEvent -> player.playSound(soundEvent, 1.0F, 1.0F));
+                             bucketPickupBlock.getPickupSound().ifPresent(player::playSound);
                              level.gameEvent(player, GameEvent.FLUID_PICKUP, pos);
 -                            ItemStack result = ItemUtils.createFilledResult(itemStack, player, taken);
 +                            ItemStack result = ItemUtils.createFilledResult(itemStack, player, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack())); // CraftBukkit
                              if (!level.isClientSide()) {
                                  CriteriaTriggers.FILLED_BUCKET.trigger((ServerPlayer)player, taken);
                              }
-@@ -99,6 +110,13 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+@@ -98,6 +_,13 @@
      }
  
      public static ItemStack getEmptySuccessItem(final ItemStack itemStack, final Player player) {
@@ -63,7 +55,7 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
          return !player.hasInfiniteMaterials() ? new ItemStack(Items.BUCKET) : itemStack;
      }
  
-@@ -107,7 +125,13 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+@@ -106,7 +_,13 @@
      }
  
      @Override
@@ -78,8 +70,8 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
          if (!(this.content instanceof FlowingFluid flowingFluid)) {
              return false;
          } else {
-@@ -119,6 +143,16 @@ public class BucketItem extends Item implements DispensibleContainerItem {
-                 || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content);
+@@ -118,6 +_,16 @@
+                 || block instanceof LiquidBlockContainer container && container.canPlaceLiquid(user, level, pos, blockState, this.content.defaultFluidState());
              boolean canPlaceFluidInsideBlock = blockState.isAir() || placeLiquid && (!shiftKeyDown || hitResult == null);
              if (canPlaceFluidInsideBlock) {
 +                // CraftBukkit start
@@ -92,10 +84,18 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
 +                    itemLeftInHandAfterPlayerBucketEmptyEvent = event.getItemStack() != null ? event.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
 +                }
 +                // CraftBukkit end
-                 if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && this.content.is(FluidTags.WATER)) {
-                     int x = pos.getX();
-                     int y = pos.getY();
-@@ -143,6 +177,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+                 if (level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, pos) && this.content == Fluids.WATER) {
+                     if (level.isInValidBounds(pos)) {
+                         int x = pos.getX();
+@@ -135,6 +_,7 @@
+ 
+                         return true;
+                     } else {
++                        itemLeftInHandAfterPlayerBucketEmptyEvent = null; // Paper - Fix PlayerBucketEmptyEvent result itemstack
+                         return false;
+                     }
+                 } else if (block instanceof LiquidBlockContainer container && this.content == Fluids.WATER) {
+@@ -148,6 +_,7 @@
  
                      if (!level.setBlock(pos, this.content.defaultFluidState().createLegacyBlock(), Block.UPDATE_ALL_IMMEDIATE)
                          && !blockState.getFluidState().isSource()) {
@@ -103,7 +103,7 @@ index f7df7cf713e9a685ba9534a30c3f4ae8f83bc22a..88de6142f66f158a4425a4cc5d093fdd
                          return false;
                      }
  
-@@ -150,7 +185,7 @@ public class BucketItem extends Item implements DispensibleContainerItem {
+@@ -155,7 +_,7 @@
                      return true;
                  }
              } else {
