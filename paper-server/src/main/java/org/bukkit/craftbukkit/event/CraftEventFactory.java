@@ -2308,7 +2308,7 @@ public class CraftEventFactory {
         return event.callEvent();
     }
 
-    public static @Nullable DispenseBehavior.DispenseResult handleBlockDispenseEvent(final BlockSource pointer, final BlockPos to, final ItemStack dispensed, final DispenseBehavior instance) {
+    public static DispenseBehavior.@Nullable DispenseResult handleBlockDispenseEvent(final BlockSource pointer, final BlockPos to, final ItemStack dispensed, final DispenseBehavior instance) {
         return handleBlockDispenseEventInspectable(pointer, to, dispensed, instance).result;
     }
 

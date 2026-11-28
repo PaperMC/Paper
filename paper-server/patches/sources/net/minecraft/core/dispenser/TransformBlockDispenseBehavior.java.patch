@@ -1,28 +1,23 @@
 --- a/net/minecraft/core/dispenser/TransformBlockDispenseBehavior.java
 +++ b/net/minecraft/core/dispenser/TransformBlockDispenseBehavior.java
-@@ -27,7 +_,24 @@
+@@ -27,7 +_,19 @@
          Vec3 positionAtEdgeOfBlock = Vec3.atCenterOf(source.pos()).relative(direction, 0.5000099999997474);
          BlockHitResult hitResult = new BlockHitResult(positionAtEdgeOfBlock, direction, pos, false);
          UseOnContext context = UseOnContext.nonPlayer(source.level(), dispensed, hitResult);
 -        return this.transformer.value().transformBlock(context) instanceof InteractionResult.Success success
 +        // Paper start - BlockDispenseEvent
-+        // The hack to hack all hacks. We only want to fire the dispense event *if* we are actually going to
-+        // modify the block. As with many mojang things, transformBlock does not have a dry run concept.
-+        // We hack a "dry run" into this by pretending to be an event caller that always fails.
-+        // If the event caller is called, we know all checks would have succeeded.
-+        // We then call the dispense event and re-call transformBlock without any event caller code.
-+        final boolean[] ret = new boolean[]{false};
-+        this.transformer.value().transformBlock(context, (_, _, _, _) -> {
-+            ret[0] = true;
-+            return net.minecraft.world.InteractionResult.PASS;
-+        });
++        final DispenseResult[] res = new DispenseResult[]{null};
++        final boolean[] called = new boolean[]{false};
++        final InteractionResult interactionResult = this.transformer.value().transformBlock(context, (_, _, _, _) -> {
++            if (called[0]) return null;
++            called[0] = true;
 +
-+        if (ret[0]) {
-+            DispenseResult result = org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(source, pos, dispensed, this);
-+            if (result != null) return result;
-+        }
++            res[0] = org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(source, pos, dispensed, this);
++            return res[0] == null ? null : net.minecraft.world.InteractionResult.PASS; // Early return if cancelled / blocked
++        });
++        if (res[0] != null) return res[0];
++        return interactionResult instanceof InteractionResult.Success success
 +        // Paper end - BlockDispenseEvent
-+        return this.transformer.value().transformBlock(context, null) instanceof InteractionResult.Success success // Paper - BlockDispenseEvent - do not call EntityChangeBlockEvent
              ? DispenseBehavior.DispenseResult.success(Objects.requireNonNullElse(success.heldItemTransformedTo(), dispensed))
              : DispenseBehavior.DispenseResult.failure();
      }
