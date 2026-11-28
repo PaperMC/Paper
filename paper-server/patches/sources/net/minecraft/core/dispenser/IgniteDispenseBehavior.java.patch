@@ -1,22 +1,19 @@
 --- a/net/minecraft/core/dispenser/IgniteDispenseBehavior.java
 +++ b/net/minecraft/core/dispenser/IgniteDispenseBehavior.java
-@@ -33,11 +_,14 @@
+@@ -33,7 +_,12 @@
          Direction facing = source.state().getValue(DispenserBlock.FACING);
          BlockPos targetPos = source.pos().relative(facing);
          BlockState target = level.getBlockState(targetPos);
 -        if (tryIgnite(dispensed, level, targetPos, facing, target)) {
 +        // Paper start - Call BlockDispenseEvent
 +        final DispenseResult[] res = new DispenseResult[]{null};
-+        if (tryIgnite(dispensed, level, targetPos, facing, target, source, this, res)) {
++        final boolean ignitionResult = tryIgnite(dispensed, level, targetPos, facing, target, source, this, res);
++        if (res[0] != null) return res[0];
++        if (ignitionResult) {
 +        // Paper end - Call BlockDispenseEvent
              dispensed.hurtAndBreak(1, level, null, var0 -> {});
              return DispenseBehavior.DispenseResult.success(dispensed);
          } else {
--            return DispenseBehavior.DispenseResult.failure();
-+            return res[0] != null ? res[0] : DispenseBehavior.DispenseResult.failure();
-         }
-     }
- 
 @@ -48,18 +_,34 @@
  
      private static boolean tryIgnite(
