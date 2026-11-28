@@ -150,10 +150,10 @@ public class WorldConfiguration extends ConfigurationPart {
                 public boolean witherSkeleton = true;
             }
 
-            public boolean immuneToWither(final LivingEntity entity) {
-                if (entity instanceof WitherBoss && immuneToWitherEffect.wither) return true;
-                if (entity instanceof WitherSkeleton && immuneToWitherEffect.witherSkeleton) return true;
-                return false;
+            public boolean configWitherImmunityOrTrue(final LivingEntity entity) {
+                if (entity instanceof WitherBoss) return immuneToWitherEffect.wither;
+                if (entity instanceof WitherSkeleton) return immuneToWitherEffect.witherSkeleton;
+                return true;
             }
         }
 
