@@ -22,4 +22,16 @@ public interface MerchantView extends InventoryView {
      */
     @NotNull
     Merchant getMerchant();
+
+    /**
+     * Resends the merchant's recipes to the viewer and recalculates the
+     * result of the selected trade.
+     * <p>
+     * Changes to the merchant's recipes, like {@link Merchant#setRecipes(java.util.List)}
+     * or {@link org.bukkit.inventory.MerchantRecipe#setUses(int)}, are not
+     * shown to players already viewing the merchant until this is called.
+     * <p>
+     * Does nothing if this view is no longer open.
+     */
+    void updateRecipes();
 }
