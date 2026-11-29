@@ -378,12 +378,17 @@
  
      public void updatePOIOnBlockStateChange(final BlockPos pos, final BlockState oldState, final BlockState newState) {
      }
-@@ -261,19 +_,41 @@
+@@ -261,19 +_,52 @@
      }
  
      @Override
 -    public boolean destroyBlock(final BlockPos pos, final boolean dropResources, final @Nullable Entity breaker, final int updateLimit) {
 +    public boolean destroyBlock(final BlockPos pos, boolean dropResources, final @Nullable Entity breaker, final int updateLimit) { // Paper - make dropResources non-final
++        return this.destroyBlock(pos, dropResources, breaker, updateLimit, null); // Paper - Add BlockBreakBlockEvent
++    }
++
++    @Override
++    public boolean destroyBlock(final BlockPos pos, boolean dropResources, final @Nullable Entity breaker, final int updateLimit, final @Nullable BlockPos source) { // Paper - Add BlockBreakBlockEvent
          BlockState blockState = this.getBlockState(pos);
          if (blockState.isAir()) {
              return false;
@@ -415,8 +420,14 @@
          if (dropResources) {
              BlockEntity blockEntity = blockState.hasBlockEntity() ? this.getBlockEntity(pos) : null;
 -            Block.dropResources(blockState, this, pos, blockEntity, breaker, ItemStack.EMPTY);
-+            Block.dropResources(blockState, this, pos, blockEntity, breaker, ItemStack.EMPTY, false); // Paper - Properly handle xp dropping
-+            blockState.getBlock().popExperience((ServerLevel) this, pos, xp, breaker); // Paper - Properly handle xp dropping; custom amount
++            // Paper start - Add BlockBreakBlockEvent
++            if (source != null) {
++                Block.dropResources(blockState, this, pos, blockEntity, source);
++            } else {
++                Block.dropResources(blockState, this, pos, blockEntity, breaker, ItemStack.EMPTY, false); // Paper - Properly handle xp dropping
++                blockState.getBlock().popExperience((ServerLevel) this, pos, xp, breaker); // Paper - Properly handle xp dropping; custom amount
++            }
++            // Paper end - Add BlockBreakBlockEvent
          }
  
 -        FluidState fluidState = this.getFluidState(pos);
