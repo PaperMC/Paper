@@ -24,6 +24,11 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
         super(handle);
     }
 
+    private CraftMerchantInventoryViewBuilder(final CraftMerchantInventoryViewBuilder<V> other) {
+        super(other);
+        this.merchant = other.merchant;
+    }
+
     @Override
     public MerchantInventoryViewBuilder<V> merchant(final Merchant merchant) {
         this.merchant = ((CraftMerchant) merchant).getMerchant();
@@ -44,16 +49,18 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
         Preconditions.checkArgument(craftHuman.getHandle() instanceof ServerPlayer, "The given player must be an ServerPlayer");
         final ServerPlayer serverPlayer = (ServerPlayer) craftHuman.getHandle();
 
-        final MerchantMenu container;
-        if (this.merchant == null) {
-            this.merchant = this.title == null ? new CraftMerchantCustom().getMerchant() : new CraftMerchantCustom(title).getMerchant();
+        final net.minecraft.world.item.trading.Merchant merchant;
+        if (this.merchant != null) {
+            merchant = this.merchant;
+        } else {
+            merchant = this.title == null ? new CraftMerchantCustom().getMerchant() : new CraftMerchantCustom(this.title).getMerchant();
         }
 
-        container = new MerchantMenu(serverPlayer.nextContainerCounter(), serverPlayer.getInventory(), this.merchant);
+        final MerchantMenu container = new MerchantMenu(serverPlayer.nextContainerCounter(), serverPlayer.getInventory(), merchant);
 
         container.checkReachable = super.checkReachable;
         container.validator = super.validator;
-        setDefaultTitle(this.merchant);
+        setDefaultTitle(merchant);
         container.setTitle(super.title != null ? PaperAdventure.asVanilla(this.title) : super.defaultTitle);
         return (V) container.getBukkitView();
     }
@@ -75,11 +82,6 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
 
     @Override
     public MerchantInventoryViewBuilder<V> copy() {
-        final CraftMerchantInventoryViewBuilder<V> copy = new CraftMerchantInventoryViewBuilder<>(super.handle);
-        copy.checkReachable = super.checkReachable;
-        copy.validator = super.validator;
-        copy.merchant = this.merchant;
-        copy.title = title;
-        return copy;
+        return new CraftMerchantInventoryViewBuilder<>(this);
     }
 }

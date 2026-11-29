@@ -19,6 +19,10 @@ public class CraftDoubleChestInventoryViewBuilder<V extends InventoryView> exten
         super.defaultTitle = Component.translatable("container.chestDouble");
     }
 
+    private CraftDoubleChestInventoryViewBuilder(final CraftDoubleChestInventoryViewBuilder<V> other) {
+        super(other);
+    }
+
     @Override
     protected AbstractContainerMenu buildContainer(final ServerPlayer player) {
         if (super.world == null) {
@@ -43,12 +47,6 @@ public class CraftDoubleChestInventoryViewBuilder<V extends InventoryView> exten
 
     @Override
     public LocationInventoryViewBuilder<V> copy() {
-        final CraftDoubleChestInventoryViewBuilder<V> copy = new CraftDoubleChestInventoryViewBuilder<>(super.handle);
-        copy.world = this.world;
-        copy.position = this.position;
-        copy.checkReachable = super.checkReachable;
-        copy.validator = super.validator;
-        copy.title = title;
-        return copy;
+        return new CraftDoubleChestInventoryViewBuilder<>(this);
     }
 }

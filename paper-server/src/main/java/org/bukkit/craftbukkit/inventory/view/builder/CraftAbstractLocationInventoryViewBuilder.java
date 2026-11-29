@@ -20,9 +20,10 @@ public abstract class CraftAbstractLocationInventoryViewBuilder<V extends Invent
         super(handle);
     }
 
-    @Override
-    public LocationInventoryViewBuilder<V> copy() {
-        throw new UnsupportedOperationException("copy is not implemented on CraftAbstractLocationInventoryViewBuilder");
+    protected CraftAbstractLocationInventoryViewBuilder(final CraftAbstractLocationInventoryViewBuilder<V> other) {
+        super(other);
+        this.world = other.world;
+        this.position = other.position;
     }
 
     @Override

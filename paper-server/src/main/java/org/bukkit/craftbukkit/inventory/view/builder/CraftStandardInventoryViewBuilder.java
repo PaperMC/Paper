@@ -14,6 +14,10 @@ public class CraftStandardInventoryViewBuilder<V extends InventoryView> extends 
         super.defaultTitle = ChestBlockEntity.DEFAULT_NAME;
     }
 
+    private CraftStandardInventoryViewBuilder(final CraftStandardInventoryViewBuilder<V> other) {
+        super(other);
+    }
+
     @Override
     protected AbstractContainerMenu buildContainer(final ServerPlayer player) {
         return super.handle.create(player.nextContainerCounter(), player.getInventory());
@@ -21,9 +25,6 @@ public class CraftStandardInventoryViewBuilder<V extends InventoryView> extends 
 
     @Override
     public InventoryViewBuilder<V> copy() {
-        final CraftStandardInventoryViewBuilder<V> copy = new CraftStandardInventoryViewBuilder<>(handle);
-        copy.title = this.title;
-        copy.validator = this.validator;
-        return copy;
+        return new CraftStandardInventoryViewBuilder<>(this);
     }
 }

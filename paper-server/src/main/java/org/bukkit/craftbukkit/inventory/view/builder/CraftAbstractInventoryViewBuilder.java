@@ -26,6 +26,14 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView,
         this.handle = handle;
     }
 
+    protected CraftAbstractInventoryViewBuilder(final CraftAbstractInventoryViewBuilder<V, B> other) {
+        this.handle = other.handle;
+        this.checkReachable = other.checkReachable;
+        this.validator = other.validator;
+        this.title = other.title;
+        this.defaultTitle = other.defaultTitle;
+    }
+
     @SuppressWarnings("unchecked")
     protected final B self() {
         return (B) this;
