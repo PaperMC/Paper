@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/server/ServerTickRateManager.java b/net/minecraft/server/ServerTickRateManager.java
-index 48c6077dff5c5b13e6db63ac6e88385b70298bc8..eeb2f88723b37bb3cada04bf3098dd46f0ed7316 100644
 --- a/net/minecraft/server/ServerTickRateManager.java
 +++ b/net/minecraft/server/ServerTickRateManager.java
-@@ -15,6 +15,7 @@ public class ServerTickRateManager extends TickRateManager {
+@@ -18,6 +_,7 @@
      private long scheduledCurrentSprintTicks = 0L;
      private boolean previousIsFrozen = false;
      private final MinecraftServer server;
@@ -16,7 +8,7 @@ index 48c6077dff5c5b13e6db63ac6e88385b70298bc8..eeb2f88723b37bb3cada04bf3098dd46
  
      public ServerTickRateManager(final MinecraftServer server) {
          this.server = server;
-@@ -68,6 +69,13 @@ public class ServerTickRateManager extends TickRateManager {
+@@ -71,6 +_,13 @@
      }
  
      public boolean requestGameToSprint(final int time) {
@@ -30,17 +22,18 @@ index 48c6077dff5c5b13e6db63ac6e88385b70298bc8..eeb2f88723b37bb3cada04bf3098dd46
          boolean interrupted = this.remainingSprintTicks > 0L;
          this.sprintTimeSpend = 0L;
          this.scheduledCurrentSprintTicks = time;
-@@ -86,9 +94,12 @@ public class ServerTickRateManager extends TickRateManager {
-         );
-         this.scheduledCurrentSprintTicks = 0L;
+@@ -91,11 +_,11 @@
          this.sprintTimeSpend = 0L;
--        this.server
-+        // Paper start - silence feedback when API requests sprint
-+        if (!this.silent) this.server
-             .createCommandSourceStack()
-             .sendSuccess(() -> Component.translatable("commands.tick.sprint.report", ticksPerSecond, millisecondsPerTick), true);
-+        this.silent = false;
-+        // Paper end - silence feedback when API requests sprint
+         Supplier<Component> message = () -> Component.translatable("commands.tick.sprint.report", ticksPerSecond, millisecondsPerTick);
+         if (source == null) {
+-            CommandSourceStack.sendSuccessAsServer(this.server, message, true);
++            if (!this.silent) CommandSourceStack.sendSuccessAsServer(this.server, message, true); // Paper - silence feedback when API requests sprint
+         } else {
+-            source.sendSuccess(message, true);
++            if (!this.silent) source.sendSuccess(message, true); // Paper - silence feedback when API requests sprint
+         }
+-
++        this.silent = false; // Paper - silence feedback when API requests sprint
          this.remainingSprintTicks = 0L;
          this.setFrozen(this.previousIsFrozen);
          this.server.onTickRateChanged();

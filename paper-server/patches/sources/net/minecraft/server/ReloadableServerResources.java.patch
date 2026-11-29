@@ -1,25 +1,17 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/server/ReloadableServerResources.java b/net/minecraft/server/ReloadableServerResources.java
-index e6b18f01e6d9484c70e734b9b59a42dcbcb61c63..630504ad409e68028c5f8a9caf3b4528752cbb48 100644
 --- a/net/minecraft/server/ReloadableServerResources.java
 +++ b/net/minecraft/server/ReloadableServerResources.java
-@@ -42,7 +42,9 @@ public class ReloadableServerResources {
-         this.postponedTags = postponedTags;
+@@ -44,7 +_,9 @@
          this.newComponents = newComponents;
-         this.recipes = new RecipeManager(loadingContext.lookupWithUpdatedTags());
--        this.commands = new Commands(commandSelection, CommandBuildContext.simple(loadingContext.lookupWithUpdatedTags(), enabledFeatures));
-+        this.commands = new Commands(commandSelection, CommandBuildContext.simple(loadingContext.lookupWithUpdatedTags(), enabledFeatures), true); // Paper - Brigadier Command API - use modern alias registration
-+        io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(this.commands, CommandBuildContext.simple(loadingContext.lookupWithUpdatedTags(), enabledFeatures)); // Paper - Brigadier Command API
+         HolderLookup.Provider fullRegistries = loadingContext.lookupWithUpdatedTags();
+         this.recipes = new RecipeManager(fullRegistries);
+-        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures));
++        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures), true); // Paper - Brigadier Command API - use modern alias registration
++        io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(this.commands, CommandBuildContext.simple(enabledFeatures)); // Paper - Brigadier Command API
 +        io.papermc.paper.command.PaperCommands.registerCommands(); // Paper
-         this.advancements = new ServerAdvancementManager(loadingContext.lookupWithUpdatedTags());
-         this.functionLibrary = new ServerFunctionLibrary(functionCompilationPermissions, this.commands.getDispatcher());
+         this.advancements = new ServerAdvancementManager(fullRegistries);
+         this.functionLibrary = new ServerFunctionLibrary(functionCompilationPermissions, fullRegistries, enabledFeatures, this.commands.parseBox());
      }
-@@ -80,8 +82,9 @@ public class ReloadableServerResources {
+@@ -82,8 +_,9 @@
          final PermissionSet functionCompilationPermissions,
          final Executor backgroundExecutor,
          final Executor mainThreadExecutor
@@ -30,7 +22,7 @@ index e6b18f01e6d9484c70e734b9b59a42dcbcb61c63..630504ad409e68028c5f8a9caf3b4528
              .thenCompose(
                  fullRegistries -> CompletableFuture.<List<DataComponentInitializers.PendingComponents<?>>>supplyAsync(
                          () -> BuiltInRegistries.DATA_COMPONENT_INITIALIZERS.build(fullRegistries.lookupWithUpdatedTags()), backgroundExecutor
-@@ -96,6 +99,13 @@ public class ReloadableServerResources {
+@@ -98,6 +_,13 @@
                                  functionCompilationPermissions,
                                  (List<DataComponentInitializers.PendingComponents<?>>)pendingComponents
                              );
