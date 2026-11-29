@@ -47,6 +47,7 @@ public class CraftDoubleChestInventoryViewBuilder<V extends InventoryView> exten
         copy.world = this.world;
         copy.position = this.position;
         copy.checkReachable = super.checkReachable;
+        copy.validIf = super.validIf;
         copy.title = title;
         return copy;
     }

@@ -2,6 +2,7 @@ package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
 import io.papermc.paper.adventure.PaperAdventure;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -17,6 +18,7 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView>
     protected final MenuType<?> handle;
 
     protected boolean checkReachable = false;
+    protected @Nullable Predicate<? super HumanEntity> validIf = null;
     protected @Nullable Component title = null;
     protected net.minecraft.network.chat.Component defaultTitle = null;
 
@@ -27,6 +29,12 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView>
     @Override
     public InventoryViewBuilder<V> title(final @Nullable Component title) {
         this.title = title;
+        return this;
+    }
+
+    @Override
+    public InventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
+        this.validIf = predicate;
         return this;
     }
 
@@ -41,6 +49,7 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView>
 
         final AbstractContainerMenu container = buildContainer(serverPlayer);
         container.checkReachable = this.checkReachable;
+        container.validIf = this.validIf;
         container.setTitle(this.title != null ? PaperAdventure.asVanilla(this.title) : this.defaultTitle);
         return (V) container.getBukkitView();
     }

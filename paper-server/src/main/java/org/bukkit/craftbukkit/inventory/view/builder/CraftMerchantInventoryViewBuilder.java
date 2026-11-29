@@ -2,6 +2,7 @@ package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
 import io.papermc.paper.adventure.PaperAdventure;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
@@ -28,6 +29,11 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
     @Override
     public MerchantInventoryViewBuilder<V> title(final @Nullable Component title) {
         return (MerchantInventoryViewBuilder<V>) super.title(title);
+    }
+
+    @Override
+    public MerchantInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
+        return (MerchantInventoryViewBuilder<V>) super.validIf(predicate);
     }
 
     @Override
@@ -58,6 +64,7 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
         container = new MerchantMenu(serverPlayer.nextContainerCounter(), serverPlayer.getInventory(), this.merchant);
 
         container.checkReachable = super.checkReachable;
+        container.validIf = super.validIf;
         setDefaultTitle(this.merchant);
         container.setTitle(super.title != null ? PaperAdventure.asVanilla(this.title) : super.defaultTitle);
         return (V) container.getBukkitView();
@@ -82,6 +89,7 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
     public MerchantInventoryViewBuilder<V> copy() {
         final CraftMerchantInventoryViewBuilder<V> copy = new CraftMerchantInventoryViewBuilder<>(super.handle);
         copy.checkReachable = super.checkReachable;
+        copy.validIf = super.validIf;
         copy.merchant = this.merchant;
         copy.title = title;
         return copy;

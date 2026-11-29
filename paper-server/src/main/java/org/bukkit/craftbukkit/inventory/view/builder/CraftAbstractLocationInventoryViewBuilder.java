@@ -1,6 +1,7 @@
 package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.MenuType;
@@ -8,6 +9,7 @@ import net.minecraft.world.level.Level;
 import org.bukkit.Location;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.util.CraftLocation;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.view.builder.LocationInventoryViewBuilder;
 import org.jspecify.annotations.Nullable;
@@ -24,6 +26,11 @@ public abstract class CraftAbstractLocationInventoryViewBuilder<V extends Invent
     @Override
     public LocationInventoryViewBuilder<V> title(final @Nullable Component title) {
         return (LocationInventoryViewBuilder<V>) super.title(title);
+    }
+
+    @Override
+    public LocationInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
+        return (LocationInventoryViewBuilder<V>) super.validIf(predicate);
     }
 
     @Override

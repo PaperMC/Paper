@@ -1,7 +1,9 @@
 package org.bukkit.inventory.view.builder;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -19,6 +21,9 @@ public interface LocationInventoryViewBuilder<V extends InventoryView> extends I
 
     @Override
     LocationInventoryViewBuilder<V> title(final @Nullable Component title);
+
+    @Override
+    LocationInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate);
 
     /**
      * Determines whether or not the server should check if the player can reach

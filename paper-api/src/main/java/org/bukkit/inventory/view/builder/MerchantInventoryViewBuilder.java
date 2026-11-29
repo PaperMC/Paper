@@ -1,7 +1,9 @@
 package org.bukkit.inventory.view.builder;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Server;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.Merchant;
 import org.jspecify.annotations.Nullable;
@@ -18,6 +20,9 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
 
     @Override
     MerchantInventoryViewBuilder<V> title(final @Nullable Component title);
+
+    @Override
+    MerchantInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate);
 
     /**
      * Adds a merchant to this builder

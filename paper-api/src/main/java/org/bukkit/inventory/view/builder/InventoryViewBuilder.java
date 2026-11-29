@@ -1,5 +1,6 @@
 package org.bukkit.inventory.view.builder;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
@@ -26,6 +27,19 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * @return this builder
      */
     InventoryViewBuilder<V> title(@Nullable final Component title);
+
+    /**
+     * Sets a predicate that must stay true for the view to remain open.
+     * <p>
+     * The predicate is tested with the viewer every tick, in addition to the
+     * menu's own validity checks (such as {@code checkReachable}). When it
+     * returns false, the view is closed with
+     * {@link org.bukkit.event.inventory.InventoryCloseEvent.Reason#CANT_USE}.
+     *
+     * @param predicate the predicate, or null to remove it
+     * @return this builder
+     */
+    InventoryViewBuilder<V> validIf(@Nullable final Predicate<? super HumanEntity> predicate);
 
     /**
      * Builds this builder into a InventoryView
