@@ -35,7 +35,7 @@ public class TradeResultUpdateEvent extends InventoryEvent {
 
     /**
      * Gets the recipe matching the payment items, if any. The recipe may be out of stock, in
-     * which case the result is empty.
+     * which case {@link #getResult()} is {@code null}.
      *
      * @return the matching recipe, or {@code null} if there is none
      */
