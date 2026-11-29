@@ -1,6 +1,7 @@
 package io.papermc.paper.event.inventory;
 
-import com.destroystokyo.paper.event.inventory.PrepareResultEvent;
+import org.bukkit.event.HandlerList;
+import org.bukkit.event.inventory.InventoryEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.MerchantInventory;
@@ -13,19 +14,20 @@ import org.jspecify.annotations.Nullable;
 /**
  * Called when the result of a merchant inventory is recalculated, for example after the
  * payment items or the selected trade change.
- * <p>
- * The result can only be taken while {@link #getRecipe()} is non-null and satisfied by the
- * payment items.
  */
 @NullMarked
-public class PrepareTradeResultEvent extends PrepareResultEvent {
+public class PrepareTradeResultEvent extends InventoryEvent {
+
+    private static final HandlerList HANDLER_LIST = new HandlerList();
 
     private final @Nullable MerchantRecipe recipe;
+    private final @Nullable ItemStack result;
 
     @ApiStatus.Internal
     public PrepareTradeResultEvent(final MerchantView view, final @Nullable MerchantRecipe recipe, final @Nullable ItemStack result) {
-        super(view, result);
+        super(view);
         this.recipe = recipe;
+        this.result = result;
     }
 
     /**
@@ -36,6 +38,15 @@ public class PrepareTradeResultEvent extends PrepareResultEvent {
      */
     public @Nullable MerchantRecipe getRecipe() {
         return this.recipe;
+    }
+
+    /**
+     * Gets the calculated result.
+     *
+     * @return a copy of the result, or {@code null} if there is none
+     */
+    public @Nullable ItemStack getResult() {
+        return this.result == null ? null : this.result.clone();
     }
 
     /**
@@ -55,5 +66,14 @@ public class PrepareTradeResultEvent extends PrepareResultEvent {
     @Override
     public MerchantView getView() {
         return (MerchantView) super.getView();
+    }
+
+    @Override
+    public HandlerList getHandlers() {
+        return HANDLER_LIST;
+    }
+
+    public static HandlerList getHandlerList() {
+        return HANDLER_LIST;
     }
 }

@@ -1866,13 +1866,11 @@ public class CraftEventFactory {
     public static void callPrepareTradeResultEvent(final MerchantMenu menu, final net.minecraft.world.inventory.MerchantContainer container) {
         final net.minecraft.world.item.trading.MerchantOffer offer = container.getActiveOffer();
         final ItemStack result = container.getItem(2);
-        final io.papermc.paper.event.inventory.PrepareTradeResultEvent event = new io.papermc.paper.event.inventory.PrepareTradeResultEvent(
+        new io.papermc.paper.event.inventory.PrepareTradeResultEvent(
             menu.getBukkitView(),
             offer == null ? null : offer.asBukkit(),
             result.isEmpty() ? null : CraftItemStack.asBukkitCopy(result)
-        );
-        event.callEvent();
-        container.setItem(2, CraftItemStack.asNMSCopy(event.getResult()));
+        ).callEvent();
     }
 
     public static SpawnerSpawnEvent callSpawnerSpawnEvent(Entity spawnee, BlockPos pos) {
