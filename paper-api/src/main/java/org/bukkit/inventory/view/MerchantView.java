@@ -25,7 +25,7 @@ public interface MerchantView extends InventoryView {
 
     /**
      * Resends the merchant's recipes to the viewer and recalculates the
-     * result of the selected trade.
+     * trade result from the input items.
      * <p>
      * Changes to the merchant's recipes, like {@link Merchant#setRecipes(java.util.List)}
      * or {@link org.bukkit.inventory.MerchantRecipe#setUses(int)}, are not
