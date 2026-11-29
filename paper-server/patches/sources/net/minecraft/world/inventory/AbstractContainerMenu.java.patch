@@ -221,13 +221,27 @@
              if (!playerRemovedNotChangingDimension && !serverPlayer.hasDisconnected()) {
                  serverPlayer.getInventory().placeItemBackInInventory(carried, Prediction.SERVER_ONLY);
              } else {
-@@ -651,7 +_,21 @@
+@@ -649,9 +_,35 @@
+         this.dataSlots.get(id).set(value);
+     }
  
++    @org.jetbrains.annotations.ApiStatus.OverrideOnly // Paper - InventoryViewBuilder#validIf; use stillValidWithPredicate
      public abstract boolean stillValid(Player player);
  
 +    // Paper start - InventoryViewBuilder#validIf
 +    public final boolean stillValidWithPredicate(final Player player) {
-+        return this.stillValid(player) && (this.validIf == null || this.validIf.test(player.getBukkitEntity()));
++        if (!this.stillValid(player)) {
++            return false;
++        }
++        if (this.validIf == null) {
++            return true;
++        }
++        try {
++            return this.validIf.test(player.getBukkitEntity());
++        } catch (final Throwable t) {
++            LOGGER.error("Exception testing validity predicate of menu {} for player {}", this, player.getScoreboardName(), t);
++            return false;
++        }
 +    }
 +    // Paper end - InventoryViewBuilder#validIf
 +
