@@ -94,8 +94,8 @@ public class MerchantRecipe implements Recipe {
 
     // Paper start - add copy ctor
     public MerchantRecipe(@NotNull MerchantRecipe recipe) {
-        this(recipe.result.clone(), recipe.uses, recipe.maxUses, recipe.experienceReward, recipe.villagerExperience, recipe.priceMultiplier, recipe.demand, recipe.specialPrice, recipe.ignoreDiscounts);
-        this.setIngredients(recipe.ingredients);
+        this(recipe.getResult(), recipe.getUses(), recipe.getMaxUses(), recipe.hasExperienceReward(), recipe.getVillagerExperience(), recipe.getPriceMultiplier(), recipe.getDemand(), recipe.getSpecialPrice(), recipe.shouldIgnoreDiscounts());
+        this.setIngredients(recipe.getIngredients());
     }
     // Paper end
 
