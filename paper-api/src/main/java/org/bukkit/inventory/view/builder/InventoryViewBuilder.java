@@ -32,9 +32,11 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * Sets a validator that must stay true for the view to remain open,
      * replacing any previously set validator.
      * <p>
-     * The validator is tested with the viewer every tick, in addition to the
-     * menu's own validity checks (such as {@code checkReachable}). When it
-     * returns false, the view is closed with
+     * The validator is tested with the viewer at least once per tick and
+     * before handling their actions, in addition to the menu's own validity
+     * checks (such as {@link LocationInventoryViewBuilder#checkReachable(boolean)}),
+     * so it should be cheap. When it returns false, the viewer's actions are
+     * ignored and the view is closed with
      * {@link org.bukkit.event.inventory.InventoryCloseEvent.Reason#CANT_USE}.
      *
      * @param validator the validator, or null to remove it
