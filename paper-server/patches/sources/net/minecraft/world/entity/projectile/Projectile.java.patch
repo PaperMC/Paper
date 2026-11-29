@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/entity/projectile/Projectile.java b/net/minecraft/world/entity/projectile/Projectile.java
-index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f15593e37f 100644
 --- a/net/minecraft/world/entity/projectile/Projectile.java
 +++ b/net/minecraft/world/entity/projectile/Projectile.java
-@@ -55,6 +55,7 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -56,6 +_,7 @@
      private boolean leftOwnerChecked;
      public boolean hasBeenShot = false;
      private @Nullable Entity lastDeflectedBy;
@@ -16,7 +8,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
  
      protected Projectile(final EntityType<? extends Projectile> type, final Level level) {
          super(type, level);
-@@ -113,6 +114,7 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -114,6 +_,7 @@
      @Override
      protected void readAdditionalSaveData(final ValueInput input) {
          this.setOwner(EntityReference.read(input, "Owner"));
@@ -24,7 +16,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
          this.leftOwner = input.getBooleanOr("LeftOwner", false);
          this.hasBeenShot = input.getBooleanOr("HasBeenShot", false);
          this.canBreak = input.read("can_break", AdventureModePredicate.CODEC).orElse(null);
-@@ -186,7 +188,14 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -184,7 +_,14 @@
          float zd = Mth.cos(yRot * Mth.DEG_TO_RAD) * Mth.cos(xRot * Mth.DEG_TO_RAD);
          this.shoot(xd, yd, zd, pow, uncertainty);
          Vec3 sourceMovement = source.getKnownMovement();
@@ -33,13 +25,13 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
 +            sourceMovement = Vec3.ZERO;
 +        }
 +        if (!source.level().paperConfig().misc.disableRelativeProjectileVelocity) {
-         this.setDeltaMovement(this.getDeltaMovement().add(sourceMovement.x, source.onGround() ? 0.0 : sourceMovement.y, sourceMovement.z));
+         this.addDeltaMovement(sourceMovement.x, source.onGround() ? 0.0 : sourceMovement.y, sourceMovement.z);
 +        }
 +        // Paper end - allow disabling relative velocity
      }
  
      @Override
-@@ -220,7 +229,20 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -242,7 +_,20 @@
          final float pow,
          final float uncertainty
      ) {
@@ -61,7 +53,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
              creator.create(serverLevel, source, itemStack),
              serverLevel,
              itemStack,
-@@ -254,7 +276,22 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -276,7 +_,22 @@
          final float pow,
          final float uncertainty
      ) {
@@ -85,7 +77,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
      }
  
      public static <T extends Projectile> T spawnProjectile(final T projectile, final ServerLevel serverLevel, final ItemStack itemStack) {
-@@ -264,12 +301,47 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -286,11 +_,46 @@
      public static <T extends Projectile> T spawnProjectile(
          final T projectile, final ServerLevel serverLevel, final ItemStack itemStack, final Consumer<T> shootFunction
      ) {
@@ -93,6 +85,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
 -        serverLevel.addFreshEntity(projectile);
 -        projectile.applyOnProjectileSpawned(serverLevel, itemStack);
 -        return projectile;
+-    }
 +        // Paper start - delayed projectile spawning
 +        return spawnProjectileDelayed(projectile, serverLevel, itemStack, shootFunction).spawn();
 +    }
@@ -101,8 +94,8 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
 +        // Paper end - delayed projectile spawning
 +        adapter.accept(projectile);
 +        return new Delayed<>(projectile, serverLevel, itemStack); // Paper - delayed projectile spawning
-     }
- 
++    }
++
 +    // Paper start - delayed projectile spawning
 +    public record Delayed<T extends Projectile>(
 +        T projectile,
@@ -133,11 +126,10 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
 +        }
 +    }
 +    // Paper end - delayed projectile spawning
-+
+ 
      public void applyOnProjectileSpawned(final ServerLevel serverLevel, final ItemStack pickupItemStack) {
          EnchantmentHelper.onProjectileSpawned(serverLevel, pickupItemStack, this, item -> {});
-         if (this instanceof AbstractArrow arrow) {
-@@ -280,6 +352,17 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -302,6 +_,17 @@
          }
      }
  
@@ -155,7 +147,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
      protected ProjectileDeflection hitTargetOrDeflectSelf(final HitResult hitResult) {
          if (hitResult instanceof EntityHitResult entityHitResult) {
              Entity entity = entityHitResult.getEntity();
-@@ -368,10 +451,21 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -390,10 +_,21 @@
      }
  
      protected void onHitBlock(final BlockHitResult hitResult) {
@@ -177,7 +169,7 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
      protected void onRedirectProjectile(final Projectile hitProjectile) {
          hitProjectile.deflect(ProjectileDeflection.AIM_DEFLECT, this.getOwner(), this.owner, true, 1.0);
      }
-@@ -382,6 +476,15 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -404,6 +_,15 @@
          }
  
          Entity owner = this.getOwner();
@@ -190,10 +182,10 @@ index 9c1e15749303506b6bfff75e5f777f3415340dee..089dd82e6806f4f1fbff554058dc44f1
 +            }
 +        }
 +        // Paper end - Cancel hit for vanished entities
-         return owner == null || this.leftOwner || !owner.isPassengerOfSameVehicle(entity);
+         return owner == null || this.leftOwner || !owner.isPartOfSameEntityGraph(entity);
      }
  
-@@ -393,13 +496,7 @@ public abstract class Projectile extends Entity implements TraceableEntity {
+@@ -415,13 +_,7 @@
      }
  
      protected static float lerpRotation(float rotO, final float rot) {
