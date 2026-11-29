@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/network/PacketProcessor.java b/net/minecraft/network/PacketProcessor.java
-index e5fc00cacaa5ee57b215d90b99c782029785e127..408cb996fc8ff77785da8919f19baff2cf4bd789 100644
 --- a/net/minecraft/network/PacketProcessor.java
 +++ b/net/minecraft/network/PacketProcessor.java
-@@ -19,16 +19,42 @@ public class PacketProcessor implements AutoCloseable {
+@@ -19,16 +_,42 @@
          this.runningThread = runningThread;
      }
  
@@ -32,13 +24,14 @@ index e5fc00cacaa5ee57b215d90b99c782029785e127..408cb996fc8ff77785da8919f19baff2
          return Thread.currentThread() == this.runningThread;
      }
  
-     public <T extends PacketListener> void scheduleIfPossible(final T listener, final Packet<T> packet) {
+     public <T extends PacketListener & PacketProcessor.Handler> void scheduleIfPossible(final T listener, final Packet<? super T> packet) {
          if (this.closed) {
 -            throw new RejectedExecutionException("Server already shutting down");
-+            throw new io.papermc.paper.util.ServerStopRejectedExecutionException("Server already shutting down"); // Paper - do not prematurely disconnect players on stop
-         }
+-        }
 -
 -        this.packetsToBeHandled.add(new PacketProcessor.ListenerAndPacket<>(listener, packet));
++            throw new io.papermc.paper.util.ServerStopRejectedExecutionException("Server already shutting down"); // Paper - do not prematurely disconnect players on stop
++        }
 +        // Paper start - improve tick loop
 +        // wake up main thread inbetween ticks to process packets
 +        final boolean isEmpty = this.packetsToBeHandled.isEmpty();
@@ -54,7 +47,7 @@ index e5fc00cacaa5ee57b215d90b99c782029785e127..408cb996fc8ff77785da8919f19baff2
      }
  
      public void processQueuedPackets() {
-@@ -44,8 +70,28 @@ public class PacketProcessor implements AutoCloseable {
+@@ -44,12 +_,32 @@
          this.closed = true;
      }
  
@@ -76,14 +69,18 @@ index e5fc00cacaa5ee57b215d90b99c782029785e127..408cb996fc8ff77785da8919f19baff2
 +    }
 +    // Paper end - detailed watchdog information
 +
-     private record ListenerAndPacket<T extends PacketListener>(T listener, Packet<T> packet) {
+     public interface Handler {
+         void onPacketError(Packet<?> packet, Exception cause) throws ReportedException;
+     }
+ 
+     private record ListenerAndPacket<T extends PacketListener & PacketProcessor.Handler>(T listener, Packet<? super T> packet) {
          public void handle() {
 +            packetProcessing.push(this.listener); // Paper - detailed watchdog information
 +            try { // Paper - detailed watchdog information
              if (this.listener.shouldHandleMessage(this.packet)) {
                  try {
                      this.packet.handle(this.listener);
-@@ -59,6 +105,12 @@ public class PacketProcessor implements AutoCloseable {
+@@ -63,6 +_,12 @@
              } else {
                  PacketProcessor.LOGGER.debug("Ignoring packet due to disconnection: {}", this.packet);
              }

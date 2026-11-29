@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/entity/boss/wither/WitherBoss.java b/net/minecraft/world/entity/boss/wither/WitherBoss.java
-index b4fc7618e28d1ea03e47fc5ba0a50c03c90d5fa7..1ab44f34b5d18d12259717444370f886b3a56144 100644
 --- a/net/minecraft/world/entity/boss/wither/WitherBoss.java
 +++ b/net/minecraft/world/entity/boss/wither/WitherBoss.java
-@@ -73,6 +73,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -72,6 +_,7 @@
      private final int[] nextHeadUpdate = new int[2];
      private final int[] idleHeadUpdates = new int[2];
      private int destroyBlocksTick;
@@ -16,7 +8,7 @@ index b4fc7618e28d1ea03e47fc5ba0a50c03c90d5fa7..1ab44f34b5d18d12259717444370f886
      public final ServerBossEvent bossEvent = Util.make(
          new ServerBossEvent(Mth.createInsecureUUID(this.random), this.getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS),
          e -> e.setDarkenScreen(true)
-@@ -264,15 +265,40 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -263,15 +_,40 @@
              int newCount = this.getInvulnerableTicks() - 1;
              this.bossEvent.setProgress(1.0F - newCount / 220.0F);
              if (newCount <= 0) {
@@ -55,12 +47,12 @@ index b4fc7618e28d1ea03e47fc5ba0a50c03c90d5fa7..1ab44f34b5d18d12259717444370f886
  
              this.setInvulnerableTicks(newCount);
              if (this.tickCount % 10 == 0) {
--                this.heal(10.0F);
-+                this.heal(10.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN); // CraftBukkit
+-                this.healNaturally(10.0F);
++                this.healNaturally(10.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.WITHER_SPAWN); // CraftBukkit
              }
          } else {
              super.customServerAiStep(level);
-@@ -306,6 +332,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -305,6 +_,7 @@
                          );
                          if (!entities.isEmpty()) {
                              LivingEntity selected = entities.get(this.random.nextInt(entities.size()));
@@ -68,7 +60,7 @@ index b4fc7618e28d1ea03e47fc5ba0a50c03c90d5fa7..1ab44f34b5d18d12259717444370f886
                              this.setAlternativeTarget(i, selected.getId());
                          }
                      }
-@@ -335,6 +362,11 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -334,6 +_,11 @@
                      )) {
                          BlockState state = level.getBlockState(blockPos);
                          if (canDestroy(state)) {
@@ -80,16 +72,16 @@ index b4fc7618e28d1ea03e47fc5ba0a50c03c90d5fa7..1ab44f34b5d18d12259717444370f886
                              destroyed = level.destroyBlock(blockPos, true, this) || destroyed;
                          }
                      }
-@@ -346,7 +378,7 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -345,7 +_,7 @@
              }
  
              if (this.tickCount % 20 == 0) {
--                this.heal(1.0F);
-+                this.heal(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
+-                this.healNaturally(1.0F);
++                this.healNaturally(1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.REGEN); // CraftBukkit
              }
  
              this.bossEvent.setProgress(this.getHealth() / this.getMaxHealth());
-@@ -488,23 +520,28 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -487,23 +_,28 @@
      @Override
      protected void dropCustomDeathLoot(final ServerLevel level, final DamageSource source, final boolean killedByPlayer) {
          super.dropCustomDeathLoot(level, source, killedByPlayer);
@@ -122,24 +114,29 @@ index b4fc7618e28d1ea03e47fc5ba0a50c03c90d5fa7..1ab44f34b5d18d12259717444370f886
          return false;
      }
  
-@@ -552,12 +589,18 @@ public class WitherBoss extends Monster implements RangedAttackMob {
+@@ -551,8 +_,23 @@
  
      @Override
      public boolean canUsePortal(final boolean ignorePassenger) {
 -        return false;
+-    }
 +        return this.canPortal; // Paper
 +    }
 +
 +    // Paper start
 +    public void setCanTravelThroughPortals(boolean canPortal) {
 +        this.canPortal = canPortal;
-     }
++    }
++
++    // TODO - snapshot - When LivingEntity is updated check if still need this
++    @Override
++    public boolean canBeAffected(final MobEffectInstance newEffect) {
++        if (newEffect.is(net.minecraft.world.effect.MobEffects.WITHER) && this.level().paperConfig().entities.mobEffects.immuneToWitherEffect.wither) {
++            return false;
++        }
++        return super.canBeAffected(newEffect);
++    }
 +    // Paper end
  
-     @Override
-     public boolean canBeAffected(final MobEffectInstance newEffect) {
--        return !newEffect.is(MobEffects.WITHER) && super.canBeAffected(newEffect);
-+        return (!newEffect.is(MobEffects.WITHER) || !this.level().paperConfig().entities.mobEffects.immuneToWitherEffect.wither) && super.canBeAffected(newEffect);
-     }
- 
      private class WitherDoNothingGoal extends Goal {
+         public WitherDoNothingGoal() {
