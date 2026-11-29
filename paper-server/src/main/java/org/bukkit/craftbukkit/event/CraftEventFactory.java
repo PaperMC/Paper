@@ -1863,10 +1863,10 @@ public class CraftEventFactory {
         container.broadcastChanges();
     }
 
-    public static void callPrepareTradeResultEvent(final MerchantMenu menu, final net.minecraft.world.inventory.MerchantContainer container) {
+    public static void callTradeResultUpdateEvent(final MerchantMenu menu, final net.minecraft.world.inventory.MerchantContainer container) {
         final net.minecraft.world.item.trading.MerchantOffer offer = container.getActiveOffer();
         final ItemStack result = container.getItem(2);
-        new io.papermc.paper.event.inventory.PrepareTradeResultEvent(
+        new io.papermc.paper.event.inventory.TradeResultUpdateEvent(
             menu.getBukkitView(),
             offer == null ? null : offer.asBukkit(),
             result.isEmpty() ? null : CraftItemStack.asBukkitCopy(result)

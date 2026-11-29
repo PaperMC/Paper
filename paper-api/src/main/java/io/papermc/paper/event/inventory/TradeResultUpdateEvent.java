@@ -16,7 +16,7 @@ import org.jspecify.annotations.Nullable;
  * payment items or the selected trade change.
  */
 @NullMarked
-public class PrepareTradeResultEvent extends InventoryEvent {
+public class TradeResultUpdateEvent extends InventoryEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
@@ -24,7 +24,7 @@ public class PrepareTradeResultEvent extends InventoryEvent {
     private final @Nullable ItemStack result;
 
     @ApiStatus.Internal
-    public PrepareTradeResultEvent(final MerchantView view, final @Nullable MerchantRecipe recipe, final @Nullable ItemStack result) {
+    public TradeResultUpdateEvent(final MerchantView view, final @Nullable MerchantRecipe recipe, final @Nullable ItemStack result) {
         super(view);
         this.recipe = recipe;
         this.result = result;
