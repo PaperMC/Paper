@@ -8,6 +8,7 @@ import io.papermc.paper.configuration.mapping.MergeMap;
 import io.papermc.paper.configuration.serializer.NbtPathSerializer;
 import io.papermc.paper.configuration.serializer.collection.map.ThrowExceptions;
 import io.papermc.paper.configuration.transformation.world.FeatureSeedsGeneration;
+import io.papermc.paper.configuration.transformation.world.StructureSeedsGeneration;
 import io.papermc.paper.configuration.type.BooleanOrDefault;
 import io.papermc.paper.configuration.type.DespawnRange;
 import io.papermc.paper.configuration.type.EngineMode;
@@ -15,10 +16,10 @@ import io.papermc.paper.configuration.type.fallback.ArrowDespawnRate;
 import io.papermc.paper.configuration.type.number.BelowZeroToEmpty;
 import io.papermc.paper.configuration.type.number.DoubleOr;
 import io.papermc.paper.configuration.type.number.IntOr;
+import io.papermc.paper.configuration.type.number.LongOr;
 import io.papermc.paper.configuration.type.time.DateTimeFormatterOrDefault;
 import io.papermc.paper.configuration.type.time.Duration;
 import io.papermc.paper.configuration.type.time.DurationOrDisabled;
-import io.papermc.paper.configuration.type.number.LongOr;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2LongMap;
@@ -31,12 +32,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.OptionalDouble;
 import java.util.OptionalInt;
+import java.util.OptionalLong;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import net.minecraft.commands.arguments.NbtPathArgument;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.util.Util;
 import net.minecraft.world.Difficulty;
 import net.minecraft.world.entity.Display;
@@ -58,6 +61,11 @@ import net.minecraft.world.level.block.BambooStalkBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 import org.spongepowered.configurate.objectmapping.meta.Comment;
@@ -286,6 +294,8 @@ public class WorldConfiguration extends ConfigurationPart {
             }
 
             public boolean allChunksAreSlimeChunks = false;
+            @Comment("The seed used to decide which chunks are slime chunks. Set to 'default' to use the Vanilla value.")
+            public LongOr.Default slimeChunkSeed = LongOr.Default.USE_DEFAULT;
             @BelowZeroToEmpty
             public DoubleOr.Default skeletonHorseThunderSpawnChance = DoubleOr.Default.USE_DEFAULT;
             public boolean ironGolemsCanSpawnInAir = false;
@@ -551,35 +561,52 @@ public class WorldConfiguration extends ConfigurationPart {
     }
 
     @Comment("""
-        Salts used when deciding where structures and other seeded features generate.
+        Salts used when deciding where structures generate.
         Changing these changes where they appear in newly generated chunks.""")
-    public Seeds seeds;
+    @Setting(StructureSeedsGeneration.STRUCTURE_SEEDS_KEY)
+    public StructureSeeds structureSeeds;
 
-    public class Seeds extends ConfigurationPart {
-        public int village = 10387312;
-        public int desert = 14357617;
-        public int igloo = 14357618;
-        public int jungle = 14357619;
-        public int swamp = 14357620;
-        public int monument = 10387313;
-        public int shipwreck = 165745295;
-        public int ocean = 14357621;
-        public int outpost = 165745296;
-        public int endCity = 10387313;
-        public int slime = 987234911;
-        public int nether = 30084232;
-        public int mansion = 10387319;
-        public int fossil = 14357921;
-        public int portal = 34222645;
-        public int ancientCity = 20083232;
-        public int trailRuins = 83469867;
-        public int trialChambers = 94251327;
-        public int abandonedCamp = 91231127;
-        public int buriedTreasure = 10387320;
-        @Comment("Set to 'default' to use the vanilla value.")
-        public IntOr.Default mineshaft = IntOr.Default.USE_DEFAULT;
-        @Comment("Set to 'default' to use the vanilla value.")
-        public LongOr.Default stronghold = LongOr.Default.USE_DEFAULT;
+    public class StructureSeeds extends ConfigurationPart {
+        @Comment("Fills structure-sets with a random seed for every structure set that isn't listed yet.")
+        @SuppressWarnings("unused") // Is used in StructureSeedsGeneration
+        @Setting(StructureSeedsGeneration.GENERATE_KEY)
+        public boolean generateRandomSeedsForAll = false;
+        @Comment("""
+            Seeds for structure sets, by structure set id. Structure sets that are not listed use their vanilla (or datapack) value.
+            Strongholds take a long, all other structure use an int. For mineshafts and buried treasure, this replaces the salt used for their frequency check.""")
+        @Setting(StructureSeedsGeneration.STRUCTURE_SETS_KEY)
+        public Reference2LongMap<Holder<StructureSet>> structureSets = new Reference2LongOpenHashMap<>();
+        private final transient Reference2LongMap<ResourceKey<StructureSet>> seedsByKey = new Reference2LongOpenHashMap<>();
+
+        @PostProcess
+        private void postProcess() {
+            this.seedsByKey.clear();
+            for (final Reference2LongMap.Entry<Holder<StructureSet>> entry : this.structureSets.reference2LongEntrySet()) {
+                final Holder<StructureSet> holder = entry.getKey();
+                final ResourceKey<StructureSet> key = holder.unwrapKey().orElseThrow();
+                final long seed = entry.getLongValue();
+                final StructurePlacement placement = holder.value().placement();
+                if (placement instanceof ConcentricRingsStructurePlacement) {
+                    this.seedsByKey.put(key, seed);
+                } else if (placement instanceof RandomSpreadStructurePlacement) {
+                    if (seed != (int) seed) {
+                        LOGGER.warn("Ignoring structure seed {} for {} in world {}, seeds for this structure set have to be integers", seed, key.identifier(), WorldConfiguration.this.worldKey);
+                        continue;
+                    }
+                    this.seedsByKey.put(key, seed);
+                } else {
+                    LOGGER.warn("Ignoring structure seed for {} in world {}, placement type {} does not support seeds", key.identifier(), WorldConfiguration.this.worldKey, placement.getClass().getSimpleName());
+                }
+            }
+        }
+
+        public OptionalLong seed(final ResourceKey<StructureSet> structureSet) {
+            return this.seedsByKey.containsKey(structureSet) ? OptionalLong.of(this.seedsByKey.getLong(structureSet)) : OptionalLong.empty();
+        }
+
+        public @Nullable Integer intSeed(final ResourceKey<StructureSet> structureSet) {
+            return this.seedsByKey.containsKey(structureSet) ? (int) this.seedsByKey.getLong(structureSet) : null;
+        }
     }
 
     public Environment environment;

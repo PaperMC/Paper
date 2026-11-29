@@ -26,6 +26,7 @@ import io.papermc.paper.configuration.transformation.global.versioned.V30_Packet
 import io.papermc.paper.configuration.transformation.global.versioned.V31_AllowNetherPropertiesToConfig;
 import io.papermc.paper.configuration.transformation.global.versioned.V32_SpigotConfigCleanup;
 import io.papermc.paper.configuration.transformation.world.FeatureSeedsGeneration;
+import io.papermc.paper.configuration.transformation.world.StructureSeedsGeneration;
 import io.papermc.paper.configuration.transformation.world.versioned.V29_ZeroWorldHeight;
 import io.papermc.paper.configuration.transformation.world.versioned.V30_RenameFilterNbtFromSpawnEgg;
 import io.papermc.paper.configuration.transformation.world.versioned.V32_WorldConfigCleanup;
@@ -68,6 +69,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.feature.Feature;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
 import org.jetbrains.annotations.VisibleForTesting;
@@ -267,6 +269,7 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
                     .register(new RegistryValueSerializer<>(Item.class, access, Registries.ITEM, true))
                     .register(new RegistryValueSerializer<>(Block.class, access, Registries.BLOCK, true))
                     .register(new RegistryHolderSerializer<>(new TypeToken<Feature>() {}, access, Registries.FEATURE, false))
+                    .register(new RegistryHolderSerializer<>(StructureSet.class, access, Registries.STRUCTURE_SET, false))
                 )
             );
     }
@@ -363,6 +366,7 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
         final ConfigurationTransformation.Builder builder = ConfigurationTransformation.builder();
         // ADD FUTURE TRANSFORMS HERE (these transforms run after the defaults have been merged into the node)
         FeatureSeedsGeneration.apply(builder, contextMap, defaultsNode);
+        StructureSeedsGeneration.apply(builder, contextMap, defaultsNode);
         builder.build().apply(worldNode);
     }
 

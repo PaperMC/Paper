@@ -2,13 +2,18 @@ package io.papermc.paper.configuration.transformation.world;
 
 import io.papermc.paper.configuration.Configuration;
 import io.papermc.paper.configuration.transformation.Transformations;
+import com.google.common.primitives.Longs;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
+import net.minecraft.resources.Identifier;
+import org.jspecify.annotations.Nullable;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.ConfigurationNode;
 import org.spongepowered.configurate.NodePath;
 import org.spongepowered.configurate.transformation.ConfigurationTransformation;
+import org.spongepowered.configurate.transformation.TransformAction;
 
 import static io.papermc.paper.configuration.transformation.Transformations.move;
 import static org.spongepowered.configurate.NodePath.path;
@@ -22,26 +27,60 @@ public final class LegacySpigotWorldConfig {
         "swim-multiplier", "sprint-multiplier", "other-multiplier"
     };
 
+    private record LegacyStructureSeed(String spigotName, String structureSet, @Nullable Long defaultValue) {
+    }
+
+    private static final List<LegacyStructureSeed> LEGACY_STRUCTURE_SEEDS = List.of(
+        new LegacyStructureSeed("village", "villages", 10387312L),
+        new LegacyStructureSeed("desert", "desert_pyramids", 14357617L),
+        new LegacyStructureSeed("igloo", "igloos", 14357618L),
+        new LegacyStructureSeed("jungle", "jungle_temples", 14357619L),
+        new LegacyStructureSeed("swamp", "swamp_huts", 14357620L),
+        new LegacyStructureSeed("monument", "ocean_monuments", 10387313L),
+        new LegacyStructureSeed("shipwreck", "shipwrecks", 165745295L),
+        new LegacyStructureSeed("ocean", "ocean_ruins", 14357621L),
+        new LegacyStructureSeed("outpost", "pillager_outposts", 165745296L),
+        new LegacyStructureSeed("endcity", "end_cities", 10387313L),
+        new LegacyStructureSeed("nether", "nether_complexes", 30084232L),
+        new LegacyStructureSeed("mansion", "woodland_mansions", 10387319L),
+        new LegacyStructureSeed("fossil", "nether_fossils", 14357921L),
+        new LegacyStructureSeed("portal", "ruined_portals", 34222645L),
+        new LegacyStructureSeed("ancientcity", "ancient_cities", 20083232L),
+        new LegacyStructureSeed("trailruins", "trail_ruins", 83469867L),
+        new LegacyStructureSeed("trialchambers", "trial_chambers", 94251327L),
+        new LegacyStructureSeed("abandonedcamp", "abandoned_camp", 91231127L),
+        new LegacyStructureSeed("buriedtreasure", "buried_treasures", 10387320L),
+        new LegacyStructureSeed("mineshaft", "mineshafts", null),
+        new LegacyStructureSeed("stronghold", "strongholds", null)
+    );
+
     private LegacySpigotWorldConfig() {
     }
 
-    public static void migrate(final ConfigurationNode node, final String source) throws ConfigurateException {
+    /**
+     * Migrates a spigot.yml {@code world-settings} section.
+     *
+     * @param node            the section to migrate
+     * @param source          description of the section for logging
+     * @param defaultsSection whether this is {@code world-settings.default}
+     */
+    public static void migrate(final ConfigurationNode node, final String source, final boolean defaultsSection) throws ConfigurateException {
         final ConfigurationNode legacy = node.copy();
-        toNewFormat().apply(node);
+        toNewFormat(defaultsSection).apply(node);
         node.removeChild(Configuration.LEGACY_CONFIG_VERSION_FIELD);
         final Set<NodePath> keptInPlace = Arrays.stream(HUNGER_KEYS).map(key -> path("hunger", key)).collect(Collectors.toSet());
         Transformations.removeUnmigrated(legacy, node, source, keptInPlace);
         pruneEmptyLegacySections(node);
     }
 
-    public static ConfigurationTransformation toNewFormat() {
+    public static ConfigurationTransformation toNewFormat(final boolean defaultsSection) {
         return ConfigurationTransformation.versionedBuilder()
             .versionKey(Configuration.LEGACY_CONFIG_VERSION_FIELD)
-            .addVersion(Configuration.FINAL_LEGACY_SPIGOT_VERSION + 1, newFormatTransformation())
+            .addVersion(Configuration.FINAL_LEGACY_SPIGOT_VERSION + 1, newFormatTransformation(defaultsSection))
             .build();
     }
 
-    private static ConfigurationTransformation newFormatTransformation() {
+    private static ConfigurationTransformation newFormatTransformation(final boolean defaultsSection) {
         final ConfigurationTransformation.Builder builder = ConfigurationTransformation.builder()
             // chunks
             .addAction(path("view-distance"), move(path("chunks", "view-distance")))
@@ -117,19 +156,26 @@ public final class LegacySpigotWorldConfig {
             builder.addAction(path("growth", pair[0] + "-modifier"), move(path("growth-modifiers", pair[1])));
         }
 
-        // seed-<feature> -> seeds.<feature>
-        for (final String[] pair : new String[][]{
-            {"village", "village"}, {"desert", "desert"}, {"igloo", "igloo"}, {"jungle", "jungle"},
-            {"swamp", "swamp"}, {"monument", "monument"}, {"shipwreck", "shipwreck"}, {"ocean", "ocean"},
-            {"outpost", "outpost"}, {"endcity", "end-city"}, {"slime", "slime"}, {"nether", "nether"},
-            {"mansion", "mansion"}, {"fossil", "fossil"}, {"portal", "portal"}, {"ancientcity", "ancient-city"},
-            {"trailruins", "trail-ruins"}, {"trialchambers", "trial-chambers"}, {"abandonedcamp", "abandoned-camp"},
-            {"buriedtreasure", "buried-treasure"}, {"mineshaft", "mineshaft"}, {"stronghold", "stronghold"}
-        }) {
-            builder.addAction(path("seed-" + pair[0]), move(path("seeds", pair[1])));
+        // seed-<structure> -> structure-seeds.structure-sets.minecraft:<structure set>
+        for (final LegacyStructureSeed seed : LEGACY_STRUCTURE_SEEDS) {
+            final NodePath destination = path(StructureSeedsGeneration.STRUCTURE_SEEDS_KEY, StructureSeedsGeneration.STRUCTURE_SETS_KEY, Identifier.withDefaultNamespace(seed.structureSet()).toString());
+            builder.addAction(path("seed-" + seed.spigotName()), seed(seed.defaultValue(), destination, defaultsSection));
         }
+        builder.addAction(path("seed-slime"), seed(987234911L, entities("spawning", "slime-chunk-seed"), defaultsSection));
 
         return builder.build();
+    }
+
+    private static TransformAction seed(final @Nullable Long defaultValue, final NodePath destination, final boolean defaultsSection) {
+        return (_, value) -> {
+            final Long parsed = value.raw() instanceof final Number number ? Long.valueOf(number.longValue()) : Longs.tryParse(value.getString(""));
+            if (parsed == null || (defaultsSection && parsed.equals(defaultValue))) {  // "default" or still at the Vanilla value
+                value.raw(null);
+                return null;
+            }
+            value.raw(parsed);
+            return destination.array();
+        };
     }
 
     public static void pruneEmptyLegacySections(final ConfigurationNode node) {
