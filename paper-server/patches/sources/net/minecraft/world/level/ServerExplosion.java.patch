@@ -1,17 +1,9 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
-index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087de6bd779 100644
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
-@@ -49,6 +49,11 @@ public class ServerExplosion implements Explosion {
+@@ -47,6 +_,11 @@
+     private final float radius;
      private final DamageSource damageSource;
      private final ExplosionDamageCalculator damageCalculator;
-     private final Map<Player, Vec3> hitPlayers = new HashMap<>();
 +    // CraftBukkit - add field
 +    public boolean wasCanceled = false;
 +    public float yield;
@@ -20,7 +12,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
  
      public ServerExplosion(
          final ServerLevel level,
-@@ -68,6 +73,10 @@ public class ServerExplosion implements Explosion {
+@@ -66,6 +_,10 @@
          this.blockInteraction = blockInteraction;
          this.damageSource = damageSource == null ? level.damageSources().explosion(this) : damageSource;
          this.damageCalculator = damageCalculator == null ? this.makeDamageCalculator(source) : damageCalculator;
@@ -31,7 +23,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
      }
  
      private ExplosionDamageCalculator makeDamageCalculator(final @Nullable Entity source) {
-@@ -142,7 +151,7 @@ public class ServerExplosion implements Explosion {
+@@ -140,7 +_,7 @@
                          while (remainingPower > 0.0F) {
                              BlockPos pos = BlockPos.containing(xp, yp, zp);
                              BlockState block = this.level.getBlockState(pos);
@@ -40,7 +32,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
                              if (!this.level.isInWorldBounds(pos)) {
                                  break;
                              }
-@@ -152,8 +161,17 @@ public class ServerExplosion implements Explosion {
+@@ -150,8 +_,17 @@
                                  remainingPower -= (resistance.get() + 0.3F) * 0.3F;
                              }
  
@@ -59,7 +51,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
                              }
  
                              xp += xd * 0.3F;
-@@ -178,8 +196,9 @@ public class ServerExplosion implements Explosion {
+@@ -176,8 +_,9 @@
              int y1 = Mth.floor(this.center.y + doubleRadius + 1.0);
              int z0 = Mth.floor(this.center.z - doubleRadius - 1.0);
              int z1 = Mth.floor(this.center.z + doubleRadius + 1.0);
@@ -70,7 +62,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
                  if (!entity.ignoreExplosion(this)) {
                      double dist = Math.sqrt(entity.distanceToSqr(this.center)) / doubleRadius;
                      if (!(dist > 1.0)) {
-@@ -187,20 +206,56 @@ public class ServerExplosion implements Explosion {
+@@ -185,9 +_,37 @@
                          Vec3 direction = entityOrigin.subtract(this.center).normalize();
                          boolean shouldDamageEntity = this.damageCalculator.shouldDamageEntity(this, entity);
                          float knockbackMultiplier = this.damageCalculator.getKnockbackMultiplier(entity);
@@ -109,29 +101,23 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
 +                            // CraftBukkit end
                          }
  
-                         double knockbackResistance = entity instanceof LivingEntity livingEntity
-                             ? livingEntity.getAttributeValue(Attributes.EXPLOSION_KNOCKBACK_RESISTANCE)
-                             : 0.0;
--                        double knockbackPower = (1.0 - dist) * exposure * knockbackMultiplier * (1.0 - knockbackResistance);
-+                        double knockbackPower = entity instanceof Player && this.level.paperConfig().environment.disableExplosionKnockback ? 0 : (1.0 - dist) * exposure * knockbackMultiplier * (1.0 - knockbackResistance); // Paper
-                         Vec3 knockback = direction.scale(knockbackPower);
-+                        // CraftBukkit start - Call EntityKnockbackEvent
-+                        if (entity instanceof LivingEntity livingEntity) {
-+                            // Paper start - knockback events
-+                            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(livingEntity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, knockbackPower, knockback);
-+                            knockback = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
-+                            // Paper end - knockback events
-+                        }
-+                        // CraftBukkit end
-                         entity.pushFromExplosion(knockback);
-                         if (entity.is(EntityTypeTags.REDIRECTABLE_PROJECTILE) && entity instanceof Projectile projectile) {
-                             projectile.setOwner(this.damageSource.getEntity());
--                        } else if (entity instanceof Player player && !player.isSpectator() && (!player.isCreative() || !player.getAbilities().flying)) {
-+                        } else if (entity instanceof Player player && !player.isSpectator() && (!player.isCreative() || !player.getAbilities().flying) && !level.paperConfig().environment.disableExplosionKnockback) { // Paper - Option to disable explosion knockback
-                             this.hitPlayers.put(player, knockback);
-                         }
- 
-@@ -215,7 +270,56 @@ public class ServerExplosion implements Explosion {
+                         if (entity.isPushedByExplosions()) {
+@@ -196,6 +_,14 @@
+                                 : 0.0;
+                             double knockbackPower = (1.0 - dist) * exposure * knockbackMultiplier * (1.0 - knockbackResistance);
+                             Vec3 knockback = direction.scale(knockbackPower);
++                            // CraftBukkit start - Call EntityKnockbackEvent
++                            if (entity instanceof LivingEntity livingEntity) {
++                                // Paper start - knockback events
++                                io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(livingEntity.getBukkitEntity(), this.source, this.damageSource.getEntity() != null ? this.damageSource.getEntity() : this.source, io.papermc.paper.event.entity.EntityKnockbackEvent.Cause.EXPLOSION, knockbackPower, knockback);
++                                knockback = event.isCancelled() ? Vec3.ZERO : org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getKnockback());
++                                // Paper end - knockback events
++                            }
++                            // CraftBukkit end
+                             if (entity.getControllingPassengerOrSelf() instanceof ServerPlayer serverPlayer) {
+                                 serverPlayer.connection.send(new ClientboundAddEntityMotionPacket(entity.getId(), knockback));
+                                 if (entity.canSimulateMovement()) {
+@@ -221,7 +_,56 @@
          List<ServerExplosion.StackCollector> stacks = new ArrayList<>();
          Util.shuffle(targetBlocks, this.level.random);
  
@@ -188,7 +174,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
              this.level.getBlockState(pos).onExplosionHit(this.level, pos, this, (stackx, position) -> addOrAppendStack(stacks, stackx, position));
          }
  
-@@ -227,7 +331,11 @@ public class ServerExplosion implements Explosion {
+@@ -233,7 +_,11 @@
      private void createFire(final List<BlockPos> targetBlocks) {
          for (BlockPos pos : targetBlocks) {
              if (this.level.random.nextInt(3) == 0 && this.level.getBlockState(pos).isAir() && this.level.getBlockState(pos.below()).isSolidRender()) {
@@ -201,7 +187,7 @@ index c15512af92aed0ad3c863da524d636b23228ff1f..048190a69c69d309f884256ddb588087
              }
          }
      }
-@@ -325,4 +433,85 @@ public class ServerExplosion implements Explosion {
+@@ -327,4 +_,85 @@
              }
          }
      }
