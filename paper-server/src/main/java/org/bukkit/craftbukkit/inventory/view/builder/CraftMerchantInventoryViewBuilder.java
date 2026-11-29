@@ -52,7 +52,7 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
         container = new MerchantMenu(serverPlayer.nextContainerCounter(), serverPlayer.getInventory(), this.merchant);
 
         container.checkReachable = super.checkReachable;
-        container.validIf = super.validIf;
+        container.validator = super.validator;
         setDefaultTitle(this.merchant);
         container.setTitle(super.title != null ? PaperAdventure.asVanilla(this.title) : super.defaultTitle);
         return (V) container.getBukkitView();
@@ -77,7 +77,7 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
     public MerchantInventoryViewBuilder<V> copy() {
         final CraftMerchantInventoryViewBuilder<V> copy = new CraftMerchantInventoryViewBuilder<>(super.handle);
         copy.checkReachable = super.checkReachable;
-        copy.validIf = super.validIf;
+        copy.validator = super.validator;
         copy.merchant = this.merchant;
         copy.title = title;
         return copy;

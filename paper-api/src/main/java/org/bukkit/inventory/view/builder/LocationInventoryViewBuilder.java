@@ -23,7 +23,7 @@ public interface LocationInventoryViewBuilder<V extends InventoryView> extends I
     LocationInventoryViewBuilder<V> title(final @Nullable Component title);
 
     @Override
-    LocationInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate);
+    LocationInventoryViewBuilder<V> validator(final @Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Determines whether or not the server should check if the player can reach

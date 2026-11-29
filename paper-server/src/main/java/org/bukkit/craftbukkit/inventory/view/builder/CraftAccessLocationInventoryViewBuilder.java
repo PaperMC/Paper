@@ -46,7 +46,7 @@ public class CraftAccessLocationInventoryViewBuilder<V extends InventoryView> ex
         copy.world = super.world;
         copy.position = super.position;
         copy.checkReachable = super.checkReachable;
-        copy.validIf = super.validIf;
+        copy.validator = super.validator;
         copy.title = title;
         return copy;
     }

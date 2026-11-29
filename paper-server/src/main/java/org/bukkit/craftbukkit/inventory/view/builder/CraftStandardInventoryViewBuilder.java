@@ -23,7 +23,7 @@ public class CraftStandardInventoryViewBuilder<V extends InventoryView> extends 
     public InventoryViewBuilder<V> copy() {
         final CraftStandardInventoryViewBuilder<V> copy = new CraftStandardInventoryViewBuilder<>(handle);
         copy.title = this.title;
-        copy.validIf = this.validIf;
+        copy.validator = this.validator;
         return copy;
     }
 }

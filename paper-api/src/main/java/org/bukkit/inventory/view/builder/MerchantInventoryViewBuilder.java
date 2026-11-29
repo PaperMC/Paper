@@ -22,7 +22,7 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
     MerchantInventoryViewBuilder<V> title(final @Nullable Component title);
 
     @Override
-    MerchantInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate);
+    MerchantInventoryViewBuilder<V> validator(final @Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Adds a merchant to this builder

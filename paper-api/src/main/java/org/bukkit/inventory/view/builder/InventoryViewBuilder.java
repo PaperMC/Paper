@@ -29,17 +29,18 @@ public interface InventoryViewBuilder<V extends InventoryView> {
     InventoryViewBuilder<V> title(@Nullable final Component title);
 
     /**
-     * Sets a predicate that must stay true for the view to remain open.
+     * Sets a validator that must stay true for the view to remain open,
+     * replacing any previously set validator.
      * <p>
-     * The predicate is tested with the viewer every tick, in addition to the
+     * The validator is tested with the viewer every tick, in addition to the
      * menu's own validity checks (such as {@code checkReachable}). When it
      * returns false, the view is closed with
      * {@link org.bukkit.event.inventory.InventoryCloseEvent.Reason#CANT_USE}.
      *
-     * @param predicate the predicate, or null to remove it
+     * @param validator the validator, or null to remove it
      * @return this builder
      */
-    InventoryViewBuilder<V> validIf(@Nullable final Predicate<? super HumanEntity> predicate);
+    InventoryViewBuilder<V> validator(@Nullable final Predicate<? super HumanEntity> validator);
 
     /**
      * Builds this builder into a InventoryView

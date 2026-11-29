@@ -18,7 +18,7 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView,
     protected final MenuType<?> handle;
 
     protected boolean checkReachable = false;
-    protected @Nullable Predicate<? super HumanEntity> validIf = null;
+    protected @Nullable Predicate<? super HumanEntity> validator = null;
     protected @Nullable Component title = null;
     protected net.minecraft.network.chat.Component defaultTitle = null;
 
@@ -38,8 +38,8 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView,
     }
 
     @Override
-    public B validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
-        this.validIf = predicate;
+    public B validator(final @Nullable Predicate<? super HumanEntity> validator) {
+        this.validator = validator;
         return this.self();
     }
 
@@ -54,7 +54,7 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView,
 
         final AbstractContainerMenu container = buildContainer(serverPlayer);
         container.checkReachable = this.checkReachable;
-        container.validIf = this.validIf;
+        container.validator = this.validator;
         container.setTitle(this.title != null ? PaperAdventure.asVanilla(this.title) : this.defaultTitle);
         return (V) container.getBukkitView();
     }
