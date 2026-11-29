@@ -8,7 +8,6 @@ import org.bukkit.inventory.MerchantInventory;
 import org.bukkit.inventory.MerchantRecipe;
 import org.bukkit.inventory.view.MerchantView;
 import org.jetbrains.annotations.ApiStatus;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -18,7 +17,6 @@ import org.jspecify.annotations.Nullable;
  * This may be called several times for a single action, and is also called when the payment
  * slots are emptied, without the result necessarily changing.
  */
-@NullMarked
 public class TradeResultUpdateEvent extends InventoryEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
