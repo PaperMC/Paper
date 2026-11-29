@@ -34,10 +34,10 @@ public class TradeResultUpdateEvent extends InventoryEvent {
     }
 
     /**
-     * Gets the recipe matching the payment items, if any. The recipe may be out of stock, in
-     * which case {@link #getResult()} is {@code null}.
+     * Gets the recipe matching the payment items, if one is found. The recipe may be out of
+     * stock, in which case {@link #getResult()} is {@code null}.
      *
-     * @return the matching recipe, or {@code null} if there is none
+     * @return the matching recipe, or {@code null} if none is found
      */
     public @Nullable MerchantRecipe getRecipe() {
         return this.recipe;
