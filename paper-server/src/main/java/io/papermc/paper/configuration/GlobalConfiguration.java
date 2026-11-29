@@ -118,7 +118,7 @@ public class GlobalConfiguration extends ConfigurationPart {
         public boolean useDisplayNameInQuitMessage = false;
         public boolean sendCommandParseFailureMessage = true;
         @Comment("Broadcast to players when the server shuts down.")
-        public Component shutdown = Component.text("Server closed");
+        public Component shutdown = Component.translatable("multiplayer.disconnect.server_shutdown");
     }
 
     public Spark spark;

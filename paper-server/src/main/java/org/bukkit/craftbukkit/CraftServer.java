@@ -1607,8 +1607,7 @@ public final class CraftServer implements Server {
 
     @Override
     public net.kyori.adventure.text.Component shutdownMessage() {
-        String msg = getShutdownMessage();
-        return msg != null ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(msg) : null;
+        return GlobalConfiguration.get().messages.shutdown;
     }
 
     @Override

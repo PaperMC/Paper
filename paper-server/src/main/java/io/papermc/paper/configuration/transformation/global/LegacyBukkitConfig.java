@@ -11,6 +11,8 @@ import org.spongepowered.configurate.transformation.ConfigurationTransformation;
 import org.spongepowered.configurate.transformation.TransformAction;
 
 import static io.papermc.paper.configuration.transformation.Transformations.move;
+import static io.papermc.paper.configuration.transformation.global.LegacyPaperConfig.miniMessageWithTranslatable;
+import static net.kyori.adventure.text.Component.translatable;
 import static org.spongepowered.configurate.NodePath.path;
 import static org.spongepowered.configurate.transformation.TransformAction.remove;
 
@@ -48,7 +50,10 @@ public final class LegacyBukkitConfig {
                 });
                 return path("misc", "deprecated-verbose").array();
             })
-            .addAction(settings("shutdown-message"), move(LegacySpigotConfig.miniMessage(), path("messages", "shutdown")))
+            .addAction(settings("shutdown-message"), move(
+                miniMessageWithTranslatable("Server closed"::equals, translatable("multiplayer.disconnect.server_shutdown")),
+                path("messages", "shutdown")
+            ))
             .addAction(path("chunk-gc", "period-in-ticks"), move(path("chunk-system", "plugin-ticket-timeout")))
             .addAction(path("ticks-per", "autosave"), move(path("misc", "auto-save-interval")))
             .addAction(path("worlds", ConfigurationTransformation.WILDCARD_OBJECT, "generator"), intoGenerators())
