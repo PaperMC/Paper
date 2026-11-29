@@ -91,6 +91,11 @@ interface RemovedConfigurations {
         path("misc", "fix-far-end-terrain-generation"),
         path("misc", "send-full-pos-for-item-entities"),
         path("timings"),
+        // limits applied when reading legacy item NBT, unused since 1.20.5 data components
+        path("item-validation", "display-name"),
+        path("item-validation", "lore-line"),
+        path("item-validation", "book"),
+        path("collisions", "send-full-pos-for-hard-colliding-entities"), // the collision optimizations patch was dropped
     };
 
 }

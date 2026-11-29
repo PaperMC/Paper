@@ -312,21 +312,11 @@ public class GlobalConfiguration extends ConfigurationPart {
     public ItemValidation itemValidation;
 
     public class ItemValidation extends ConfigurationPart {
-        public int displayName = 8192;
-        public int loreLine = 8192;
-        public Book book;
-
-        public class Book extends ConfigurationPart {
-            public int title = 8192;
-            public int author = 8192;
-            public int page = 16384;
-        }
-
         public BookSize bookSize;
 
         public class BookSize extends ConfigurationPart {
-            public IntOr.Disabled pageMax = new IntOr.Disabled(OptionalInt.of(2560)); // TODO this appears to be a duplicate setting with one above
-            public double totalMultiplier = 0.98D; // TODO this should probably be merged into the above inner class
+            public IntOr.Disabled pageMax = new IntOr.Disabled(OptionalInt.of(2560));
+            public double totalMultiplier = 0.98D;
         }
         public boolean resolveSelectorsInBooks = false;
     }
@@ -371,7 +361,6 @@ public class GlobalConfiguration extends ConfigurationPart {
 
     public class Collisions extends ConfigurationPart {
         public boolean enablePlayerCollisions = true;
-        public boolean sendFullPosForHardCollidingEntities = true;
     }
 
     public Players players;
