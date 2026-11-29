@@ -14,6 +14,9 @@ import org.jspecify.annotations.Nullable;
 /**
  * Called when the result of a merchant inventory is recalculated, for example after the
  * payment items or the selected trade change.
+ * <p>
+ * This may be called several times for a single action, and is also called when the payment
+ * slots are emptied, without the result necessarily changing.
  */
 @NullMarked
 public class TradeResultUpdateEvent extends InventoryEvent {
