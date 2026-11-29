@@ -13,7 +13,7 @@ import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.view.builder.InventoryViewBuilder;
 import org.jspecify.annotations.Nullable;
 
-public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView> implements InventoryViewBuilder<V> {
+public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView, B extends InventoryViewBuilder<V>> implements InventoryViewBuilder<V> {
 
     protected final MenuType<?> handle;
 
@@ -26,16 +26,21 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView>
         this.handle = handle;
     }
 
-    @Override
-    public InventoryViewBuilder<V> title(final @Nullable Component title) {
-        this.title = title;
-        return this;
+    @SuppressWarnings("unchecked")
+    protected final B self() {
+        return (B) this;
     }
 
     @Override
-    public InventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
+    public B title(final @Nullable Component title) {
+        this.title = title;
+        return this.self();
+    }
+
+    @Override
+    public B validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
         this.validIf = predicate;
-        return this;
+        return this.self();
     }
 
     @SuppressWarnings("unchecked")

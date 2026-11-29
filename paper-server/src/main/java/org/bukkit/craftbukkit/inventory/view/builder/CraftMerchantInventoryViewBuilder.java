@@ -2,8 +2,6 @@ package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
 import io.papermc.paper.adventure.PaperAdventure;
-import java.util.function.Predicate;
-import net.kyori.adventure.text.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -18,22 +16,12 @@ import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.view.builder.MerchantInventoryViewBuilder;
 import org.jspecify.annotations.Nullable;
 
-public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends CraftAbstractInventoryViewBuilder<V> implements MerchantInventoryViewBuilder<V> {
+public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends CraftAbstractInventoryViewBuilder<V, MerchantInventoryViewBuilder<V>> implements MerchantInventoryViewBuilder<V> {
 
     private net.minecraft.world.item.trading.@Nullable Merchant merchant;
 
     public CraftMerchantInventoryViewBuilder(final MenuType<?> handle) {
         super(handle);
-    }
-
-    @Override
-    public MerchantInventoryViewBuilder<V> title(final @Nullable Component title) {
-        return (MerchantInventoryViewBuilder<V>) super.title(title);
-    }
-
-    @Override
-    public MerchantInventoryViewBuilder<V> validIf(final @Nullable Predicate<? super HumanEntity> predicate) {
-        return (MerchantInventoryViewBuilder<V>) super.validIf(predicate);
     }
 
     @Override
