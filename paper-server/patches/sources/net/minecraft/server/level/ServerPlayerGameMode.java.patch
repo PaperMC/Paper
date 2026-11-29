@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/server/level/ServerPlayerGameMode.java b/net/minecraft/server/level/ServerPlayerGameMode.java
-index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fcfcf0fc5c 100644
 --- a/net/minecraft/server/level/ServerPlayerGameMode.java
 +++ b/net/minecraft/server/level/ServerPlayerGameMode.java
-@@ -52,17 +52,38 @@ public class ServerPlayerGameMode {
+@@ -52,17 +_,38 @@
      private BlockPos delayedDestroyPos = BlockPos.ZERO;
      private int delayedTickStart;
      private int lastSentState = -1;
@@ -32,9 +24,10 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
 +        // Paper end - Expand PlayerGameModeChangeEvent
          if (gameModeForPlayer == this.gameModeForPlayer) {
 -            return false;
-+            return null; // Paper - Expand PlayerGameModeChangeEvent
-         }
+-        }
 -
++            return null; // Paper - Expand PlayerGameModeChangeEvent
++        }
 +        // CraftBukkit start
 +        org.bukkit.event.player.PlayerGameModeChangeEvent event = new org.bukkit.event.player.PlayerGameModeChangeEvent(
 +            this.player.getBukkitEntity(),
@@ -49,7 +42,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
          Abilities abilities = this.player.getAbilities();
          this.setGameModeForPlayer(gameModeForPlayer, this.gameModeForPlayer);
          if (abilities.flying && gameModeForPlayer != GameType.SPECTATOR && this.isInRangeOfGround()) {
-@@ -73,13 +94,13 @@ public class ServerPlayerGameMode {
+@@ -73,13 +_,13 @@
          this.level
              .getServer()
              .getPlayerList()
@@ -65,7 +58,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
      }
  
      protected void setGameModeForPlayer(final GameType gameModeForPlayer, final @Nullable GameType previousGameModeForPlayer) {
-@@ -111,20 +132,27 @@ public class ServerPlayerGameMode {
+@@ -111,10 +_,11 @@
      }
  
      public void tick() {
@@ -79,11 +72,8 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
 +            if (blockState == null || blockState.isAir()) { // Paper - Don't allow digging into unloaded chunks
                  this.hasDelayedDestroy = false;
              } else {
--                float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.delayedTickStart);
-+                float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.gameTicks - this.delayedTickStart); // Paper - fix delayed destroy using the start tick as ticks spent destroying
-                 if (destroyProgress >= 1.0F) {
-                     this.hasDelayedDestroy = false;
-                     this.destroyBlock(this.delayedDestroyPos);
+                 float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.gameTicks - this.delayedTickStart);
+@@ -124,7 +_,13 @@
                  }
              }
          } else if (this.isDestroyingBlock) {
@@ -98,7 +88,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
              if (blockState.isAir()) {
                  this.level.destroyBlockProgress(this.player.getId(), this.destroyPos, -1);
                  this.lastSentState = -1;
-@@ -165,6 +193,7 @@ public class ServerPlayerGameMode {
+@@ -167,6 +_,7 @@
          final BlockPos pos, final ServerboundPlayerActionPacket.Action action, final Direction direction, final int maxY, final int sequence
      ) {
          if (!this.player.isWithinBlockInteractionRange(pos, 1.0)) {
@@ -106,7 +96,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
              if (this.isDestroyingBlock && action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK) {
                  this.abortDestroyBlock(pos, sequence);
              }
-@@ -182,16 +211,35 @@ public class ServerPlayerGameMode {
+@@ -184,16 +_,35 @@
                  }
  
                  if (!this.level.mayInteract(this.player, pos)) {
@@ -114,6 +104,8 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
 +                    org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction, this.player.getInventory().getSelectedItem(), InteractionHand.MAIN_HAND);
                      this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
                      this.debugLogging(pos, false, sequence, "may not interact");
+-                    return;
+-                }
 +                    this.capturedBlockEntity = true; // Paper - Send block entities after destroy prediction
 +                    // CraftBukkit end
 +                    return;
@@ -123,8 +115,8 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
 +                org.bukkit.event.player.PlayerInteractEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerInteractEvent(this.player, org.bukkit.event.block.Action.LEFT_CLICK_BLOCK, pos, direction, this.player.getInventory().getSelectedItem(), InteractionHand.MAIN_HAND);
 +                if (event.isCancelled()) {
 +                    this.capturedBlockEntity = true; // Paper - Send block entities after destroy prediction
-                     return;
-                 }
++                    return;
++                }
 +                // CraftBukkit end
  
                  if (this.player.getAbilities().instabuild) {
@@ -142,7 +134,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
                  if (this.player.blockActionRestricted(this.level, pos, this.gameModeForPlayer)) {
                      this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
                      this.debugLogging(pos, false, sequence, "block action restricted");
-@@ -201,7 +249,7 @@ public class ServerPlayerGameMode {
+@@ -203,7 +_,7 @@
                  this.destroyProgressStart = this.gameTicks;
                  float progress = 1.0F;
                  BlockState blockState = this.level.getBlockState(pos);
@@ -151,7 +143,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
                      EnchantmentHelper.onHitBlock(
                          this.level,
                          this.player.getMainHandItem(),
-@@ -216,6 +264,23 @@ public class ServerPlayerGameMode {
+@@ -218,6 +_,23 @@
                      progress = blockState.getDestroyProgress(this.player, this.player.level(), pos);
                  }
  
@@ -175,7 +167,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
                  if (!blockState.isAir() && progress >= 1.0F) {
                      this.destroyAndAck(pos, sequence, "insta mine");
                  } else {
-@@ -265,14 +330,22 @@ public class ServerPlayerGameMode {
+@@ -267,14 +_,22 @@
  
      private void abortDestroyBlock(final BlockPos pos, final int sequence) {
          this.isDestroyingBlock = false;
@@ -200,12 +192,11 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
      }
  
      public void destroyAndAck(final BlockPos pos, final int sequence, final String exitId) {
-@@ -286,21 +359,70 @@ public class ServerPlayerGameMode {
+@@ -288,21 +_,70 @@
  
      public boolean destroyBlock(final BlockPos pos) {
          BlockState state = this.level.getBlockState(pos);
 -        if (!this.player.getMainHandItem().canDestroyBlock(state, this.level, pos, this.player)) {
--            return false;
 +        // CraftBukkit start - fire BlockBreakEvent
 +        org.bukkit.block.Block bblock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level, pos);
 +        org.bukkit.event.block.BlockBreakEvent event = null;
@@ -247,12 +238,13 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
 +                }
 +                return false;
 +            }
-         }
-+        // CraftBukkit end
- 
-+        if (false && !this.player.getMainHandItem().canDestroyBlock(state, this.level, pos, this.player)) { // CraftBukkit - false
-+            return false;
 +        }
++        // CraftBukkit end
++
++        if (false && !this.player.getMainHandItem().canDestroyBlock(state, this.level, pos, this.player)) { // CraftBukkit - false
+             return false;
+         }
+-
 +        state = this.level.getBlockState(pos); // CraftBukkit - update state from plugins
 +        if (state.isAir()) return false; // CraftBukkit - A plugin set block to air without cancelling
          BlockEntity blockEntity = this.level.getBlockEntity(pos);
@@ -275,7 +267,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
          BlockState adjustedState = block.playerWillDestroy(this.level, pos, state, this.player);
          boolean changed = this.level.removeBlock(pos, false);
          if (SharedConstants.DEBUG_BLOCK_BREAK) {
-@@ -311,17 +433,38 @@ public class ServerPlayerGameMode {
+@@ -313,17 +_,38 @@
              block.destroy(this.level, pos, adjustedState);
          }
  
@@ -294,8 +286,9 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
          itemStack.mineBlock(this.level, adjustedState, pos, this.player);
          if (changed && canDestroy) {
 -            block.playerDestroy(this.level, this.player, pos, adjustedState, blockEntity, destroyedWith);
+-        }
 +            block.playerDestroy(this.level, this.player, pos, adjustedState, blockEntity, destroyedWith, event.isDropItems(), false); // Paper - fix drops not preventing stats/food exhaustion
-         }
++        }
 +        } // CraftBukkit
 +
 +        // CraftBukkit start
@@ -320,7 +313,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
  
          return true;
      }
-@@ -337,6 +480,7 @@ public class ServerPlayerGameMode {
+@@ -339,6 +_,7 @@
  
          int oldCount = itemStack.getCount();
          int oldDamage = itemStack.getDamageValue();
@@ -328,7 +321,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
          InteractionResult result = itemStack.use(level, player, hand);
          ItemStack resultStack;
          if (result instanceof InteractionResult.Success success) {
-@@ -365,25 +509,70 @@ public class ServerPlayerGameMode {
+@@ -367,25 +_,70 @@
          }
  
          if (!player.isUsingItem()) {
@@ -402,7 +395,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
                  return InteractionResult.CONSUME;
              }
  
-@@ -424,7 +613,7 @@ public class ServerPlayerGameMode {
+@@ -426,7 +_,7 @@
                  }
              }
  
@@ -411,7 +404,7 @@ index 3a29c74839010dced68f066a26b517c488919b6f..26707052187fceba34dd6661c5c397fc
                  UseOnContext context = new UseOnContext(player, hand, hitResult);
                  InteractionResult result;
                  if (player.hasInfiniteMaterials()) {
-@@ -447,6 +636,11 @@ public class ServerPlayerGameMode {
+@@ -449,6 +_,11 @@
  
                  return result;
              } else {
