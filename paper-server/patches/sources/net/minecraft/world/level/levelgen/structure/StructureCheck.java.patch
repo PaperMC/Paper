@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/level/levelgen/structure/StructureCheck.java b/net/minecraft/world/level/levelgen/structure/StructureCheck.java
-index aecb39bdd250860d46a454b0235c6de7a2145b38..71799a74e2e85724de3b590728045e258c2a5df3 100644
 --- a/net/minecraft/world/level/levelgen/structure/StructureCheck.java
 +++ b/net/minecraft/world/level/levelgen/structure/StructureCheck.java
-@@ -59,8 +59,12 @@ public class StructureCheck {
+@@ -47,8 +_,12 @@
      private final Long2ObjectMap<Object2IntMap<Structure>> loadedChunks = new Long2ObjectOpenHashMap<>();
      private final Map<Structure, Long2BooleanMap> featureChecks = new HashMap<>();
      private final LongSet chunksWithoutStartsInStorage = new LongOpenHashSet();
@@ -19,15 +11,16 @@ index aecb39bdd250860d46a454b0235c6de7a2145b38..71799a74e2e85724de3b590728045e25
 +        final ResourceKey<net.minecraft.world.level.dimension.LevelStem> levelStem,
 +    // Paper end - also store level stem
          final ChunkScanAccess storageAccess,
-         final RegistryAccess registryAccess,
+         final HolderGetter.Provider registryAccess,
          final StructureTemplateManager structureTemplateManager,
-@@ -83,8 +87,23 @@ public class StructureCheck {
+@@ -69,7 +_,22 @@
+         this.biomeSource = biomeSource;
          this.climateSampler = randomState.createClimateSampler(SamplerContext.builder().enableCaches().build());
          this.seed = seed;
-         this.fixerUpper = fixerUpper;
+-    }
 +        this.levelStem = levelStem; // Paper - also store level stem
-     }
- 
++    }
++
 +    // Paper start - add missing structure salt configs
 +    @Nullable
 +    private Integer getSaltOverride(Structure type) {
@@ -41,11 +34,10 @@ index aecb39bdd250860d46a454b0235c6de7a2145b38..71799a74e2e85724de3b590728045e25
 +        return null;
 +    }
 +    // Paper end - add missing structure seed configs
-+
+ 
      public StructureCheckResult checkStart(final ChunkPos pos, final Structure structure, final StructurePlacement placement, final boolean requireUnreferenced) {
          long posKey = pos.pack();
-         Object2IntMap<Structure> cachedResult = this.loadedChunks.get(posKey);
-@@ -105,7 +124,7 @@ public class StructureCheck {
+@@ -91,7 +_,7 @@
              this.chunksWithoutStartsInStorage.add(posKey);
          }
  
@@ -54,12 +46,12 @@ index aecb39bdd250860d46a454b0235c6de7a2145b38..71799a74e2e85724de3b590728045e25
              return StructureCheckResult.START_NOT_PRESENT;
          }
  
-@@ -150,7 +169,7 @@ public class StructureCheck {
-         if (collectFields.getResult() instanceof CompoundTag chunkTag) {
-             int version = NbtUtils.getDataVersion(chunkTag);
-             SimpleRegionStorage.injectDatafixingContext(
--                chunkTag, ChunkMap.getChunkDataFixContextTag(this.dimension, this.chunkGenerator.getTypeNameForDataFixer())
-+                chunkTag, ChunkMap.getChunkDataFixContextTag(this.dimension, this.chunkGenerator.getTypeNameForDataFixer(), this.levelStem) // Paper - pass level stem
-             );
- 
-             CompoundTag fixedChunkTag;
+@@ -122,7 +_,7 @@
+     private @Nullable StructureCheckResult tryLoadFromStorage(final ChunkPos pos, final Structure structure, final boolean requireUnreferenced) {
+         SerializableChunkData.StructureData structureData;
+         try {
+-            structureData = this.storageScanner.scanStructures(pos).join();
++            structureData = this.storageScanner.scanStructures(pos).join(); // TODO - snapshot - this was rewritten so need handle the logic for steam levelStem here or when storageScanner its crated
+         } catch (Exception e) {
+             LOGGER.warn("Failed to read chunk {}", pos, e);
+             return StructureCheckResult.CHUNK_LOAD_NEEDED;
