@@ -1,23 +1,15 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/commands/CommandSourceStack.java b/net/minecraft/commands/CommandSourceStack.java
-index 662aba7cb906be9db8de7a176c2b01ab10ea0414..7cbcc8865893ea4f7fae8da13f534c65fcdcd216 100644
 --- a/net/minecraft/commands/CommandSourceStack.java
 +++ b/net/minecraft/commands/CommandSourceStack.java
-@@ -48,7 +48,7 @@ import net.minecraft.world.phys.Vec2;
+@@ -35,7 +_,7 @@
  import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
--public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCommandSource<CommandSourceStack> {
-+public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCommandSource<CommandSourceStack>, io.papermc.paper.command.brigadier.PaperCommandSourceStack { // Paper - Brigadier API
+-public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, PermissionSetSupplier {
++public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, PermissionSetSupplier, io.papermc.paper.command.brigadier.PaperCommandSourceStack { // Paper - Brigadier API
      public static final SimpleCommandExceptionType ERROR_NOT_PLAYER = new SimpleCommandExceptionType(Component.translatable("permissions.requires.player"));
      public static final SimpleCommandExceptionType ERROR_NOT_ENTITY = new SimpleCommandExceptionType(Component.translatable("permissions.requires.entity"));
      public final CommandSource source;
-@@ -64,6 +64,7 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
+@@ -51,6 +_,7 @@
      private final Vec2 rotation;
      private final CommandSigningContext signingContext;
      private final TaskChainer chatMessageChainer;
@@ -25,7 +17,7 @@ index 662aba7cb906be9db8de7a176c2b01ab10ea0414..7cbcc8865893ea4f7fae8da13f534c65
  
      public CommandSourceStack(
          final CommandSource source,
-@@ -206,6 +207,29 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
+@@ -193,6 +_,29 @@
              );
      }
  
@@ -55,7 +47,7 @@ index 662aba7cb906be9db8de7a176c2b01ab10ea0414..7cbcc8865893ea4f7fae8da13f534c65
      public CommandSourceStack withRotation(final Vec2 rotation) {
          return this.rotation.equals(rotation)
              ? this
-@@ -388,6 +412,32 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
+@@ -375,6 +_,32 @@
          return this.permissions;
      }
  
@@ -88,20 +80,20 @@ index 662aba7cb906be9db8de7a176c2b01ab10ea0414..7cbcc8865893ea4f7fae8da13f534c65
      public Vec3 getPosition() {
          return this.worldPosition;
      }
-@@ -491,20 +541,25 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
-         GameRules gameRules = this.level.getGameRules();
+@@ -493,20 +_,25 @@
+         GameRules gameRules = server.getGameRules();
          if (gameRules.get(GameRules.SEND_COMMAND_FEEDBACK)) {
-             for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
--                if (player.commandSource() != this.source && this.server.getPlayerList().isOp(player.nameAndId())) {
-+                if (player.commandSource() != this.source && player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback")) { // CraftBukkit
+             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+-                if (player.commandSource() != source && server.getPlayerList().isOp(player.nameAndId())) {
++                if (player.commandSource() != source && player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback")) { // CraftBukkit
                      player.sendSystemMessage(broadcast);
                  }
              }
          }
  
--        if (this.source != this.server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS)) {
-+        if (this.source != this.server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS) && (!org.spigotmc.SpigotConfig.silentCommandBlocks || !(this.source instanceof net.minecraft.world.level.BaseCommandBlock.CloseableCommandBlockSource))) { // Spigot // Paper - Fix spigot config silentCommandBlocks filtering player commands
-             this.server.sendSystemMessage(broadcast);
+-        if (source != server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS)) {
++        if (source != server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS) && (!org.spigotmc.SpigotConfig.silentCommandBlocks || !(source instanceof net.minecraft.world.level.BaseCommandBlock.CloseableCommandBlockSource))) { // Spigot // Paper - Fix spigot config silentCommandBlocks filtering player commands
+             server.sendSystemMessage(broadcast);
          }
      }
  
@@ -117,16 +109,7 @@ index 662aba7cb906be9db8de7a176c2b01ab10ea0414..7cbcc8865893ea4f7fae8da13f534c65
          }
      }
  
-@@ -515,7 +570,7 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
- 
-     @Override
-     public Collection<String> getOnlinePlayerNames() {
--        return Lists.newArrayList(this.server.getPlayerNames());
-+        return this.entity instanceof ServerPlayer sourcePlayer && !sourcePlayer.getBukkitEntity().hasPermission("paper.bypass-visibility.tab-completion") ? this.getServer().getPlayerList().getPlayers().stream().filter(serverPlayer -> sourcePlayer.getBukkitEntity().canSee(serverPlayer.getBukkitEntity())).map(serverPlayer -> serverPlayer.getGameProfile().name()).toList() : Lists.newArrayList(this.server.getPlayerNames()); // Paper - Make CommandSourceStack respect hidden players
-     }
- 
-     @Override
-@@ -624,4 +679,16 @@ public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCo
+@@ -578,4 +_,16 @@
              };
          }
      }
