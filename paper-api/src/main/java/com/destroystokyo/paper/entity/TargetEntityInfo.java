@@ -8,6 +8,7 @@ import org.bukkit.util.Vector;
  *
  * @deprecated use {@link org.bukkit.util.RayTraceResult}
  */
+
 @Deprecated(forRemoval = true, since = "1.19.3")
 public class TargetEntityInfo {
     private final Entity entity;
