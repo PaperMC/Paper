@@ -23,7 +23,7 @@ you will most likely use this for WSL), `homebrew` (macOS / Linux), and more:
 - `git` (package `git` everywhere);
 - A Java 25 or later JDK (packages vary, use Google/DuckDuckGo/etc.).
   - [Adoptium](https://adoptium.net/) has builds for most operating systems.
-  - Paper requires JDK 25 to build, however, makes use of Gradle's
+  - Paper requires JDK 25 to build, however, it makes use of Gradle's
     [Toolchains](https://docs.gradle.org/current/userguide/toolchains.html)
     feature to allow building with only JRE 21 or later installed. (Gradle will
     automatically provision JDK 25 for compilation if it cannot find an existing
@@ -46,8 +46,8 @@ javac 25.0.2
 ## Understanding Patches
 
 Unlike the API and its implementation, modifications to Minecraft source files
-are done through patches. These patches/extensions are split into different
-three different sets, which are:
+are done through patches. These patches/extensions are split into three different
+sets, which are:
 
 - `sources`: Per-file patches to Minecraft classes;
 - `resources`: Per-file patches to Minecraft data files;
@@ -61,11 +61,11 @@ Assuming you have already forked the repository:
 
 1. Clone your fork to your local machine;
 2. Type `./gradlew applyPatches` in a terminal to apply the patches.
-On Windows, remove the `./` the beginning of `gradlew` commands;
+On Windows, remove the `./` from the beginning of `gradlew` commands;
 3. cd into `paper-server` for server changes, and `paper-api` for API changes.
 **Only changes made in `paper-server/src/minecraft` have to deal with the patch system.**
 
-`paper-server/src/minecraft` is not a git repositories in the traditional sense. Its
+`paper-server/src/minecraft` is not a git repository in the traditional sense. Its
 initial commits are the decompiled Minecraft source files. The per-file
 patches are applied on top of these files as a single, large commit, which is then followed
 by the individual feature-patch commits.
@@ -274,7 +274,7 @@ entity.getWorld().explode(new BlockPosition(spawnLocation.getX(), spawnLocation.
 
 We generally follow the usual Java style (aka. Oracle style), or what is programmed
 into most IDEs and formatters by default. There are a few notes, however:
-- It is fine to go over 80 lines as long as it doesn't hurt readability.  
+- It is fine to go over 80 characters as long as it doesn't hurt readability.  
 There are exceptions, especially in Spigot-related files
 - When in doubt or the code around your change is in a clearly different style,
 use the same style as the surrounding code.
@@ -303,9 +303,9 @@ public class SomeVanillaClass {
 
 We are in the process of switching nullability annotation libraries, so you might need to use one or the other:
 
-**For classes, we add or modifications to Vanilla Files**: Fields, method parameters and return types that are nullable should be marked via the
+**For classes and modifications to Vanilla Files**: Fields, method parameters and return types that are nullable should be marked via the
 `@Nullable` annotation from `org.jspecify.annotations`. Whenever you create a new class, add `@NullMarked`, meaning types
-are assumed to be non-null by default. For less obvious placing such as on generics or arrays, see the [JSpecify docs](https://jspecify.dev/docs/user-guide/).
+are assumed to be non-null by default. For less obvious placements such as on generics or arrays, see the [JSpecify docs](https://jspecify.dev/docs/user-guide/).
 
 **For other classes**: Keep using both `@Nullable` and `@NotNull` from `org.jetbrains.annotations`. These
 will be replaced later.
@@ -452,7 +452,7 @@ int maxPlayers = level.paperConfig().misc.maxNumOfPlayers;
 
 #### Documentation
 When adding or removing a config option, you should open a pull request in our [documentation repository](https://github.com/PaperMC/docs)
-to keep it in sync and accurate. If you're unsure whether your original change will be accepted, then it's fine to wait with making the documentation
+to keep it in sync and accurate. If you're unsure whether your original change will be accepted, then it's fine to wait to make the documentation
 pull request until a maintainer has reviewed your changes. Once everything is done, the documentation pull request will be merged at the same time
 that your original pull request is.
 
@@ -512,7 +512,7 @@ pull request will not be mergeable until a new commit is added due to status che
 This only applies if you're running Windows. If you're running a prior Windows
 release, either update to Windows 10/11 or move to macOS/Linux/BSD.
 
-In order to speed up patching process on Windows, it's recommended you get WSL 2.
+In order to speed up the patching process on Windows, it's recommended you get WSL 2.
 This is available in Windows 10 v2004, build 19041 or higher. (You can check
 your version by running `winver` in the run window (Windows key + R)). If you're
 using an out-of-date version of Windows 10, update your system with the
