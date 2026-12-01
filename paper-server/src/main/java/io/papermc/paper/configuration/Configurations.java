@@ -5,6 +5,7 @@ import com.mojang.logging.LogUtils;
 import io.leangen.geantyref.TypeToken;
 import io.papermc.paper.configuration.constraint.Constraint;
 import io.papermc.paper.configuration.constraint.Constraints;
+import io.papermc.paper.configuration.type.number.IntOr;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.file.AccessDeniedException;
@@ -62,7 +63,9 @@ public abstract class Configurations<G, W> {
         return ObjectMapper.factoryBuilder()
             .addConstraint(Constraint.class, new Constraint.Factory())
             .addConstraint(Constraints.Min.class, Number.class, new Constraints.Min.Factory())
-            .addConstraint(Constraints.Max.class, Number.class, new Constraints.Max.Factory());
+            .addConstraint(Constraints.Max.class, Number.class, new Constraints.Max.Factory())
+            .addConstraint(Constraints.Min.class, IntOr.class, new Constraints.Min.IntOrFactory())
+            .addConstraint(Constraints.Max.class, IntOr.class, new Constraints.Max.IntOrFactory());
     }
 
     protected YamlConfigurationLoader.Builder createLoaderBuilder() {

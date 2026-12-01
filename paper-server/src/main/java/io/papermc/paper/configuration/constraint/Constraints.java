@@ -1,5 +1,6 @@
 package io.papermc.paper.configuration.constraint;
 
+import io.papermc.paper.configuration.type.number.IntOr;
 import java.lang.annotation.Documented;
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;
@@ -39,6 +40,17 @@ public final class Constraints {
                 };
             }
         }
+
+        final class IntOrFactory implements Constraint.Factory<Min, IntOr> {
+            @Override
+            public Constraint<IntOr> make(Min data, Type type) {
+                return value -> {
+                    if (value != null && value.isDefined() && value.intValue() < data.value()) {
+                        throw new SerializationException(value.intValue() + " is less than the min " + data.value());
+                    }
+                };
+            }
+        }
     }
 
     @Documented
@@ -53,6 +65,17 @@ public final class Constraints {
                 return value -> {
                     if (value != null && value.intValue() > data.value()) {
                         throw new SerializationException(value + " is greater than the max " + data.value());
+                    }
+                };
+            }
+        }
+
+        final class IntOrFactory implements Constraint.Factory<Max, IntOr> {
+            @Override
+            public Constraint<IntOr> make(Max data, Type type) {
+                return value -> {
+                    if (value != null && value.isDefined() && value.intValue() > data.value()) {
+                        throw new SerializationException(value.intValue() + " is greater than the max " + data.value());
                     }
                 };
             }
