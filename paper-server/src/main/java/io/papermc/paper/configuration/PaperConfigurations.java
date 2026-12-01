@@ -31,6 +31,7 @@ import io.papermc.paper.configuration.transformation.world.StructureSeedsGenerat
 import io.papermc.paper.configuration.transformation.world.versioned.V29_ZeroWorldHeight;
 import io.papermc.paper.configuration.transformation.world.versioned.V30_RenameFilterNbtFromSpawnEgg;
 import io.papermc.paper.configuration.transformation.world.versioned.V32_WorldConfigCleanup;
+import io.papermc.paper.configuration.transformation.world.versioned.V33_SplitItemFrameMapUpdateInterval;
 import io.papermc.paper.configuration.type.BooleanOrDefault;
 import io.papermc.paper.configuration.type.DespawnRange;
 import io.papermc.paper.configuration.type.EngineMode;
@@ -293,6 +294,7 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
         V29_ZeroWorldHeight.apply(versionedBuilder);
         V30_RenameFilterNbtFromSpawnEgg.apply(versionedBuilder);
         V32_WorldConfigCleanup.apply(versionedBuilder);
+        V33_SplitItemFrameMapUpdateInterval.apply(versionedBuilder);
         // ADD FUTURE VERSIONED TRANSFORMS TO versionedBuilder HERE
         versionedBuilder.build().apply(node);
     }
