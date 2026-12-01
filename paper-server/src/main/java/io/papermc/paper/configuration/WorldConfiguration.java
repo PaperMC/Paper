@@ -465,7 +465,7 @@ public class WorldConfiguration extends ConfigurationPart {
 
     public class Maps extends ConfigurationPart {
         public int itemFrameCursorLimit = 128;
-        @Comment("How often maps in item frames are updated and their pixels sent to players who only see them in item frames. Measured in ticks. When disabled, those players only get the map's pixels once, when they start tracking the frame.")
+        @Comment("How often maps in item frames are updated and their pixels sent to players who only see them in item frames. Measured in ticks. When disabled, item frames no longer update their maps, so new frame markers are not added, and those players only get the map's pixels once, when they start tracking the frame.")
         @Constraints.Min(1)
         public IntOr.Disabled itemFrameMapUpdateInterval = new IntOr.Disabled(OptionalInt.of(10));
         @Comment("How often players who only see a map in item frames are sent its markers. Measured in ticks. When disabled, those players only get the markers once, when they start tracking the frame.")
