@@ -42,7 +42,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
      * @return the equip sound key
      */
     @Contract(pure = true)
-    Key equipSound();
+    @Nullable Key equipSound();
 
     /**
      * Gets the asset id if present.
@@ -115,7 +115,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
      * @return shear sound
      */
     @Contract(pure = true)
-    Key shearSound();
+    @Nullable Key shearSound();
 
     /**
      * Builder for {@link Equippable}.
@@ -130,7 +130,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
          * @return the builder for chaining
          */
         @Contract(value = "_ -> this", mutates = "this")
-        Builder equipSound(Key sound);
+        Builder equipSound(@Nullable Key sound);
 
         /**
          * Sets the asset id for this item.
@@ -211,6 +211,6 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
          * @return the builder for chaining
          */
         @Contract(value = "_ -> this", mutates = "this")
-        Builder shearSound(Key shearSound);
+        Builder shearSound(@Nullable Key shearSound);
     }
 }
