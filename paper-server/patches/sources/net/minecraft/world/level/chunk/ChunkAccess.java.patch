@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/level/chunk/ChunkAccess.java b/net/minecraft/world/level/chunk/ChunkAccess.java
-index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87d23d87ae 100644
 --- a/net/minecraft/world/level/chunk/ChunkAccess.java
 +++ b/net/minecraft/world/level/chunk/ChunkAccess.java
-@@ -63,7 +63,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -63,7 +_,7 @@
      protected final @Nullable ShortList[] postProcessing;
      private volatile boolean unsaved;
      private volatile boolean isLightCorrect;
@@ -17,7 +9,7 @@ index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87
      private long inhabitedTime;
      @Deprecated
      private @Nullable BiomeGenerationSettings carverBiomeSettings;
-@@ -77,6 +77,10 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -77,6 +_,10 @@
      public final Map<BlockPos, BlockEntity> blockEntities = new Object2ObjectOpenHashMap<>();
      protected final LevelHeightAccessor levelHeightAccessor;
      protected final LevelChunkSection[] sections;
@@ -28,7 +20,7 @@ index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87
  
      public ChunkAccess(
          final ChunkPos chunkPos,
-@@ -87,7 +91,8 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -87,7 +_,8 @@
          final LevelChunkSection @Nullable [] sections,
          final @Nullable BlendingData blendingData
      ) {
@@ -38,7 +30,7 @@ index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87
          this.upgradeData = upgradeData;
          this.levelHeightAccessor = levelHeightAccessor;
          this.sections = new LevelChunkSection[levelHeightAccessor.getSectionsCount()];
-@@ -118,6 +123,8 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -118,6 +_,8 @@
          return GameEventListenerRegistry.NOOP;
      }
  
@@ -47,7 +39,7 @@ index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87
      public @Nullable BlockState setBlockState(final BlockPos pos, final BlockState state) {
          return this.setBlockState(pos, state, Block.UPDATE_ALL);
      }
-@@ -264,6 +271,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -269,6 +_,7 @@
      public boolean tryMarkSaved() {
          if (this.unsaved) {
              this.unsaved = false;
@@ -55,7 +47,7 @@ index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87
              return true;
          } else {
              return false;
-@@ -271,7 +279,7 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -276,7 +_,7 @@
      }
  
      public boolean isUnsaved() {
@@ -64,27 +56,25 @@ index d473acc9cd766aac14218ce3eea4b536129ac449..12882e7448ff9b7febdb8475e6e14e87
      }
  
      public abstract ChunkStatus getPersistedStatus();
-@@ -429,6 +437,23 @@ public abstract class ChunkAccess implements LightChunk, StructureAccess, BiomeR
+@@ -433,6 +_,21 @@
+             throw new ReportedException(report);
          }
      }
- 
++
 +    // CraftBukkit start
-+    public void setNoiseBiome(int quartX, int quartY, int quartZ, Holder<Biome> biome) {
++    public void setBiome(final int x, final int y, final int z, final Holder<Biome> biome) {
 +        try {
-+            int quartMinY = QuartPos.fromBlock(this.getMinY());
-+            int quartMaxY = quartMinY + QuartPos.fromBlock(this.getHeight()) - 1;
-+            int clampedQuartY = Mth.clamp(quartY, quartMinY, quartMaxY);
-+            int sectionIndex = this.getSectionIndex(QuartPos.toBlock(clampedQuartY));
-+            this.sections[sectionIndex].setNoiseBiome(quartX & 3, clampedQuartY & 3, quartZ & 3, biome);
-+        } catch (Throwable throwable) {
-+            CrashReport report = CrashReport.forThrowable(throwable, "Setting biome");
++            int clampedY = Math.clamp(y, this.getMinY(), this.getMaxY());
++            int sectionIndex = this.getSectionIndex(clampedY);
++            this.sections[sectionIndex].setBiome(SectionPos.sectionRelative(x), SectionPos.sectionRelative(clampedY), SectionPos.sectionRelative(z), biome);
++        } catch (Throwable t) {
++            CrashReport report = CrashReport.forThrowable(t, "Setting biome");
 +            CrashReportCategory category = report.addCategory("Biome being set");
-+            category.setDetail("Location", () -> CrashReportCategory.formatLocation(this, quartX, quartY, quartZ));
++            category.setDetail("Location", () -> CrashReportUtil.formatLocation(this, x, y, z));
 +            throw new ReportedException(report);
 +        }
 +    }
 +    // CraftBukkit end
-+
-     public void fillBiomesFromNoise(final BiomeResolver biomeResolver) {
+ 
+     public void fillBiomes(final BiomeResolver biomeResolver) {
          ChunkPos pos = this.getPos();
-         int quartMinX = QuartPos.fromBlock(pos.getMinBlockX());
