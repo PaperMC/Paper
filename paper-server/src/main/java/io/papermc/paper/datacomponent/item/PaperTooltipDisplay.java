@@ -18,6 +18,11 @@ public record PaperTooltipDisplay(
     }
 
     @Override
+    public boolean splitLines() {
+        return this.impl.splitLines();
+    }
+
+    @Override
     public boolean hideTooltip() {
         return this.impl.hideTooltip();
     }
@@ -32,7 +37,14 @@ public record PaperTooltipDisplay(
     static final class BuilderImpl implements Builder {
 
         private final Set<DataComponentType> hiddenComponents = new ReferenceLinkedOpenHashSet<>();
-        private boolean hideTooltip;
+        private boolean hideTooltip = false;
+        private boolean splitLines = true;
+
+        @Override
+        public Builder splitLines(final boolean splitLines) {
+            this.splitLines = splitLines;
+            return this;
+        }
 
         @Override
         public Builder hideTooltip(final boolean hide) {
@@ -55,6 +67,7 @@ public record PaperTooltipDisplay(
         @Override
         public TooltipDisplay build() {
             return new PaperTooltipDisplay(new net.minecraft.world.item.component.TooltipDisplay(
+                this.splitLines,
                 this.hideTooltip,
                 this.hiddenComponents.stream().map(PaperDataComponentType::bukkitToMinecraft).collect(Collectors.toCollection(ReferenceLinkedOpenHashSet::new))
             ));
