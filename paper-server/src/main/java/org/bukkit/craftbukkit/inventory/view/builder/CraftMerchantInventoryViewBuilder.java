@@ -2,7 +2,6 @@ package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
 import io.papermc.paper.adventure.PaperAdventure;
-import net.kyori.adventure.text.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -17,7 +16,7 @@ import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.view.builder.MerchantInventoryViewBuilder;
 import org.jspecify.annotations.Nullable;
 
-public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends CraftAbstractInventoryViewBuilder<V> implements MerchantInventoryViewBuilder<V> {
+public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends CraftAbstractInventoryViewBuilder<V, MerchantInventoryViewBuilder<V>> implements MerchantInventoryViewBuilder<V> {
 
     private net.minecraft.world.item.trading.@Nullable Merchant merchant;
 
@@ -25,9 +24,9 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
         super(handle);
     }
 
-    @Override
-    public MerchantInventoryViewBuilder<V> title(final @Nullable Component title) {
-        return (MerchantInventoryViewBuilder<V>) super.title(title);
+    private CraftMerchantInventoryViewBuilder(final CraftMerchantInventoryViewBuilder<V> other) {
+        super(other);
+        this.merchant = other.merchant;
     }
 
     @Override
@@ -50,15 +49,18 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
         Preconditions.checkArgument(craftHuman.getHandle() instanceof ServerPlayer, "The given player must be an ServerPlayer");
         final ServerPlayer serverPlayer = (ServerPlayer) craftHuman.getHandle();
 
-        final MerchantMenu container;
-        if (this.merchant == null) {
-            this.merchant = this.title == null ? new CraftMerchantCustom().getMerchant() : new CraftMerchantCustom(title).getMerchant();
+        final net.minecraft.world.item.trading.Merchant merchant;
+        if (this.merchant != null) {
+            merchant = this.merchant;
+        } else {
+            merchant = this.title == null ? new CraftMerchantCustom().getMerchant() : new CraftMerchantCustom(this.title).getMerchant();
         }
 
-        container = new MerchantMenu(serverPlayer.nextContainerCounter(), serverPlayer.getInventory(), this.merchant);
+        final MerchantMenu container = new MerchantMenu(serverPlayer.nextContainerCounter(), serverPlayer.getInventory(), merchant);
 
         container.checkReachable = super.checkReachable;
-        setDefaultTitle(this.merchant);
+        container.validator = super.validator;
+        setDefaultTitle(merchant);
         container.setTitle(super.title != null ? PaperAdventure.asVanilla(this.title) : super.defaultTitle);
         return (V) container.getBukkitView();
     }
@@ -80,10 +82,6 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
 
     @Override
     public MerchantInventoryViewBuilder<V> copy() {
-        final CraftMerchantInventoryViewBuilder<V> copy = new CraftMerchantInventoryViewBuilder<>(super.handle);
-        copy.checkReachable = super.checkReachable;
-        copy.merchant = this.merchant;
-        copy.title = title;
-        return copy;
+        return new CraftMerchantInventoryViewBuilder<>(this);
     }
 }

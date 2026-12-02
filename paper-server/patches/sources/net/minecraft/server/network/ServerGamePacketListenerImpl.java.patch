@@ -564,7 +564,23 @@
          }
      }
  
-@@ -800,7 +_,7 @@
+@@ -781,7 +_,7 @@
+     public void handleRenameItem(final ServerboundRenameItemPacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+         if (this.player.containerMenu instanceof AnvilMenu menu) {
+-            if (!menu.stillValid(this.player)) {
++            if (!menu.stillValidWithApi(this.player)) { // Paper - InventoryViewBuilder#validator
+                 LOGGER.debug("Player {} interacted with invalid menu {}", this.player, menu);
+                 return;
+             }
+@@ -794,13 +_,13 @@
+     public void handleSetBeaconPacket(final ServerboundSetBeaconPacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
+         if (this.player.containerMenu instanceof BeaconMenu menu) {
+-            if (!this.player.containerMenu.stillValid(this.player)) {
++            if (!this.player.containerMenu.stillValidWithApi(this.player)) { // Paper - InventoryViewBuilder#validator
+                 LOGGER.debug("Player {} interacted with invalid menu {}", this.player, this.player.containerMenu);
+                 return;
              }
  
              if (!menu.updateEffects(packet.primary(), packet.secondary())) {
@@ -591,10 +607,11 @@
              this.broadcastGameRuleChangeToOperators(rule, (T)parsedValue);
          });
      }
-@@ -986,6 +_,13 @@
+@@ -986,7 +_,14 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
          int selection = packet.getItem();
          if (this.player.containerMenu instanceof MerchantMenu menu) {
+-            if (!menu.stillValid(this.player)) {
 +            // CraftBukkit start
 +            final org.bukkit.event.inventory.TradeSelectEvent tradeSelectEvent = CraftEventFactory.callTradeSelectEvent(selection, menu);
 +            if (tradeSelectEvent.isCancelled()) {
@@ -602,9 +619,10 @@
 +                return;
 +            }
 +            // CraftBukkit end
-             if (!menu.stillValid(this.player)) {
++            if (!menu.stillValidWithApi(this.player)) { // Paper - InventoryViewBuilder#validator
                  LOGGER.debug("Player {} interacted with invalid menu {}", this.player, menu);
                  return;
+             }
 @@ -998,6 +_,51 @@
  
      @Override
@@ -1949,7 +1967,7 @@
              LOGGER.warn("Player {} tried to request game rule values without required permissions", this.player.getGameProfile().name());
          } else {
              GameRules gameRules = this.player.level().getGameRules();
-@@ -2009,16 +_,27 @@
+@@ -2009,18 +_,29 @@
  
      @Override
      public void handleContainerClose(final ServerboundContainerClosePacket packet) {
@@ -1973,12 +1991,15 @@
          this.player.resetLastActionTime();
 -        if (this.player.containerMenu.containerId == packet.containerId()) {
 -            if (this.player.isSpectator() || this.player.isDeadOrDying()) {
-+        if (this.player.containerMenu.containerId == packet.containerId() && this.player.containerMenu.stillValid(this.player)) { // CraftBukkit
++        if (this.player.containerMenu.containerId == packet.containerId() && this.player.containerMenu.stillValidWithApi(this.player)) { // CraftBukkit // Paper - InventoryViewBuilder#validator
 +            boolean cancelled = this.player.isSpectator(); // CraftBukkit - pre cancelled when in spectator
 +            if ((false && this.player.isSpectator()) || this.player.isDeadOrDying()) { // CraftBukkit
                  this.player.containerMenu.sendAllDataToRemote();
-             } else if (!this.player.containerMenu.stillValid(this.player)) {
+-            } else if (!this.player.containerMenu.stillValid(this.player)) {
++            } else if (!this.player.containerMenu.stillValidWithApi(this.player)) { // Paper - InventoryViewBuilder#validator
                  LOGGER.debug("Player {} interacted with invalid menu {}", this.player, this.player.containerMenu);
+             } else {
+                 int slotIndex = packet.slotNum();
 @@ -2034,7 +_,298 @@
                  } else {
                      boolean fullResyncNeeded = packet.stateId() != this.player.containerMenu.getStateId();
@@ -2288,7 +2309,7 @@
                  }
              }
          }
-@@ -2054,6 +_,14 @@
+@@ -2054,10 +_,18 @@
  
      @Override
      public void handlePlaceRecipe(final ServerboundPlaceRecipePacket packet) {
@@ -2303,6 +2324,11 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
          this.player.resetLastActionTime();
          if (!this.player.isSpectator() && this.player.containerMenu.containerId == packet.containerId()) {
+-            if (!this.player.containerMenu.stillValid(this.player)) {
++            if (!this.player.containerMenu.stillValidWithApi(this.player)) { // Paper - InventoryViewBuilder#validator
+                 LOGGER.debug("Player {} interacted with invalid menu {}", this.player, this.player.containerMenu);
+             } else {
+                 RecipeManager.ServerDisplayInfo displayInfo = this.server.getRecipeManager().getRecipeFromDisplay(packet.recipe());
 @@ -2070,9 +_,44 @@
                                  return;
                              }
@@ -2349,15 +2375,18 @@
                              if (postPlaceAction == RecipeBookMenu.PostPlaceAction.PLACE_GHOST_RECIPE) {
                                  this.send(new ClientboundPlaceGhostRecipePacket(this.player.containerMenu.containerId, displayInfo.display().display()));
                              }
-@@ -2086,6 +_,7 @@
+@@ -2086,15 +_,17 @@
      @Override
      public void handleContainerButtonClick(final ServerboundContainerButtonClickPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
 +        if (this.player.isImmobile()) return; // CraftBukkit
          this.player.resetLastActionTime();
          if (this.player.containerMenu.containerId == packet.containerId() && !this.player.isSpectator()) {
-             if (!this.player.containerMenu.stillValid(this.player)) {
-@@ -2095,6 +_,7 @@
+-            if (!this.player.containerMenu.stillValid(this.player)) {
++            if (!this.player.containerMenu.stillValidWithApi(this.player)) { // Paper - InventoryViewBuilder#validator
+                 LOGGER.debug("Player {} interacted with invalid menu {}", this.player, this.player.containerMenu);
+             } else {
+                 boolean clickAccepted = this.player.containerMenu.clickMenuButton(this.player, packet.buttonId());
                  if (clickAccepted) {
                      this.player.containerMenu.broadcastChanges();
                  }

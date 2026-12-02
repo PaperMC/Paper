@@ -1,11 +1,12 @@
 --- a/net/minecraft/world/inventory/AbstractContainerMenu.java
 +++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
-@@ -67,6 +_,35 @@
+@@ -67,6 +_,36 @@
      private final List<ContainerListener> containerListeners = Lists.newArrayList();
      private @Nullable ContainerSynchronizer synchronizer;
      private boolean suppressRemoteUpdates;
 +    // CraftBukkit start
 +    public boolean checkReachable = true;
++    public java.util.function.@Nullable Predicate<? super org.bukkit.entity.HumanEntity> validator; // Paper - InventoryViewBuilder#validator
 +    public abstract org.bukkit.inventory.InventoryView getBukkitView();
 +
 +    public void transferTo(AbstractContainerMenu other, org.bukkit.craftbukkit.entity.CraftHumanEntity player) {
@@ -220,9 +221,30 @@
              if (!playerRemovedNotChangingDimension && !serverPlayer.hasDisconnected()) {
                  serverPlayer.getInventory().placeItemBackInInventory(carried, Prediction.SERVER_ONLY);
              } else {
-@@ -652,6 +_,14 @@
+@@ -649,9 +_,35 @@
+         this.dataSlots.get(id).set(value);
+     }
+ 
++    @org.jetbrains.annotations.ApiStatus.OverrideOnly // Paper - InventoryViewBuilder#validator; use stillValidWithApi
      public abstract boolean stillValid(Player player);
  
++    // Paper start - InventoryViewBuilder#validator
++    public final boolean stillValidWithApi(final Player player) {
++        if (!this.stillValid(player)) {
++            return false;
++        }
++        if (this.validator == null) {
++            return true;
++        }
++        try {
++            return this.validator.test(player.getBukkitEntity());
++        } catch (final Exception e) {
++            LOGGER.error("Exception testing validator of menu {} for player {}", this, player.getScoreboardName(), e);
++            return false;
++        }
++    }
++    // Paper end - InventoryViewBuilder#validator
++
      protected boolean moveItemStackTo(final ItemStack itemStack, final int startSlot, final int endSlot, final boolean backwards) {
 +        // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent
 +        return this.moveItemStackTo(itemStack, startSlot, endSlot, backwards, false);
