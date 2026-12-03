@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/level/chunk/storage/SerializableChunkData.java b/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
-index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f93f97adc8 100644
 --- a/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
 +++ b/net/minecraft/world/level/chunk/storage/SerializableChunkData.java
-@@ -91,6 +91,7 @@ public record SerializableChunkData(
+@@ -107,6 +_,7 @@
      List<CompoundTag> entities,
      List<CompoundTag> blockEntities,
      CompoundTag structureData
@@ -16,9 +8,9 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
  ) {
      private static final Codec<List<SavedTick<Block>>> BLOCK_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.BLOCK.byNameCodec()).listOf();
      private static final Codec<List<SavedTick<Fluid>>> FLUID_TICKS_CODEC = SavedTick.codec(BuiltInRegistries.FLUID.byNameCodec()).listOf();
-@@ -106,6 +107,24 @@ public record SerializableChunkData(
-     public static final String BLOCK_LIGHT_TAG = "BlockLight";
-     public static final String SKY_LIGHT_TAG = "SkyLight";
+@@ -125,6 +_,24 @@
+     private static final String STRUCTURES_TAG = "structures";
+     private static final String STRUCTURE_STARTS_TAG = "starts";
  
 +    // Paper start - guard against serializing mismatching coordinates
 +    // TODO Note: This needs to be re-checked each update
@@ -41,7 +33,7 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
      public static SerializableChunkData parse(
          final LevelHeightAccessor levelHeight, final PalettedContainerFactory containerFactory, final CompoundTag chunkData
      ) {
-@@ -113,7 +132,15 @@ public record SerializableChunkData(
+@@ -132,7 +_,15 @@
              return null;
          }
  
@@ -57,17 +49,17 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
 +        ChunkPos chunkPos = new ChunkPos(chunkData.getIntOr("xPos", 0), chunkData.getIntOr("zPos", 0)); // Paper - guard against serializing mismatching coordinates; diff on change, see ChunkSerializer#getChunkCoordinate
          long lastUpdateTime = chunkData.getLongOr("LastUpdate", 0L);
          long inhabitedTime = chunkData.getLongOr("InhabitedTime", 0L);
-         ChunkStatus status = chunkData.read("Status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
-@@ -151,7 +178,7 @@ public record SerializableChunkData(
-         CompoundTag structureData = chunkData.getCompoundOrEmpty("structures");
+         ChunkStatus status = chunkData.read("status", ChunkStatus.CODEC).orElse(ChunkStatus.EMPTY);
+@@ -171,7 +_,7 @@
          ListTag sectionTags = chunkData.getListOrEmpty("sections");
          List<SerializableChunkData.SectionData> sectionData = new ArrayList<>(sectionTags.size());
+         Codec<PalettedContainerRO<Holder<Biome>>> noiseBiomeCodec = containerFactory.noiseBiomeContainerCodec();
 -        Codec<PalettedContainerRO<Holder<Biome>>> biomesCodec = containerFactory.biomeContainerCodec();
 +        Codec<PalettedContainer<Holder<Biome>>> biomesCodec = containerFactory.biomeContainerRWCodec(); // CraftBukkit - read/write
          Codec<PalettedContainer<BlockState>> blockStatesCodec = containerFactory.blockStatesContainerCodec();
+         NoiseBiomeChunk.Builder noiseBiomeChunkBuilder = new NoiseBiomeChunk.Builder(levelHeight, chunkPos);
  
-         for (int i = 0; i < sectionTags.size(); i++) {
-@@ -168,7 +195,7 @@ public record SerializableChunkData(
+@@ -189,7 +_,7 @@
                                  .getOrThrow(SerializableChunkData.ChunkReadException::new)
                          )
                          .orElseGet(containerFactory::createForBlockStates);
@@ -76,7 +68,7 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
                          .map(
                              container -> biomesCodec.parse(NbtOps.INSTANCE, container)
                                  .promotePartial(msg -> logErrors(chunkPos, y, msg))
-@@ -204,6 +231,7 @@ public record SerializableChunkData(
+@@ -234,6 +_,7 @@
              entities,
              blockEntities,
              structureData
@@ -84,8 +76,8 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
          );
      }
  
-@@ -280,6 +308,12 @@ public record SerializableChunkData(
-             }
+@@ -312,6 +_,12 @@
+             protoChunk.setNoiseBiomeChunk(this.noiseBiomeChunk);
          }
  
 +        // CraftBukkit start - load chunk persistent data from nbt - SPIGOT-6814: Already load PDC here to account for 1.17 to 1.18 chunk upgrading.
@@ -97,10 +89,10 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
          chunk.setLightCorrect(this.lightCorrect);
          Set<Heightmap.Types> toPrime = EnumSet.copyOf(chunk.getPersistedStatus().heightmapsAfter());
  
-@@ -370,6 +404,12 @@ public record SerializableChunkData(
-             .map(shorts -> shorts != null && !shorts.isEmpty() ? new ShortArrayList(shorts) : null)
+@@ -403,6 +_,12 @@
              .toArray(ShortList[]::new);
          CompoundTag structureData = packStructureData(StructurePieceSerializationContext.fromLevel(level), pos, chunk.getAllStarts(), chunk.getAllReferences());
+         NoiseBiomeChunk noiseBiomeChunk = chunk instanceof ProtoChunk protoChunk ? protoChunk.getNoiseBiomeChunk() : null;
 +        // CraftBukkit start - store chunk persistent data in nbt
 +        CompoundTag persistentDataContainer = null;
 +        if (!chunk.persistentDataContainer.isEmpty()) { // SPIGOT-6814: Always save PDC to account for 1.17 to 1.18 chunk upgrading.
@@ -110,7 +102,7 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
          return new SerializableChunkData(
              level.palettedContainerFactory(),
              pos,
-@@ -388,6 +428,7 @@ public record SerializableChunkData(
+@@ -422,6 +_,7 @@
              entities,
              blockEntities,
              structureData
@@ -118,7 +110,7 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
          );
      }
  
-@@ -451,6 +492,11 @@ public record SerializableChunkData(
+@@ -493,6 +_,11 @@
          this.heightmaps.forEach((type, data) -> heightmapsTag.put(type.getSerializationKey(), new LongArrayTag(data)));
          tag.put("Heightmaps", heightmapsTag);
          tag.put("structures", this.structureData);
@@ -130,9 +122,9 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
          return tag;
      }
  
-@@ -534,6 +580,12 @@ public record SerializableChunkData(
+@@ -576,6 +_,12 @@
              } else {
-                 StructureStart start = StructureStart.loadStaticStart(context, startsTag.getCompoundOrEmpty(key), seed);
+                 StructureStart start = StructureStart.load(context, startsTag.getCompoundOrEmpty(key), seed, structure);
                  if (start != null) {
 +                    // CraftBukkit start - load persistent data for structure start
 +                    net.minecraft.nbt.Tag persistentBase = startsTag.getCompoundOrEmpty(key).get("StructureBukkitValues");
@@ -140,6 +132,6 @@ index e622ba8668a0e0dc1fbdf324722120117aeb49fc..9ae8f31c3ed39ed2f2a93a7eb95ea2f9
 +                        start.persistentDataContainer.putAll(compoundTag);
 +                    }
 +                    // CraftBukkit end
-                     outmap.put(startFeature, start);
+                     starts.put(structure, start);
                  }
              }
