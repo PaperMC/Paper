@@ -1,14 +1,6 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/world/level/chunk/ChunkGenerator.java b/net/minecraft/world/level/chunk/ChunkGenerator.java
-index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc7535df747ae 100644
 --- a/net/minecraft/world/level/chunk/ChunkGenerator.java
 +++ b/net/minecraft/world/level/chunk/ChunkGenerator.java
-@@ -116,8 +116,8 @@ public abstract class ChunkGenerator {
+@@ -117,8 +_,8 @@
  
      protected abstract MapCodec<? extends ChunkGenerator> codec();
  
@@ -19,7 +11,7 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
      }
  
      public Optional<Identifier> getTypeNameForDataFixer() {
-@@ -160,16 +160,34 @@ public abstract class ChunkGenerator {
+@@ -172,16 +_,34 @@
      }
  
      public @Nullable Pair<BlockPos, Holder<Structure>> findNearestMapStructure(
@@ -56,7 +48,7 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
          ChunkGeneratorStructureState generatorState = level.getChunkSource().getGeneratorState();
          Map<StructurePlacement, Set<Holder<Structure>>> placementScans = new Object2ObjectArrayMap<>();
  
-@@ -264,6 +282,7 @@ public abstract class ChunkGenerator {
+@@ -276,6 +_,7 @@
          BlockPos.MutableBlockPos structurePos = new BlockPos.MutableBlockPos();
  
          for (ChunkPos chunkPos : positions) {
@@ -64,7 +56,7 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
              structurePos.set(SectionPos.sectionToBlockCoord(chunkPos.x(), 8), 32, SectionPos.sectionToBlockCoord(chunkPos.z(), 8));
              double distSqr = structurePos.distSqr(pos);
              boolean isClosest = closestPos == null || distSqr < closest;
-@@ -295,9 +314,12 @@ public abstract class ChunkGenerator {
+@@ -307,9 +_,12 @@
          for (int x = -radius; x <= radius; x++) {
              boolean xEdge = x == -radius || x == radius;
  
@@ -80,7 +72,7 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
                      int sectorX = chunkOriginX + spacing * x;
                      int sectorZ = chunkOriginZ + spacing * z;
                      ChunkPos chunkTarget = config.getPotentialStructureChunk(seed, sectorX, sectorZ);
-@@ -349,7 +371,7 @@ public abstract class ChunkGenerator {
+@@ -361,7 +_,7 @@
          }
      }
  
@@ -89,7 +81,7 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
          ChunkPos centerPos = chunk.getPos();
          if (!SharedConstants.debugVoidTerrain(centerPos)) {
              SectionPos sectionPos = SectionPos.of(centerPos, level.getMinSectionY());
-@@ -424,7 +446,14 @@ public abstract class ChunkGenerator {
+@@ -433,7 +_,14 @@
                              Supplier<String> currentlyGenerating = () -> featureRegistry.getResourceKey(feature)
                                  .map(Object::toString)
                                  .orElseGet(feature::toString);
@@ -105,7 +97,7 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
  
                              try {
                                  level.setCurrentlyGenerating(currentlyGenerating);
-@@ -452,6 +481,34 @@ public abstract class ChunkGenerator {
+@@ -461,6 +_,34 @@
              }
          }
      }
@@ -140,27 +132,27 @@ index b6be3a5841cceddab1d8f68c7fa53ee78a529042..3061b7335af71453dd75ee98539cc753
  
      private static BoundingBox getWritableArea(final ChunkAccess chunk) {
          ChunkPos chunkPos = chunk.getPos();
-@@ -527,7 +584,7 @@ public abstract class ChunkGenerator {
-                             }
-                         }
+@@ -530,7 +_,7 @@
+                 }
+             }
  
--                        if (featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z())) {
-+                        if (featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z(), featurePlacement instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState.KeyedRandomSpreadStructurePlacement keyed ? keyed.key : null)) { // Paper - Add missing structure set seed configs
-                             if (structures.size() == 1) {
-                                 this.tryGenerateStructure(
-                                     structures.get(0),
-@@ -623,6 +680,14 @@ public abstract class ChunkGenerator {
-             biomePredicate
-         );
-         if (start.isValid()) {
-+            // CraftBukkit start
-+            BoundingBox box = start.getBoundingBox();
-+            org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(structure), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), sourceChunkPos.x(), sourceChunkPos.z());
-+            org.bukkit.Bukkit.getPluginManager().callEvent(event);
-+            if (event.isCancelled()) {
-+                return true;
-+            }
-+            // CraftBukkit end
-             structureManager.setStartForStructure(structure, start, centerChunk);
-             return true;
-         } else {
+-            return featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z());
++            return featurePlacement.isStructureChunk(state, sourceChunkPos.x(), sourceChunkPos.z(), featurePlacement instanceof net.minecraft.world.level.chunk.ChunkGeneratorStructureState.KeyedRandomSpreadStructurePlacement keyed ? keyed.key : null); // Paper - Add missing structure set seed configs
+         }).toList();
+         return structureSetsInChunk.isEmpty()
+             ? CompletableFuture.completedFuture(centerChunk)
+@@ -555,6 +_,14 @@
+                 StructureStart start = set.value()
+                     .tryGenerateStartInChunk(this, registryAccess, state, centerChunk.getPos(), centerChunk, structureTemplateManager, level, climateSampler);
+                 if (start != null) {
++                    // CraftBukkit start
++                    BoundingBox box = start.getBoundingBox();
++                    org.bukkit.event.world.AsyncStructureSpawnEvent event = new org.bukkit.event.world.AsyncStructureSpawnEvent(structureManager.level.getMinecraftWorld().getWorld(), org.bukkit.craftbukkit.generator.structure.CraftStructure.minecraftToBukkit(start.getStructure()), new org.bukkit.util.BoundingBox(box.minX(), box.minY(), box.minZ(), box.maxX(), box.maxY(), box.maxZ()), centerChunk.getPos().x(), centerChunk.getPos().z());
++                    org.bukkit.Bukkit.getPluginManager().callEvent(event);
++                    if (event.isCancelled()) {
++                        return;
++                    }
++                    // CraftBukkit end
+                     int references = fetchReferences(structureManager, centerChunk, start.getStructure());
+                     start.setReferences(references);
+                     structureManager.setStartForStructure(start.getStructure(), start, centerChunk);

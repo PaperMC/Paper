@@ -1,30 +1,21 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c212d6620e0 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -115,27 +115,37 @@ public abstract class PlayerList {
+@@ -115,26 +_,36 @@
      private static final int SEND_PLAYER_INFO_INTERVAL = 600;
      private static final SimpleDateFormat BAN_DATE_FORMAT = new SimpleDateFormat("yyyy-MM-dd 'at' HH:mm:ss z", Locale.ROOT);
      private final MinecraftServer server;
--    private final List<ServerPlayer> players = Lists.newArrayList();
+-    private final List<ServerPlayer> players = new ArrayList<>();
 +    private final List<ServerPlayer> players = new java.util.concurrent.CopyOnWriteArrayList(); // CraftBukkit - ArrayList -> CopyOnWriteArrayList: Iterator safety
-     private final Map<UUID, ServerPlayer> playersByUUID = Maps.newHashMap();
-     private final Map<NameAndId, PermissionLevel> playerPermissions = Maps.newHashMap();
+     private final Map<UUID, ServerPlayer> playersByUUID = new HashMap<>();
      private final UserBanList bans;
      private final IpBanList ipBans;
      private final ServerOpList ops;
      private final UserWhiteList whitelist;
--    private final Map<UUID, ServerStatsCounter> stats = Maps.newHashMap();
--    private final Map<UUID, PlayerAdvancements> advancements = Maps.newHashMap();
+-    private final Map<UUID, ServerStatsCounter> stats = new HashMap<>();
+-    private final Map<UUID, PlayerAdvancements> advancements = new HashMap<>();
 +    // CraftBukkit start
-+    // private final Map<UUID, ServerStatsCounter> stats = Maps.newHashMap();
-+    // private final Map<UUID, PlayerAdvancements> advancements = Maps.newHashMap();
++    // private final Map<UUID, ServerStatsCounter> stats = new HashMap<>();
++    // private final Map<UUID, PlayerAdvancements> advancements = new HashMap<>();
 +    // CraftBukkit end
      public final PlayerDataStorage playerIo;
      private final LayeredRegistryAccess<RegistryLayer> registries;
@@ -49,7 +40,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          this.server = server;
          this.registries = registries;
          this.playerIo = playerIo;
-@@ -145,23 +155,19 @@ public abstract class PlayerList {
+@@ -144,23 +_,19 @@
          this.ipBans = new IpBanList(IPBANLIST_FILE, notificationService);
      }
  
@@ -78,7 +69,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          LevelData levelData = level.getLevelData();
          ServerGamePacketListenerImpl playerConnection = new ServerGamePacketListenerImpl(this.server, connection, player, cookie);
          connection.setupInboundProtocol(
-@@ -178,8 +184,8 @@ public abstract class PlayerList {
+@@ -177,8 +_,8 @@
                  levelData.isHardcore(),
                  this.server.levelKeys(),
                  this.getMaxPlayers(),
@@ -89,7 +80,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
                  reducedDebugInfo,
                  !immediateRespawn,
                  doLimitedCrafting,
-@@ -188,6 +194,7 @@ public abstract class PlayerList {
+@@ -187,6 +_,7 @@
                  this.server.enforceSecureProfile()
              )
          );
@@ -97,7 +88,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          playerConnection.send(new ClientboundChangeDifficultyPacket(levelData.getDifficulty(), levelData.isDifficultyLocked()));
          playerConnection.send(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
          playerConnection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
-@@ -207,25 +214,130 @@ public abstract class PlayerList {
+@@ -206,25 +_,130 @@
              component = Component.translatable("multiplayer.player.joined.renamed", player.getDisplayName(), oldName);
          }
  
@@ -232,7 +223,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
      }
  
      public void updateEntireScoreboard(final ServerScoreboard scoreboard, final ServerPlayer player) {
-@@ -247,31 +359,40 @@ public abstract class PlayerList {
+@@ -246,31 +_,40 @@
          }
      }
  
@@ -278,7 +269,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
              }
  
              @Override
-@@ -295,65 +416,146 @@ public abstract class PlayerList {
+@@ -294,65 +_,146 @@
      }
  
      protected void save(final ServerPlayer player) {
@@ -387,6 +378,11 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          }
  
 -        this.broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID())));
+-    }
+-
+-    public @Nullable Component canPlayerLogin(final SocketAddress address, final NameAndId nameAndId) {
+-        if (this.bans.isBanned(nameAndId)) {
+-            UserBanListEntry ban = this.bans.get(nameAndId);
 +        // CraftBukkit start
 +        // this.broadcastAll(new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID())));
 +        ClientboundPlayerInfoRemovePacket packet = new ClientboundPlayerInfoRemovePacket(List.of(player.getUUID()));
@@ -403,11 +399,8 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
 +        this.cserver.getScoreboardManager().removePlayer(player.getBukkitEntity());
 +        // CraftBukkit end
 +        return playerQuitEvent.quitMessage(); // Paper - Adventure
-     }
- 
--    public @Nullable Component canPlayerLogin(final SocketAddress address, final NameAndId nameAndId) {
--        if (this.bans.isBanned(nameAndId)) {
--            UserBanListEntry ban = this.bans.get(nameAndId);
++    }
++
 +    // Paper start - PlayerLoginEvent
 +    public record LoginResult(@Nullable Component message, org.bukkit.event.player.PlayerLoginEvent.Result result) {
 +        public static LoginResult ALLOW = new net.minecraft.server.players.PlayerList.LoginResult(null, org.bukkit.event.player.PlayerLoginEvent.Result.ALLOWED);
@@ -439,7 +432,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
              }
  
              if (this.ipBans.isBanned(address)) {
-@@ -363,20 +565,19 @@ public abstract class PlayerList {
+@@ -362,20 +_,19 @@
                      reason.append(Component.translatable("multiplayer.disconnect.banned_ip.expiration", BAN_DATE_FORMAT.format(ban.getExpires())));
                  }
  
@@ -465,7 +458,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
                  dupes.add(player);
              }
          }
-@@ -387,23 +588,31 @@ public abstract class PlayerList {
+@@ -386,23 +_,31 @@
          }
  
          for (ServerPlayer player : dupes) {
@@ -502,7 +495,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
              player.copyRespawnPosition(serverPlayer);
          }
  
-@@ -415,17 +624,27 @@ public abstract class PlayerList {
+@@ -414,17 +_,27 @@
              player.addPostEffect(postEffect);
          }
  
@@ -531,7 +524,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          player.connection.send(new ClientboundSetDefaultSpawnPositionPacket(level.getRespawnData()));
          player.connection.send(new ClientboundChangeDifficultyPacket(levelData.getDifficulty(), levelData.isDifficultyLocked()));
          player.connection.send(new ClientboundSetExperiencePacket(player.experienceProgress, player.totalExperience, player.experienceLevel));
-@@ -435,9 +654,15 @@ public abstract class PlayerList {
+@@ -434,9 +_,15 @@
          this.sendPlayerPermissionLevel(player);
          level.addRespawnedPlayer(player);
          this.players.add(player);
@@ -547,7 +540,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          ServerPlayer.RespawnConfig respawnConfig = player.getRespawnConfig();
          if (!keepAllPlayerData && respawnConfig != null) {
              LevelData.RespawnData respawnData = respawnConfig.respawnData();
-@@ -463,6 +688,29 @@ public abstract class PlayerList {
+@@ -462,6 +_,29 @@
              }
          }
  
@@ -577,7 +570,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          return player;
      }
  
-@@ -471,23 +719,58 @@ public abstract class PlayerList {
+@@ -470,23 +_,58 @@
      }
  
      public void sendActiveEffects(final LivingEntity livingEntity, final ServerGamePacketListenerImpl connection) {
@@ -639,7 +632,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
      public void broadcastAll(final Packet<?> packet) {
          for (ServerPlayer player : this.players) {
              player.connection.send(packet);
-@@ -573,6 +856,12 @@ public abstract class PlayerList {
+@@ -572,6 +_,12 @@
      }
  
      private void sendPlayerPermissionLevel(final ServerPlayer player, final LevelBasedPermissionSet permissions) {
@@ -652,16 +645,18 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          if (player.connection != null) {
              byte eventId = switch (permissions.level()) {
                  case ALL -> EntityEvent.PERMISSION_LEVEL_ALL;
-@@ -584,9 +873,48 @@ public abstract class PlayerList {
+@@ -583,9 +_,48 @@
              player.connection.send(new ClientboundEntityEventPacket(player, eventId));
          }
  
 +        if (recalculatePermissions) { // Paper - Add sendOpLevel API
 +        player.getBukkitEntity().recalculatePermissions(); // CraftBukkit
          this.server.getCommands().sendCommands(player);
+-    }
+-
 +        } // Paper - Add sendOpLevel API
-     }
- 
++    }
++
 +    // Paper start - whitelist verify event / login event
 +    public LoginResult canBypassFullServerLogin(final NameAndId nameAndId, final LoginResult currentResult) {
 +        final boolean shouldKick = this.players.size() >= this.getMaxPlayers() && !this.canBypassPlayerLimit(nameAndId);
@@ -701,7 +696,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
      public boolean isWhiteListed(final NameAndId nameAndId) {
          return !this.isUsingWhitelist() || this.ops.contains(nameAndId) || this.whitelist.contains(nameAndId);
      }
-@@ -596,16 +924,7 @@ public abstract class PlayerList {
+@@ -595,16 +_,7 @@
      }
  
      public @Nullable ServerPlayer getPlayerByName(final String name) {
@@ -719,7 +714,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
      }
  
      public void broadcast(
-@@ -619,6 +938,11 @@ public abstract class PlayerList {
+@@ -618,6 +_,11 @@
      ) {
          for (int i = 0; i < this.players.size(); i++) {
              ServerPlayer player = this.players.get(i);
@@ -731,7 +726,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
              if (player != except && player.level().dimension() == dimension) {
                  double xd = x - player.getX();
                  double yd = y - player.getY();
-@@ -631,9 +955,11 @@ public abstract class PlayerList {
+@@ -630,9 +_,11 @@
      }
  
      public void saveAll() {
@@ -743,7 +738,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
      }
  
      public UserWhiteList getWhiteList() {
-@@ -658,12 +984,23 @@ public abstract class PlayerList {
+@@ -657,12 +_,23 @@
      public void sendLevelInfo(final ServerPlayer player, final ServerLevel level) {
          WorldBorder worldBorder = level.getWorldBorder();
          player.connection.send(new ClientboundInitializeBorderPacket(worldBorder));
@@ -771,7 +766,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          }
  
          player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.LEVEL_CHUNKS_LOAD_START, 0.0F));
-@@ -672,8 +1009,21 @@ public abstract class PlayerList {
+@@ -671,8 +_,21 @@
  
      public void sendAllPlayerInfo(final ServerPlayer player) {
          player.inventoryMenu.sendAllDataToRemote();
@@ -794,36 +789,46 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
      }
  
      public int getPlayerCount() {
-@@ -713,9 +1063,26 @@ public abstract class PlayerList {
+@@ -712,9 +_,36 @@
      }
  
-     public void removeAll() {
--        for (int i = 0; i < this.players.size(); i++) {
--            this.players.get(i).connection.disconnect(Component.translatable("multiplayer.disconnect.server_shutdown"));
-+        // Paper start - Extract method to allow for restarting flag
-+        this.removeAll(false);
+     public void removeAllForShutdown() {
++        // Paper start - restart reasons
++        removeAllForShutdown(false);
 +    }
-+
-+    public void removeAll(boolean isRestarting) {
-+        // Paper end
-+        // CraftBukkit start - disconnect safely
-+        for (ServerPlayer player : this.players) {
-+            if (isRestarting) player.connection.disconnect(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.restartMessage), org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN); else // Paper - kick event cause (cause is never used here)
-+            player.connection.disconnect(java.util.Objects.requireNonNullElseGet(this.server.server.shutdownMessage(), net.kyori.adventure.text.Component::empty)); // CraftBukkit - add custom shutdown message // Paper - Adventure
++    public void removeAllForShutdown(final boolean isRestarting) {
++        // Paper end - restart reasons
+         for (ServerPlayer player : List.copyOf(this.players)) {
+-            player.connection.disconnectForShutdown();
+-        }
++            // Paper start - restart reasons
++            final Component reason = io.papermc.paper.adventure.PaperAdventure.asVanilla(
++                java.util.Objects.requireNonNullElseGet(
++                    isRestarting
++                        ? net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().deserialize(org.spigotmc.SpigotConfig.restartMessage)
++                        : this.server.server.shutdownMessage(),
++                    net.kyori.adventure.text.Component::empty
++                )
++            );
++            final io.papermc.paper.connection.DisconnectionReason disconnectionReason = io.papermc.paper.connection.DisconnectionReason.game(
++                isRestarting ? org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND : org.bukkit.event.player.PlayerKickEvent.Cause.UNKNOWN
++            );
++            final net.minecraft.network.DisconnectionDetails disconnectionDetails = disconnectionReason.toDetails(reason);
++            player.connection.disconnectForShutdown(disconnectionDetails);
++            // Paper end - restart reasons
 +        }
-+        // CraftBukkit end
 +
 +        // Paper start - Configurable player collision; Remove collideRule team if it exists
 +        if (this.collideRuleTeamName != null) {
 +            final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
 +            final PlayerTeam team = scoreboard.getPlayersTeam(this.collideRuleTeamName);
 +            if (team != null) scoreboard.removePlayerTeam(team);
-         }
++        }
 +        // Paper end - Configurable player collision
      }
  
      public void broadcastSystemMessage(final Component message, final boolean overlay) {
-@@ -738,20 +1105,39 @@ public abstract class PlayerList {
+@@ -737,20 +_,39 @@
      }
  
      public void broadcastChatMessage(final PlayerChatMessage message, final ServerPlayer sender, final ChatType.Bound chatType) {
@@ -866,7 +871,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
              wasFullyFiltered |= filtered && message.isFullyFiltered();
          }
  
-@@ -764,13 +1150,21 @@ public abstract class PlayerList {
+@@ -763,13 +_,21 @@
          return message.hasSignature() && !message.hasExpiredServer(Instant.now());
      }
  
@@ -891,7 +896,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
  
      private Path locateStatsFile(final GameProfile gameProfile) {
          Path statFolder = this.server.getWorldPath(LevelResource.PLAYER_STATS_DIR);
-@@ -797,11 +1191,11 @@ public abstract class PlayerList {
+@@ -796,11 +_,11 @@
  
      public PlayerAdvancements getPlayerAdvancements(final ServerPlayer player) {
          UUID uuid = player.getUUID();
@@ -905,7 +910,7 @@ index 6a1b5a468a0231c1cbbcabe91fb92d85b514f3e4..3798b820166e8b3a8e09e94a8a339c21
          }
  
          result.setPlayer(player);
-@@ -853,11 +1247,34 @@ public abstract class PlayerList {
+@@ -852,11 +_,34 @@
      }
  
      public void reloadResources() {
