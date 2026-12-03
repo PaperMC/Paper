@@ -31,17 +31,7 @@ public class Conversions {
         if (globalInstance == null) {
             final RegistryAccess globalAccess = CraftRegistry.getMinecraftRegistry();
             Preconditions.checkState(globalAccess != null, "Global registry access is not available");
-            globalInstance = new Conversions(new HolderGetter.Provider() {
-                @Override
-                public <T> Optional<? extends HolderGetter<T>> lookup(final ResourceKey<? extends Registry<? extends T>> key) {
-                    return globalAccess.lookup(key);
-                }
-
-                @Override
-                public HolderLookup.@Nullable Provider lookupForValueCopyViaBuilders() {
-                    return globalAccess;
-                }
-            });
+            globalInstance = new Conversions(globalAccess);
         }
         return globalInstance;
     }

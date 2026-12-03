@@ -1,0 +1,31 @@
+--- a/net/minecraft/commands/arguments/EntityArgument.java
++++ b/net/minecraft/commands/arguments/EntityArgument.java
+@@ -143,9 +_,14 @@
+     }
+ 
+     private EntitySelector parse(final StringReader reader, final boolean allowSelectors) throws CommandSyntaxException {
++        // CraftBukkit start
++        return this.parse(reader, allowSelectors, false);
++    }
++    public EntitySelector parse(final StringReader reader, final boolean allowSelectors, final boolean overridePermissions) throws CommandSyntaxException {
++        // CraftBukkit end
+         int start = 0;
+         EntitySelectorParser parser = new EntitySelectorParser(reader, allowSelectors);
+-        EntitySelector selector = parser.parse();
++        EntitySelector selector = parser.parse(overridePermissions); // CraftBukkit
+         if (selector.getMaxResults() > 1 && this.singleResult) {
+             if (this.playersOnly) {
+                 reader.setCursor(0);
+@@ -167,7 +_,11 @@
+         SuggestionContext source = context.getSource();
+         StringReader reader = new StringReader(builder.getInput());
+         reader.setCursor(builder.getStart());
+-        EntitySelectorParser parser = new EntitySelectorParser(reader, source.allowsSelectors());
++        // Paper start - Fix EntityArgument permissions
++        final boolean permission = (source instanceof final net.minecraft.commands.CommandSourceStack stack && stack.bypassSelectorPermissions)
++            || source.hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector");
++        EntitySelectorParser parser = new EntitySelectorParser(reader, permission);
++        // Paper end - Fix EntityArgument permissions
+ 
+         try {
+             parser.parse();
