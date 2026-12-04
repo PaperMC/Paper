@@ -1,15 +1,7 @@
-From fd34706e0ceea95f72087614a9566697104e5056 Mon Sep 17 00:00:00 2001
-From: File <noreply+automated@papermc.io>
-Date: Sun, 20 Apr 1997 13:37:42 +0000
-Subject: [PATCH] paper File Patches
-
-
-diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
-index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c10122c27a91b 100644
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
-@@ -67,6 +67,11 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
-     private final Queue<Consumer<Connection>> pendingActions = Queues.newConcurrentLinkedQueue();
+@@ -68,6 +_,11 @@
+     private final Queue<Consumer<Connection>> pendingActions = new ConcurrentLinkedQueue<>();
      public Channel channel;
      public SocketAddress address;
 +    // Spigot start
@@ -20,7 +12,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
      private volatile @Nullable PacketListener disconnectListener;
      private volatile @Nullable PacketListener packetListener;
      private @Nullable DisconnectionDetails disconnectionDetails;
-@@ -79,6 +84,44 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -80,6 +_,44 @@
      private boolean handlingFault;
      private volatile @Nullable DisconnectionDetails delayedDisconnect;
      private @Nullable BandwidthDebugMonitor bandwidthDebugMonitor;
@@ -65,7 +57,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
  
      public Connection(final PacketFlow receiving) {
          this.receiving = receiving;
-@@ -89,6 +132,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -94,6 +_,7 @@
          super.channelActive(ctx);
          this.channel = ctx.channel();
          this.address = this.channel.remoteAddress();
@@ -73,7 +65,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
          if (this.delayedDisconnect != null) {
              this.disconnect(this.delayedDisconnect);
          }
-@@ -100,15 +144,45 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -105,15 +_,45 @@
      }
  
      @Override
@@ -120,20 +112,23 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
                      this.disconnect(Component.translatable("disconnect.timeout"));
                  } else {
                      Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + cause);
-@@ -120,9 +194,11 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -125,6 +_,7 @@
                          details = new DisconnectionDetails(reason);
                      }
  
 +                    if (player != null) player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.ERRONEOUS_STATE; // Paper - Add API for quit reason
                      if (isFirstFault) {
                          LOGGER.debug("Failed to sent packet", cause);
--                        if (this.getSending() == PacketFlow.CLIENTBOUND) {
-+                        boolean doesDisconnectExist = this.packetListener.protocol() != ConnectionProtocol.STATUS && this.packetListener.protocol() != ConnectionProtocol.HANDSHAKING; // Paper
-+                        if (this.getSending() == PacketFlow.CLIENTBOUND && doesDisconnectExist) { // Paper
-                             Packet<?> packet = this.sendLoginDisconnect
-                                 ? new ClientboundLoginDisconnectPacket(reason)
-                                 : new ClientboundDisconnectPacket(reason);
-@@ -139,6 +215,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+                         Packet<?> disconnectPacket = null;
+@@ -141,7 +_,6 @@
+                         } else {
+                             this.disconnect(details);
+                         }
+-
+                         this.setReadOnly();
+                     } else {
+                         LOGGER.debug("Double fault", cause);
+@@ -150,6 +_,7 @@
                  }
              }
          }
@@ -141,10 +136,11 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
      }
  
      @Override
-@@ -148,11 +225,60 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -159,11 +_,60 @@
              if (packetListener == null) {
                  throw new IllegalStateException("Received a packet before the packet listener was initialized");
              }
+-
 +            // Paper start - packet limiter
 +            if (this.stopReadingPackets) {
 +                return;
@@ -160,7 +156,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
 +                            return;
 +                        }
 +                    }
- 
++
 +                    for (Class<?> check = packet.getClass(); check != Object.class; check = check.getSuperclass()) {
 +                        io.papermc.paper.configuration.GlobalConfiguration.PacketLimiter.PacketLimit packetSpecificLimit =
 +                            io.papermc.paper.configuration.GlobalConfiguration.get().packetLimiter.overrides.get(check);
@@ -202,7 +198,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
                  } catch (RejectedExecutionException ignored) {
                      this.disconnect(Component.translatable("multiplayer.disconnect.server_shutdown"));
                  } catch (ClassCastException exception) {
-@@ -295,6 +421,47 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -303,6 +_,47 @@
          }
      }
  
@@ -250,7 +246,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
      private void sendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
          this.sentPackets++;
          if (this.channel.eventLoop().inEventLoop()) {
-@@ -342,10 +509,30 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -350,10 +_,30 @@
          }
      }
  
@@ -266,22 +262,23 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
 +        }
 +        // Paper end - Buffer joins to world
          if (this.packetListener instanceof TickablePacketListener tickable) {
+-            tickable.tick();
 +            // Paper start - Buffer joins to world
 +            if (!(this.packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginPacketListener)
 +                || loginPacketListener.state != net.minecraft.server.network.ServerLoginPacketListenerImpl.State.VERIFYING
 +                || Connection.joinAttemptsThisTick++ < MAX_PER_TICK) {
-+            // Paper start - detailed watchdog information
-+            net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
-+            try {
-             tickable.tick();
-+            } finally {
-+                net.minecraft.network.PacketProcessor.packetProcessing.pop();
-+            } // Paper end - detailed watchdog information
++                // Paper start - detailed watchdog information
++                net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
++                try {
++                    tickable.tick();
++                } finally {
++                    net.minecraft.network.PacketProcessor.packetProcessing.pop();
++                } // Paper end - detailed watchdog information
 +            } // Paper end - Buffer joins to world
          }
  
          if (!this.isConnected() && !this.disconnectionHandled) {
-@@ -353,7 +540,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -361,7 +_,7 @@
          }
  
          if (this.channel != null) {
@@ -290,7 +287,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
          }
  
          if (this.tickCount++ % 20 == 0) {
-@@ -389,6 +576,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -397,6 +_,7 @@
      }
  
      public void disconnect(final DisconnectionDetails details) {
@@ -298,7 +295,15 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
          if (this.channel == null) {
              this.delayedDisconnect = details;
          }
-@@ -541,6 +729,14 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -408,6 +_,7 @@
+     }
+ 
+     public void disconnectNonBlocking(final DisconnectionDetails details) {
++        this.preparing = false; // Spigot
+         if (this.channel == null) {
+             this.delayedDisconnect = details;
+         }
+@@ -568,10 +_,19 @@
          }
      }
  
@@ -312,16 +317,13 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
 +
      public void setupCompression(final int threshold, final boolean validateDecompressed) {
          if (threshold >= 0) {
-             if (this.channel.pipeline().get(HandlerNames.DECOMPRESS) instanceof CompressionDecoder compressionDecoder) {
-@@ -554,6 +750,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
-             } else {
-                 this.channel.pipeline().addAfter(HandlerNames.PREPENDER, HandlerNames.COMPRESS, new CompressionEncoder(threshold));
-             }
+             this.setupInboundCompression(threshold, validateDecompressed);
+             this.setupOutboundCompression(threshold);
 +            this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_THRESHOLD_SET); // Paper - Add Channel initialization listeners
          } else {
              if (this.channel.pipeline().get(HandlerNames.DECOMPRESS) instanceof CompressionDecoder) {
                  this.channel.pipeline().remove(HandlerNames.DECOMPRESS);
-@@ -562,6 +759,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -580,6 +_,7 @@
              if (this.channel.pipeline().get(HandlerNames.COMPRESS) instanceof CompressionEncoder) {
                  this.channel.pipeline().remove(HandlerNames.COMPRESS);
              }
@@ -329,7 +331,7 @@ index f7616515219267159d3776a0ee48cdd17b36d598..91c1ff8b8234900fbe044bbe0c3c1012
          }
      }
  
-@@ -579,6 +777,26 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -621,6 +_,26 @@
                      );
                      disconnectListener.onDisconnect(details);
                  }
