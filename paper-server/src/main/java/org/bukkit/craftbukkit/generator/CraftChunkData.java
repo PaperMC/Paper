@@ -62,7 +62,7 @@ public final class CraftChunkData implements ChunkGenerator.ChunkData {
 
     @Override
     public Biome getBiome(int x, int y, int z) {
-        return CraftBiome.minecraftHolderToBukkit(this.getHandle().getNoiseBiome(
+        return CraftBiome.minecraftHolderToBukkit(this.getHandle().getBiome(
             QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z))
         );
     }
