@@ -15,7 +15,7 @@ plugins {
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.4-pre-2+build.2")
+    mache("io.papermc:mache:26.4-rc-1+build.1")
     paperclip("io.papermc:paperclip:3.0.4")
 }
 

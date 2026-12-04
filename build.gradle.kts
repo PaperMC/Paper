@@ -49,6 +49,13 @@ subprojects {
     repositories {
         mavenCentral()
         maven(paperMavenPublicUrl)
+        // Mojang publishes their own patches libraries for these (temporarily?)
+        maven("https://libraries.minecraft.net/") {
+            content {
+                includeGroup("net.java.dev.jna")
+                includeGroup("at.yawk.lz4")
+            }
+        }
     }
 
     extensions.configure<PublishingExtension> {
