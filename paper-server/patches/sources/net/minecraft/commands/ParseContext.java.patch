@@ -1,14 +1,48 @@
 --- a/net/minecraft/commands/ParseContext.java
 +++ b/net/minecraft/commands/ParseContext.java
-@@ -14,6 +_,11 @@
+@@ -14,7 +_,8 @@
  
  public interface ParseContext extends PermissionSetSupplier {
      default boolean allowsSelectors() {
-+        // Paper start - Fix EntityArgument permissions
-+        if (this instanceof net.minecraft.commands.CommandSourceStack stack) {
-+            return stack.bypassSelectorPermissions || stack.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector");
-+        }
-+        // Paper end - Fix EntityArgument permissions
-         return this.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
+-        return this.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
++        if (this instanceof net.minecraft.commands.CommandSourceStack stack && stack.bypassSelectorPermissions) return true; // Paper - Fix EntityArgument permissions
++        return this.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector"); // Paper - Fix EntityArgument permissions
      }
  
+     HolderGetter.Provider holderGetters();
+@@ -30,6 +_,7 @@
+             sender.getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+             ValidationWrapper.Provider.IMMEDIATE
++            , sender.getPlayer() // Paper - respect bukkit permissions
+         );
+     }
+ 
+@@ -40,6 +_,7 @@
+             sender.level().getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+             ValidationWrapper.Provider.IMMEDIATE
++            , sender // Paper - respect bukkit permissions
+         );
+     }
+ 
+@@ -48,7 +_,18 @@
+         @Override HolderGetter.Provider holderGetters,
+         @Override FeatureFlagSet enabledFeatures,
+         ValidationWrapper.Provider validationWrapperProvider
+-    ) implements ParseContext {
++        // Paper start - respect bukkit permissions
++        , ServerPlayer serverPlayer
++    ) implements ParseContext, net.minecraft.server.permissions.BukkitPermissionSetSupplier {
++        public Simple(final net.minecraft.server.permissions.PermissionSet permissions, final net.minecraft.core.HolderGetter.Provider holderGetters, final net.minecraft.world.flag.FeatureFlagSet enabledFeatures, final net.minecraft.commands.arguments.ValidationWrapper.Provider validationWrapperProvider) {
++            this(permissions, holderGetters, enabledFeatures, validationWrapperProvider, null);
++        }
++
++        @Override
++        public net.minecraft.server.level.ServerPlayer player() {
++            return this.serverPlayer;
++        }
++        // Paper end - respect bukkit permissions
+         @Override
+         public <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(final Holder<T> element, final ContextKeySet contextKeySet) throws CommandSyntaxException {
+             return this.validationWrapperProvider.getOrCreate(element, contextKeySet);

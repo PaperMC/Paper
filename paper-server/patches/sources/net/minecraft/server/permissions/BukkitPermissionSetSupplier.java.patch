@@ -1,0 +1,31 @@
+--- /dev/null
++++ b/net/minecraft/server/permissions/BukkitPermissionSetSupplier.java
+@@ -1,0 +_,28 @@
++package net.minecraft.server.permissions;
++
++public interface BukkitPermissionSetSupplier extends PermissionSetSupplier {
++
++    net.minecraft.server.level.@org.jspecify.annotations.Nullable ServerPlayer player();
++
++    @Override
++    default boolean hasBukkitPermission(final String bukkitPermission) {
++        final net.minecraft.server.level.ServerPlayer player = this.player();
++        if (player == null) return true;
++
++        return player.getBukkitEntity().hasPermission(bukkitPermission);
++    }
++
++    @Override
++    default boolean hasPermission(final net.minecraft.server.permissions.Permission permission, final String bukkitPermission) {
++        final net.minecraft.server.level.ServerPlayer player = this.player();
++        if (player == null) return this.permissions().hasPermission(permission);
++
++        final net.minecraft.server.level.ServerLevel level = player.level();
++        final net.minecraft.server.MinecraftServer server = level == null ? null : level.getServer();
++        if (server != null && server.server.ignoreVanillaPermissions) {
++            return player.getBukkitEntity().hasPermission(bukkitPermission);
++        }
++
++        return this.permissions().hasPermission(permission) || player.getBukkitEntity().hasPermission(bukkitPermission);
++    }
++}

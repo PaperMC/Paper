@@ -1,0 +1,109 @@
+--- a/net/minecraft/commands/SuggestionBox.java
++++ b/net/minecraft/commands/SuggestionBox.java
+@@ -35,6 +_,7 @@
+ import org.jspecify.annotations.Nullable;
+ 
+ public class SuggestionBox extends CommandBox<SuggestionContext> {
++    public interface RestrictedMarker { boolean restricted(); } // Paper - restricted api
+     public static final Permission RESTRICTED_COMMAND = Permission.Atom.create("client/commands/restricted");
+     public static final PermissionCheck RESTRICTED_COMMAND_CHECK = new PermissionCheck.Require(RESTRICTED_COMMAND);
+     public static final PermissionSet ALLOW_RESTRICTED_COMMANDS = permission -> permission.equals(RESTRICTED_COMMAND);
+@@ -49,6 +_,7 @@
+ 
+         @Override
+         public boolean isRestricted(final CommandNode<? extends PermissionSetSupplier> node) {
++            if (node.getRequirement() instanceof final RestrictedMarker marker) return marker.restricted(); // Paper - restricted api
+             return !CommandBox.canNodeRun(node, this.noPermissionSource);
+         }
+     };
+@@ -98,20 +_,66 @@
+         return new SuggestionBox(new CommandDispatcher<>(packet.getRoot(COMMAND_NODE_BUILDER)));
+     }
+ 
+-    public ClientboundCommandsPacket toPacket(final ServerPlayer player) {
++    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final ServerPlayer player) { // Paper - Perf: Async command map building
+         Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
+         RootCommandNode<SuggestionContext> root = new RootCommandNode<>();
+         playerCommands.put(this.dispatcher.getRoot(), root);
+         fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
+-        return new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR);
++    // Paper start - Perf: Async command map building
++        return root;
++    }
++    public ClientboundCommandsPacket toPacket(final ServerPlayer player) {
++        return new ClientboundCommandsPacket(buildUsableCommandRoot(player), COMMAND_NODE_INSPECTOR);
++    // Paper end - Perf: Async command map building
+     }
+ 
+     private static <S> void fillUsableCommands(
+         final CommandNode<S> source, final CommandNode<S> target, final S commandFilter, final Map<CommandNode<S>, CommandNode<S>> converted
+     ) {
+         for (CommandNode<S> child : source.getChildren()) {
++            // Paper start - Brigadier API
++            if (child.clientNode != null) {
++                child = child.clientNode;
++            }
++            // Paper end - Brigadier API
++            if (!org.spigotmc.SpigotConfig.sendNamespaced && child.getName().contains(":")) continue; // Spigot
+             if (child.canUse(commandFilter)) {
+                 ArgumentBuilder<S, ?> builder = child.createBuilder();
++                // Paper start
++                /*
++                Because of how commands can be yeeted right left and center due to bad bukkit practices
++                we need to be able to ensure that ALL commands are registered (even redirects).
++
++                What this will do is IF the redirect seems to be "dead" it will create a builder and essentially populate (flatten)
++                all the children from the dead redirect to the node.
++
++                So, if minecraft:msg redirects to msg but the original msg node has been overriden minecraft:msg will now act as msg and will explicilty inherit its children.
++
++                The only way to fix this is to either:
++                - Send EVERYTHING flattened, don't use redirects
++                - Don't allow command nodes to be deleted
++                - Do this :)
++                 */
++                // Is there an invalid command redirect?
++                if (builder.getRedirect() != null && converted.get(builder.getRedirect()) == null) {
++                    // Create the argument builder with the same values as the specified node, but with a different literal and populated children
++
++                    final CommandNode<S> redirect = builder.getRedirect();
++                    // Diff copied from LiteralCommand#createBuilder
++                    final com.mojang.brigadier.builder.LiteralArgumentBuilder<S> redirectBuilder = com.mojang.brigadier.builder.LiteralArgumentBuilder.literal(child.getName());
++                    redirectBuilder.requires(redirect.getRequirement());
++                    // builder.forward(redirect.getRedirect(), redirect.getRedirectModifier(), redirect.isFork()); We don't want to migrate the forward, since it's invalid.
++                    if (redirect.getCommand() != null) {
++                        redirectBuilder.executes(redirect.getCommand());
++                    }
++                    // Diff copied from LiteralCommand#createBuilder
++                    for (final CommandNode<S> redirectChild : redirect.getChildren()) {
++                        redirectBuilder.then(redirectChild);
++                    }
++
++                    builder = redirectBuilder;
++                }
++                // Paper end
+                 if (builder.getRedirect() != null) {
+                     builder.redirect(converted.get(builder.getRedirect()));
+                 }
+@@ -240,5 +_,21 @@
+         protected ArgumentType<?> convert(final ArgumentType<?> type) {
+             return SerializableArgument.castOrThrow(type);
+         }
++
++        // Paper start - Server-side dimension suggestions
++        @Override
++        public ArgumentBuilder<SuggestionContext, ?> convertTypeSpecific(final CommandNode<CommandSourceStack> input) {
++            final ArgumentBuilder<SuggestionContext, ?> argument = super.convertTypeSpecific(input);
++            if (io.papermc.paper.configuration.GlobalConfiguration.get().commands.serverSideDimensionSuggestions
++                && argument instanceof final RequiredArgumentBuilder<?,?> requiredArgumentBuilder
++                && requiredArgumentBuilder.getSuggestionsProvider() == null
++                && requiredArgumentBuilder.getType() instanceof final SerializableArgument.BrigadierWrapper<?> brigadierWrapper
++                && brigadierWrapper.argument().type().equals(net.minecraft.commands.arguments.DimensionArgument.TYPE)) {
++                requiredArgumentBuilder.suggests(((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (_, context, builder) -> brigadierWrapper.listSuggestions(context, builder)).toBrigadier());
++            }
++
++            return argument;
++        }
++        // Paper end - Server-side dimension suggestions
+     }
+ }

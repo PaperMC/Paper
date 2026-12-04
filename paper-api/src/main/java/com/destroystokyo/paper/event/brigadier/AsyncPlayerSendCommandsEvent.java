@@ -1,5 +1,6 @@
 package com.destroystokyo.paper.event.brigadier;
 
+import com.mojang.brigadier.context.SuggestionContext;
 import com.mojang.brigadier.tree.RootCommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import org.bukkit.Bukkit;
@@ -31,7 +32,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @param <S> the type of the command source
  */
 @ApiStatus.Experimental
-public class AsyncPlayerSendCommandsEvent<S extends CommandSourceStack> extends PlayerEvent {
+public class AsyncPlayerSendCommandsEvent<S> extends PlayerEvent {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
