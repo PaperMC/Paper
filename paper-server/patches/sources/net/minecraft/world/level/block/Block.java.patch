@@ -58,15 +58,21 @@
      private @Nullable Item item;
      private static final int CACHE_SIZE = 256;
      private static final ThreadLocal<Object2ByteLinkedOpenHashMap<Block.ShapePairKey>> OCCLUSION_CACHE = ThreadLocal.withInitial(() -> {
-@@ -377,6 +_,27 @@
+@@ -377,6 +_,33 @@
          return state.getDrops(params);
      }
  
 +    // Paper start - Add BlockBreakBlockEvent
-+    public static boolean dropResources(final BlockState state, final Level level, final BlockPos pos, final @Nullable BlockEntity blockEntity, final BlockPos source) {
++    public static boolean dropResources(
++        final BlockState state,
++        final Level level,
++        final BlockPos pos,
++        final @Nullable BlockEntity blockEntity,
++        final BlockPos source
++    ) {
 +        if (level instanceof ServerLevel serverLevel) {
 +            List<org.bukkit.inventory.ItemStack> items = new java.util.ArrayList<>();
-+            for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity)) {
++            for (ItemStack drop : Block.getDrops(state, serverLevel, pos, blockEntity, null, ItemStack.EMPTY)) {
 +                items.add(org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(drop));
 +            }
 +            Block block = state.getBlock(); // Paper - Properly handle xp dropping
@@ -76,7 +82,7 @@
 +            for (org.bukkit.inventory.ItemStack drop : event.getDrops()) {
 +                popResource(serverLevel, pos, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(drop));
 +            }
-+            state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false); // Paper - Properly handle xp dropping
++            state.spawnAfterBreak(serverLevel, pos, ItemStack.EMPTY, false, null); // Paper - Properly handle xp dropping
 +            block.popExperience(serverLevel, pos, event.getExpToDrop()); // Paper - Properly handle xp dropping
 +        }
 +        return true;
