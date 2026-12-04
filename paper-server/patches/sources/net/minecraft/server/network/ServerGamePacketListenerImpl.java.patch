@@ -1319,14 +1319,13 @@
                      return;
                  }
              }
-@@ -1535,23 +_,42 @@
+@@ -1535,23 +_,52 @@
      @Override
      public void onDisconnect(final DisconnectionDetails details) {
          LOGGER.info("{} lost connection: {}", this.player.getPlainTextName(), details.reason().getString());
 -        this.removePlayerFromWorld();
 +        // Paper start - Fix kick event leave message not being sent
-+        final net.kyori.adventure.text.Component quitMessage = details.quitMessage().map(io.papermc.paper.adventure.PaperAdventure::asAdventure).orElse(null);
-+        if (!this.waitingForSwitchToConfig) this.removePlayerFromWorld(quitMessage); // Paper - Don't remove player twice when disconnected during config switch
++        if (!this.waitingForSwitchToConfig) this.removePlayerFromWorld(details); // Paper - Don't remove player twice when disconnected during config switch
 +        // Paper end - Fix kick event leave message not being sent
          super.onDisconnect(details);
      }
@@ -1336,7 +1335,7 @@
 +        this.removePlayerFromWorld(null);
 +    }
 +
-+    private void removePlayerFromWorld(net.kyori.adventure.text.@Nullable Component quitMessage) {
++    private void removePlayerFromWorld(final @Nullable DisconnectionDetails details) {
 +        // Paper end - Fix kick event leave message not being sent
          this.chatMessageChain.close();
 +        // CraftBukkit start - Replace vanilla quit message handling with our own.
@@ -1349,7 +1348,18 @@
          this.player.disconnect();
 -        this.server.getPlayerList().remove(this.player);
 +        // Paper start - Adventure
-+        quitMessage = quitMessage == null ? this.server.getPlayerList().remove(this.player) : this.server.getPlayerList().remove(this.player, quitMessage); // Paper - pass in quitMessage to fix kick message not being used
++        net.kyori.adventure.text.Component quitMessage;
++        if (details == null || details.disconnectionReason().isEmpty()) {
++            quitMessage = net.kyori.adventure.text.Component.translatable(
++                "multiplayer.player.left",
++                net.kyori.adventure.text.format.NamedTextColor.YELLOW,
++                io.papermc.paper.configuration.GlobalConfiguration.get().messages.useDisplayNameInQuitMessage
++                    ? this.player.getBukkitEntity().displayName() : io.papermc.paper.adventure.PaperAdventure.asAdventure(this.player.getDisplayName())
++            );
++        } else {
++            quitMessage = details.quitMessage().map(io.papermc.paper.adventure.PaperAdventure::asAdventure).orElse(null);
++        }
++        quitMessage = this.server.getPlayerList().remove(this.player, quitMessage); // Paper - pass in quitMessage to fix kick message not being used
 +        if ((quitMessage != null) && !quitMessage.equals(net.kyori.adventure.text.Component.empty())) {
 +            this.server.getPlayerList().broadcastSystemMessage(PaperAdventure.asVanilla(quitMessage), false);
 +            // Paper end - Adventure
