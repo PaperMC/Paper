@@ -1,13 +1,16 @@
 --- a/net/minecraft/server/ReloadableServerResources.java
 +++ b/net/minecraft/server/ReloadableServerResources.java
-@@ -44,7 +_,9 @@
+@@ -44,7 +_,12 @@
          this.newComponents = newComponents;
          HolderLookup.Provider fullRegistries = loadingContext.lookupWithUpdatedTags();
          this.recipes = new RecipeManager(fullRegistries);
 -        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures));
-+        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures), true); // Paper - Brigadier Command API - use modern alias registration
-+        io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(this.commands, CommandBuildContext.simple(enabledFeatures)); // Paper - Brigadier Command API
-+        io.papermc.paper.command.PaperCommands.registerCommands(); // Paper
++        // Paper - Brigadier Command API
++        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures), dispatcher -> {
++            io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(dispatcher, CommandBuildContext.simple(enabledFeatures));
++            io.papermc.paper.command.PaperCommands.registerCommands();
++        }, true); // Use full copies for minecraft namespace
++        // Paper - Brigadier Command API - use modern alias registration
          this.advancements = new ServerAdvancementManager(fullRegistries);
          this.functionLibrary = new ServerFunctionLibrary(functionCompilationPermissions, fullRegistries, enabledFeatures, this.commands.parseBox());
      }
