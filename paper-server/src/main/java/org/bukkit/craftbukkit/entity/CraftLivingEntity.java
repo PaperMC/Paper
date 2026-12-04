@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.key.Key;
 import net.minecraft.Optionull;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.resources.ResourceKey;
@@ -929,10 +930,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         SoundEvent soundeffect = SoundEvents.GENERIC_DRINK.value();
 
         if (consumable != null) {
-            if (this.getHandle() instanceof Consumable.OverrideConsumeSound consumable_b) {
-                soundeffect = consumable_b.getConsumeSound(nms);
-            } else {
-                soundeffect = consumable.sound().value();
+            final Optional<Holder<SoundEvent>> consumingSound = consumable.getConsumingSound(this.getHandle(), nms);
+            if (consumingSound.isPresent()) {
+                soundeffect = consumingSound.get().value();
             }
         }
 
