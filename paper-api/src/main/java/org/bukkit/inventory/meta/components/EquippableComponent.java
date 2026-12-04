@@ -33,7 +33,7 @@ public interface EquippableComponent extends ConfigurationSerializable {
     /**
      * Gets the sound to play when the item is equipped.
      *
-     * @return the sound
+     * @return the sound, or {@code null} if none
      */
     @Nullable Sound getEquipSound();
 

@@ -39,7 +39,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
     /**
      * Gets the equip sound key.
      *
-     * @return the equip sound key
+     * @return the equip sound key, or {@code null} if none
      */
     @Contract(pure = true)
     @Nullable Key equipSound();
@@ -112,7 +112,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
     /**
      * Returns the sound that is played when shearing this equipment off an entity.
      *
-     * @return shear sound
+     * @return shear sound, or {@code null} if none
      */
     @Contract(pure = true)
     @Nullable Key shearSound();
@@ -126,7 +126,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
         /**
          * Sets the equip sound key for this item.
          *
-         * @param sound the equip sound key
+         * @param sound the equip sound key, or {@code null} for no sound
          * @return the builder for chaining
          */
         @Contract(value = "_ -> this", mutates = "this")
@@ -207,7 +207,7 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
         /**
          * Sets the sound that is played when shearing this equipment off an entity.
          *
-         * @param shearSound the shear sound key
+         * @param shearSound the shear sound key, or {@code null} for no sound
          * @return the builder for chaining
          */
         @Contract(value = "_ -> this", mutates = "this")

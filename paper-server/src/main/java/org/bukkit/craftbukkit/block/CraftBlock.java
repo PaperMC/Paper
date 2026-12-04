@@ -682,7 +682,7 @@ public class CraftBlock implements Block {
 
     @Override
     public SoundGroup getBlockSoundGroup() {
-        return CraftSoundGroup.getSoundGroup(this.getBlockState().getSounds(this.getLevel()));
+        return new CraftSoundGroup(this.getBlockState().getSounds(this.getLevel()));
     }
 
     @Override

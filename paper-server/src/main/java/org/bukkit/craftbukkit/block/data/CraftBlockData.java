@@ -27,6 +27,7 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateHolder;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
@@ -508,10 +509,7 @@ public class CraftBlockData implements BlockData {
     // TODO - snapshot - Maybe need a new method for Key SoundGroup or something?
     @Override
     public SoundGroup getSoundGroup() {
-        return CraftSoundGroup.getSoundGroup(this.state.getSounds()
-            .flatMap(CraftRegistry.getMinecraftRegistry()::get)
-            .map(net.minecraft.core.Holder::value)
-            .orElse(net.minecraft.world.level.block.sounds.BlockSoundSet.EMPTY));
+        return new CraftSoundGroup(this.state.getSounds().flatMap(CraftRegistry.getMinecraftRegistry()::get).map(Holder::value).orElse(BlockSoundSet.EMPTY));
     }
 
     @Override

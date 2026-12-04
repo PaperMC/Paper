@@ -93,7 +93,10 @@ public final class CraftEquippableComponent implements EquippableComponent {
     public Map<String, Object> serialize() {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("slot", this.getSlot().name());
-        result.put("equip-sound", Registry.SOUND_EVENT.getKeyOrThrow(this.getEquipSound()).toString());
+        Sound equipSound = this.getEquipSound();
+        if (equipSound != null) {
+            result.put("equip-sound", Registry.SOUND_EVENT.getKeyOrThrow(equipSound).toString());
+        }
 
         NamespacedKey model = this.getModel();
         if (model != null) {
