@@ -184,7 +184,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     private final NamespacedKey key;
     private final Environment environment;
     private WorldBorder worldBorder;
-    // Paper start - void damage configuration
     private boolean voidDamageEnabled;
     private float voidDamageAmount;
     private double voidDamageMinBuildHeightOffset;
@@ -218,9 +217,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
     public void setVoidDamageMinBuildHeightOffset(double minBuildHeightOffset) {
         this.voidDamageMinBuildHeightOffset = minBuildHeightOffset;
     }
-    // Paper end - void damage configuration
 
-    // Paper start - Provide fast information methods
     @Override
     public int getEntityCount() {
         return this.world.getEntityCount();
@@ -286,8 +283,7 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             }
         };
     }
-    // Paper end
-    // Paper start - structure check API
+
     @Override
     public boolean hasStructureAt(final io.papermc.paper.math.Position position, final Structure structure) {
         return this.world.structureManager().getStructureWithPieceAt(
@@ -295,9 +291,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             position.blockY(),
             position.blockZ(),
             CraftStructure.bukkitToMinecraft(structure)
-        ).isValid();
+        ) != null;
     }
-    // Paper end
 
     private static final Random rand = new Random();
 
@@ -307,19 +302,15 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         this.biomeProvider = biomeProvider;
 
         this.environment = environment;
-        // Paper start - per world spawn limits
         for (SpawnCategory spawnCategory : SpawnCategory.values()) {
             if (CraftSpawnCategory.isValidForLimits(spawnCategory)) {
                 setSpawnLimit(spawnCategory, this.world.paperConfig().entities.spawning.spawnLimits.getInt(CraftSpawnCategory.toNMS(spawnCategory)));
             }
         }
-        // Paper end - per world spawn limits
 
-        // Paper start - per world void damage height
         this.voidDamageEnabled = this.world.paperConfig().environment.voidDamageAmount.enabled();
         this.voidDamageMinBuildHeightOffset = this.world.paperConfig().environment.voidDamageMinBuildHeightOffset;
         this.voidDamageAmount = (float) this.world.paperConfig().environment.voidDamageAmount.or(0);
-        // Paper end - per world void damage height
     }
 
     @Override
@@ -358,7 +349,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         return this.setSpawnLocation(x, y, z, yaw, 0);
     }
 
-    // Paper start
     private static void warnUnsafeChunk(String reason, int x, int z) {
         // if any chunk coord is outside of 30 million blocks
         int max = (Level.MAX_LEVEL_SIZE / 16) + 625;
@@ -372,11 +362,10 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             }
         }
     }
-    // Paper end
 
     @Override
     public Chunk getChunkAt(int x, int z) {
-        warnUnsafeChunk("getting a faraway chunk", x, z); // Paper
+        warnUnsafeChunk("getting a faraway chunk", x, z);
         net.minecraft.world.level.chunk.LevelChunk chunk = (net.minecraft.world.level.chunk.LevelChunk) this.world.getChunk(x, z, ChunkStatus.FULL, true);
         return new CraftChunk(chunk);
     }
@@ -405,11 +394,8 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public boolean isChunkGenerated(int x, int z) {
-        // Paper start - Fix this method
         if (!Bukkit.isPrimaryThread()) {
-            return java.util.concurrent.CompletableFuture.supplyAsync(() -> {
-                return CraftWorld.this.isChunkGenerated(x, z);
-            }, world.getChunkSource().mainThreadProcessor).join();
+            return java.util.concurrent.CompletableFuture.supplyAsync(() -> CraftWorld.this.isChunkGenerated(x, z), world.getChunkSource().mainThreadProcessor).join();
         }
         ChunkAccess chunk = world.getChunkSource().getChunkAtImmediately(x, z);
         if (chunk != null) {
@@ -426,7 +412,6 @@ public class CraftWorld extends CraftRegionAccessor implements World {
             }
             return false;
         }).join();
-        // Paper end - Fix this method
     }
 
     @Override
@@ -496,18 +481,17 @@ public class CraftWorld extends CraftRegionAccessor implements World {
         ChunkHolder playerChunk = this.world.getChunkSource().chunkMap.getVisibleChunkIfPresent(ChunkPos.pack(x, z));
         if (playerChunk == null) return false;
 
-        // Paper start - chunk system
         net.minecraft.world.level.chunk.LevelChunk chunk = playerChunk.getChunkToSend();
         if (chunk == null) {
             return false;
         }
-        // Paper end - chunk system
-                List<ServerPlayer> playersInRange = playerChunk.playerProvider.getPlayers(playerChunk.getPos(), false);
-                if (playersInRange.isEmpty()) return true; // Paper - chunk system
 
-                FeatureHooks.sendChunkRefreshPackets(playersInRange, chunk);
-        // Paper - chunk system
+        List<ServerPlayer> playersInRange = playerChunk.playerProvider.getPlayers(playerChunk.getPos(), false);
+        if (playersInRange.isEmpty()) {
+            return true;
+        }
 
+        FeatureHooks.sendChunkRefreshPackets(playersInRange, chunk);
         return true;
     }
 
