@@ -165,7 +165,7 @@ public class CraftStructureManager implements StructureManager {
 
     @Override
     public Structure createStructure() {
-        return new CraftStructure(new StructureTemplate(), this.registry);
+        return new CraftStructure(StructureTemplate.EMPTY, this.registry);
     }
 
     private Identifier createAndValidateStructureId(NamespacedKey structureKey) {
