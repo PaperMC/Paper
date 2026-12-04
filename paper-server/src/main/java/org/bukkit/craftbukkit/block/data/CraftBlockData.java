@@ -505,9 +505,13 @@ public class CraftBlockData implements BlockData {
         return INSTANCE_CREATOR.getOrDefault(state.getBlock().getClass(), CraftBlockData::new).apply(state);
     }
 
+    // TODO - snapshot - Maybe need a new method for Key SoundGroup or something?
     @Override
     public SoundGroup getSoundGroup() {
-        return CraftSoundGroup.getSoundGroup(this.state.getSoundType());
+        return CraftSoundGroup.getSoundGroup(this.state.getSounds()
+            .flatMap(CraftRegistry.getMinecraftRegistry()::get)
+            .map(net.minecraft.core.Holder::value)
+            .orElse(net.minecraft.world.level.block.sounds.BlockSoundSet.EMPTY));
     }
 
     @Override
