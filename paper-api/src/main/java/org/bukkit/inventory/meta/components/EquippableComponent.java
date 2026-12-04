@@ -8,8 +8,7 @@ import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.EquipmentSlot;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a component which can turn any item into equippable armor.
@@ -22,7 +21,6 @@ public interface EquippableComponent extends ConfigurationSerializable {
      *
      * @return slot
      */
-    @NotNull
     EquipmentSlot getSlot();
 
     /**
@@ -30,15 +28,14 @@ public interface EquippableComponent extends ConfigurationSerializable {
      *
      * @param slot new slot
      */
-    void setSlot(@NotNull EquipmentSlot slot);
+    void setSlot(EquipmentSlot slot);
 
     /**
      * Gets the sound to play when the item is equipped.
      *
      * @return the sound
      */
-    @NotNull // Paper
-    Sound getEquipSound();
+    @Nullable Sound getEquipSound();
 
     /**
      * Sets the sound to play when the item is equipped.
@@ -52,8 +49,7 @@ public interface EquippableComponent extends ConfigurationSerializable {
      *
      * @return model key
      */
-    @Nullable
-    NamespacedKey getModel();
+    @Nullable NamespacedKey getModel();
 
     /**
      * Sets the key of the model to use when equipped.
@@ -67,8 +63,7 @@ public interface EquippableComponent extends ConfigurationSerializable {
      *
      * @return camera overlay key
      */
-    @Nullable
-    NamespacedKey getCameraOverlay();
+    @Nullable NamespacedKey getCameraOverlay();
 
     /**
      * Sets the key of the camera overlay to use when equipped.
@@ -82,8 +77,7 @@ public interface EquippableComponent extends ConfigurationSerializable {
      *
      * @return the entities
      */
-    @Nullable
-    Collection<EntityType> getAllowedEntities();
+    @Nullable Collection<EntityType> getAllowedEntities();
 
     /**
      * Sets the entities which can equip this item.
