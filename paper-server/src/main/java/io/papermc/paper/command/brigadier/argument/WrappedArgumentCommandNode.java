@@ -11,7 +11,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
+import net.minecraft.commands.arguments.SerializableArgument;
 
 import java.util.function.Predicate;
 
@@ -34,9 +34,11 @@ public class WrappedArgumentCommandNode<NMS, API> extends ArgumentCommandNode<Co
         final SuggestionProvider<CommandSourceStack> customSuggestions
     ) {
         super(name, nmsNativeType, command, requirement, redirect, modifier, forks, customSuggestions);
-        if (!ArgumentTypeInfos.isClassRecognized(nmsNativeType.getClass())) {
+        try {
+            SerializableArgument.castOrThrow(nmsNativeType);
+        } catch (final UnsupportedOperationException e) {
             // Is this argument an NMS argument?
-            throw new IllegalArgumentException("Unexpected argument type was passed: " + nmsNativeType.getClass() + ". This should be an NMS type!");
+            throw new IllegalArgumentException("Unexpected argument type was passed: " + nmsNativeType.getClass() + ". This should be an NMS type!", e);
         }
 
         this.pureArgumentType = pureArgumentType;
