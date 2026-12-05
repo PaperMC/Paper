@@ -111,7 +111,7 @@ public class CraftWorldInfo implements WorldInfo {
         }
 
         final BiomeSource biomeSource = this.vanillaChunkGenerator.getBiomeSource();
-        final BiomeResolver resolver = biomeSource.createUncachedResolver(randomState);
+        final net.minecraft.world.level.biome.NoiseBiomeResolver resolver = biomeSource.createUncachedResolver(randomState);
 
         final List<Biome> possibleBiomes = biomeSource.possibleBiomes().stream()
             .map(CraftBiome::minecraftHolderToBukkit)
@@ -119,7 +119,7 @@ public class CraftWorldInfo implements WorldInfo {
         return new BiomeProvider() {
             @Override
             public Biome getBiome(final WorldInfo worldInfo, final int x, final int y, final int z) {
-                return CraftBiome.minecraftHolderToBukkit(resolver.getBiome(x >> 2, y >> 2, z >> 2));
+                return CraftBiome.minecraftHolderToBukkit(resolver.getNoiseBiome(x >> 2, y >> 2, z >> 2));
             }
 
             @Override
