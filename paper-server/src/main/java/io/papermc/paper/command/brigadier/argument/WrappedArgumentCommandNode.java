@@ -35,7 +35,7 @@ public class WrappedArgumentCommandNode<NMS, API> extends ArgumentCommandNode<Co
         super(name, nmsNativeType, command, requirement, redirect, modifier, forks, customSuggestions);
         if (!(nmsNativeType instanceof SerializableArgument<?>)) {
             // Is this argument an NMS argument?
-            throw new IllegalArgumentException("Unexpected argument type was passed: " + nmsNativeType.getClass() + ". This should be an NMS type!", e);
+            throw new IllegalArgumentException("Unexpected argument type was passed: " + nmsNativeType.getClass() + ". This should be an NMS type!");
         }
 
         this.pureArgumentType = pureArgumentType;
