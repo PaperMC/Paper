@@ -133,13 +133,26 @@
          final ServerLevel level,
          final MobCategory mobCategory,
          final StructureManager structureManager,
-@@ -249,14 +_,27 @@
+@@ -249,14 +_,33 @@
          final BlockPos.MutableBlockPos pos,
          final double nearestPlayerDistanceSqr
      ) {
 +        // Paper start - PreCreatureSpawnEvent
          EntityType<?> type = currentSpawnData.type();
 -        return type.getCategory() != MobCategory.MISC
++        final boolean success = type.getCategory() != MobCategory.MISC
++        // Paper end - PreCreatureSpawnEvent
+             && (type.canSpawnFarFromPlayer() || !(nearestPlayerDistanceSqr > type.getCategory().getDespawnDistance() * type.getCategory().getDespawnDistance()))
+             && type.canSummon()
+             && canSpawnMobAt(level, structureManager, generator, mobCategory, currentSpawnData, pos)
+             && SpawnPlacements.isSpawnPositionOk(type, level, pos)
+             && SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, pos, level.random)
+             && level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
++        // Paper start - PreCreatureSpawnEvent
++        if (!success) {
++            return PreSpawnStatus.FAIL;
++        }
++        // position passes placement checks
 +        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
 +                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
 +                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
@@ -150,15 +163,8 @@
 +            }
 +            return PreSpawnStatus.CANCELLED;
 +        }
-+        final boolean success = type.getCategory() != MobCategory.MISC
++        return PreSpawnStatus.SUCCESS;
 +        // Paper end - PreCreatureSpawnEvent
-             && (type.canSpawnFarFromPlayer() || !(nearestPlayerDistanceSqr > type.getCategory().getDespawnDistance() * type.getCategory().getDespawnDistance()))
-             && type.canSummon()
-             && canSpawnMobAt(level, structureManager, generator, mobCategory, currentSpawnData, pos)
-             && SpawnPlacements.isSpawnPositionOk(type, level, pos)
-             && SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, pos, level.random)
-             && level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
-+        return success ? PreSpawnStatus.SUCCESS : PreSpawnStatus.FAIL; // Paper - PreCreatureSpawnEvent
      }
  
      private static @Nullable Mob getMobForSpawn(final ServerLevel level, final EntityType<?> type) {

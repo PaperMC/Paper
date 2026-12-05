@@ -13,8 +13,8 @@ import org.jspecify.annotations.NullMarked;
  * WARNING: This event only fires for a limited number of cases, and not for every case that {@link CreatureSpawnEvent} does.
  * <p>
  * You should still listen to {@link CreatureSpawnEvent} as a backup, and only use this event as an "enhancement".
- * The intent of this event is to improve server performance, so it fires even if the spawning might fail later, for
- * example when the entity would be unable to spawn due to limited space or lighting.
+ * The intent of this event is to improve server performance, so it may fire even if the spawning might fail later.
+ * Natural spawning only fires it after the spawn placement and collision checks pass.
  * <p>
  * Currently: NATURAL and SPAWNER based reasons. <!-- Please submit a Pull Request for future additions. -->
  * Also, Plugins that replace Entity Registrations with their own custom entities might not fire this event.
