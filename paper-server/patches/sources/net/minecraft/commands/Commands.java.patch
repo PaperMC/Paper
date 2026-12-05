@@ -1,10 +1,18 @@
 --- a/net/minecraft/commands/Commands.java
 +++ b/net/minecraft/commands/Commands.java
-@@ -147,15 +_,29 @@
+@@ -147,15 +_,37 @@
          dispatcher.setConsumer(ExecutionCommandSource.resultConsumer());
          this.suggestionBox = SuggestionBox.fromFullTree(dispatcher);
          this.parseBox = ParseBox.fromFullTree(dispatcher);
-+        this.originalDispatcher = dispatcher; // Paper - Brigadier API - store original dispatcher
++        // Paper start - Brigadier API - store upstream dispatcher
++        this.upstreamDispatcher = new CommandDispatcher<>(new io.papermc.paper.command.brigadier.UpstreamRootNode(
++            dispatcher.getRoot(),
++            java.util.List.of(
++                new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(parseBox.dispatcher.getRoot(), parseBox.nodeConverter),
++                new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(suggestionBox.dispatcher.getRoot(), suggestionBox.nodeConverter)
++            )
++        ));
++        // Paper end - Brigadier API - store upstream dispatcher
      }
  
      public static Commands createVanilla(final Commands.CommandSelection commandSelection, final CommandBuildContext context) {
@@ -12,7 +20,7 @@
 +    // Paper start - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
 +        return createVanilla(commandSelection, context, false);
 +    }
-+    public final CommandDispatcher<CommandSourceStack> originalDispatcher;
++    public final CommandDispatcher<CommandSourceStack> upstreamDispatcher;
 +    public static Commands createVanilla(final Commands.CommandSelection commandSelection, final CommandBuildContext context, final boolean modernVanillaNamespacing) {
 +        return new Commands(dispatcher -> registerVanillaCommands(dispatcher, commandSelection, context, modernVanillaNamespacing));
 +    // Paper end - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
