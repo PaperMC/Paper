@@ -4,13 +4,14 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
+-public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
 +// CraftBukkit start
 +import org.bukkit.craftbukkit.entity.CraftPlayer;
 +import org.bukkit.craftbukkit.util.Waitable;
 +import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 +import org.bukkit.event.player.PlayerPreLoginEvent;
 +
- public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
++public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener, net.minecraft.network.PacketProcessor.Handler { // Paper - mark as packet processor
      private static final AtomicInteger UNIQUE_THREAD_ID = new AtomicInteger(0);
      private static final Logger LOGGER = LogUtils.getLogger();
 +    private static final java.util.concurrent.ExecutorService authenticatorPool = java.util.concurrent.Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("User Authenticator #", 0).uncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER)).factory()); // Paper - Virtual authenticator threads
@@ -350,7 +351,7 @@
          this.applyConnectionOptions(this.loginFinishedPacketEnableOptions());
          Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet");
          this.connection.setupOutboundProtocol(ConfigurationProtocols.CLIENTBOUND);
-@@ -313,8 +_,31 @@
+@@ -313,8 +_,38 @@
  
      @Override
      public void handleCookieResponse(final ServerboundCookieResponsePacket packet) {
@@ -379,6 +380,13 @@
 +        return new GameProfile(uuid, s, new com.mojang.authlib.properties.PropertyMap(props.build()));
 +    }
 +    // Spigot end
++
++    // Paper start - mark as packet processor
++    @Override
++    public void onPacketError(final net.minecraft.network.protocol.Packet<?> packet, final Exception e) throws net.minecraft.ReportedException {
++        this.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
++    }
++    // Paper end - mark as packet processor
  
      public enum State {
          HELLO,

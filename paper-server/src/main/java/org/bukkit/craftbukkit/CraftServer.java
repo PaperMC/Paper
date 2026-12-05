@@ -8,6 +8,7 @@ import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import com.google.common.collect.MapMaker;
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
 import io.papermc.paper.configuration.GlobalConfiguration;
@@ -53,6 +54,7 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.ParseBox;
 import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.EntityArgument;
+import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -2669,7 +2671,7 @@ public final class CraftServer implements Server {
         Preconditions.checkArgument(selector != null, "selector cannot be null");
         Preconditions.checkArgument(sender != null, "CommandSender sender cannot be null");
 
-        EntityArgument arg = EntityArgument.entities();
+        EntityArgument arg = new EntityArgument(false, false);
         List<? extends net.minecraft.world.entity.Entity> entities;
 
         try {
