@@ -16,7 +16,7 @@
              return !CommandBox.canNodeRun(node, this.noPermissionSource);
          }
      };
-@@ -90,28 +_,81 @@
+@@ -90,28 +_,89 @@
          super(dispatcher);
      }
  
@@ -97,29 +97,15 @@
 +
 +                    builder = redirectBuilder;
 +                }
++
++                if (io.papermc.paper.configuration.GlobalConfiguration.get().commands.serverSideDimensionSuggestions
++                    && builder instanceof final RequiredArgumentBuilder<?,?> requiredArgumentBuilder
++                    && requiredArgumentBuilder.getSuggestionsProvider() == null
++                    && requiredArgumentBuilder.getType() instanceof final SerializableArgument.BrigadierWrapper<?> brigadierWrapper
++                    && brigadierWrapper.argument().type().equals(net.minecraft.commands.arguments.DimensionArgument.TYPE)) {
++                    requiredArgumentBuilder.suggests(((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (_, context, suggestionsBuilder) -> brigadierWrapper.listSuggestions(context, suggestionsBuilder)).toBrigadier());
++                }
 +                // Paper end
                  if (builder.getRedirect() != null) {
                      builder.redirect(converted.get(builder.getRedirect()));
                  }
-@@ -240,5 +_,21 @@
-         protected ArgumentType<?> convert(final ArgumentType<?> type) {
-             return SerializableArgument.castOrThrow(type);
-         }
-+
-+        // Paper start - Server-side dimension suggestions
-+        @Override
-+        public ArgumentBuilder<SuggestionContext, ?> convertTypeSpecific(final CommandNode<CommandSourceStack> input) {
-+            final ArgumentBuilder<SuggestionContext, ?> argument = super.convertTypeSpecific(input);
-+            if (io.papermc.paper.configuration.GlobalConfiguration.get().commands.serverSideDimensionSuggestions
-+                && argument instanceof final RequiredArgumentBuilder<?,?> requiredArgumentBuilder
-+                && requiredArgumentBuilder.getSuggestionsProvider() == null
-+                && requiredArgumentBuilder.getType() instanceof final SerializableArgument.BrigadierWrapper<?> brigadierWrapper
-+                && brigadierWrapper.argument().type().equals(net.minecraft.commands.arguments.DimensionArgument.TYPE)) {
-+                requiredArgumentBuilder.suggests(((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (_, context, builder) -> brigadierWrapper.listSuggestions(context, builder)).toBrigadier());
-+            }
-+
-+            return argument;
-+        }
-+        // Paper end - Server-side dimension suggestions
-     }
- }

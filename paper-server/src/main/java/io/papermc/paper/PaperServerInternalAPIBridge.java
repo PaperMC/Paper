@@ -8,6 +8,7 @@ import com.google.common.base.Preconditions;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.attribute.UnmodifiableAttributeMap;
+import io.papermc.paper.command.brigadier.BukkitPermissionPredicate;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.datacomponent.item.PaperResolvableProfile;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
@@ -305,5 +306,11 @@ public class PaperServerInternalAPIBridge implements InternalAPIBridge {
         }
 
         return offers;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    @Override
+    public Predicate<CommandSourceStack> hasPermission(final String permission) {
+        return new BukkitPermissionPredicate(permission);
     }
 }
