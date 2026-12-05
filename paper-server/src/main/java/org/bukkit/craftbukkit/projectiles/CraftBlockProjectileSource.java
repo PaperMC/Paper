@@ -17,6 +17,7 @@ import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.Iceball;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
@@ -45,14 +46,17 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
         Preconditions.checkArgument(this.getBlock().getType() == Material.DISPENSER, "Block is no longer dispenser");
 
         // Copied from DispenserBlock#dispenseFrom
-        BlockSource source = new BlockSource((ServerLevel) this.dispenserBlock.getLevel(), this.dispenserBlock.getBlockPos(), this.dispenserBlock.getBlockState(), this.dispenserBlock);
+        BlockSource source = new BlockSource((ServerLevel) this.dispenserBlock.getLevel(), this.dispenserBlock.getBlockPos(), this.dispenserBlock.getBlockState(), this.dispenserBlock, null);
         // Copied from ProjectileDispenseBehavior
+        // TODO - snapshot - this was renamed so maybe we need touch this...
         ServerLevel level = source.level();
         Direction direction = source.state().getValue(DispenserBlock.FACING);
         net.minecraft.world.item.Item item = null;
 
         if (Snowball.class.isAssignableFrom(projectile)) {
             item = Items.SNOWBALL;
+        } else if (Iceball.class.isAssignableFrom(projectile)) {
+            item = Items.ICE_BALL;
         } else if (Egg.class.isAssignableFrom(projectile)) {
             item = Items.EGG;
         } else if (ThrownExpBottle.class.isAssignableFrom(projectile)) {
