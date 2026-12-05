@@ -20,7 +20,32 @@
      protected static boolean canNodeRun(final CommandNode<? extends PermissionSetSupplier> node, final PermissionSetSupplier context) {
          if (node instanceof RootCommandNode) {
              return true;
-@@ -51,6 +_,10 @@
+@@ -40,17 +_,41 @@
+             Predicate<? extends PermissionSetSupplier> requirement = node.getRequirement();
+             if (requirement instanceof PermissionProviderCheck<?> check) {
+                 return check.test(context);
++                // Paper start - support bukkit permission check
++            } else if (requirement instanceof final io.papermc.paper.command.brigadier.BukkitPermissionPredicate bukkit) {
++                return bukkit.test(context);
++                // Paper end - support bukkit permission check
++                // Paper start - brigadier API - support legacy command source stack based requirements
++            } else if (requirement instanceof final LegacyCommandSourceStackBasedRequirement legacyCommandSourceStackBasedRequirement) {
++                return legacyCommandSourceStackBasedRequirement.test(context);
++                // Paper end - brigadier API - support legacy command source stack based requirements
+             } else {
+                 throw new UnsupportedOperationException("Unsupported predicate: " + requirement + ", use PermissionProviderCheck instead");
+             }
+         }
+     }
+ 
++    // Paper start - brigadier API - convert non-tightened suggestion providers using legacy command source stack
++    interface LegacyCommandSourceStackBasedRequirement<T extends PermissionSetSupplier> extends Predicate<T> {
++
++    }
++    // Paper end - brigadier API - convert non-tightened suggestion providers using legacy command source stack
++
+     protected static <T extends PermissionSetSupplier> Predicate<T> convertNodePermissionCheck(final Predicate<? extends PermissionSetSupplier> original) {
+         if (original instanceof PermissionProviderCheck<?> check) {
              return check.cast();
          } else if (original == DEFAULT_ARGUMENT_PREDICATE) {
              return PermissionProviderCheck.ALWAYS_PASS.cast();
@@ -28,14 +53,19 @@
 +        } else if (original instanceof final io.papermc.paper.command.brigadier.BukkitPermissionPredicate<?> bukkit) {
 +            return bukkit.cast();
 +        // Paper end - support bukkit permission check
++        // Paper start - brigadier API - convert non-tightened suggestion providers using legacy command source stack
++        } else if (true) {
++            // We will *assume* that any other permission requirement  is an API provider using command source stack.
++            // This is technically not guaranteed, but requirement predicates have no other known subtypes so we have to guess.
++            return (LegacyCommandSourceStackBasedRequirement<T>) t -> ((java.util.function.Predicate) original).test(t.legacyCommandSourceStack());
++        // Paper end - brigadier API - convert non-tightened suggestion providers using legacy command source stack
          } else {
              throw new UnsupportedOperationException("Unsupported predicate: " + original + ", use PermissionProviderCheck instead");
          }
-@@ -104,6 +_,48 @@
-             this.clonedNodes.forEach(this::linkNodes);
+@@ -105,6 +_,48 @@
              return output;
          }
-+
+ 
 +        // Paper start - Brigadier API - incremental node conversion
 +        public CommandNode<O> convertSubtree(final CommandNode<I> input) {
 +            this.postponedNodes.clear();
@@ -77,6 +107,27 @@
 +            this.clonedNodes.put(inputRoot, outputRoot);
 +        }
 +        // Paper end - Brigadier API - incremental node conversion
- 
++
          private void discoverNodes(final CommandNode<I> input) {
              CommandNode<I> redirect = input.getRedirect();
+ 
+@@ -167,6 +_,19 @@
+ 
+         public ArgumentBuilder<O, ?> convertTypeSpecific(final CommandNode<I> input) {
+             return switch (input) {
++                // Paper start - brigadier API - map wrapping argument nodes
++                case final io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode<?,?,I> argument -> {
++                    io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode.WrappedArgumentCommandNodeBuilder<?, ?, O> result = new io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode.WrappedArgumentCommandNodeBuilder<>(
++                        argument.getName(), this.convert(argument.getType()), argument.getPureArgumentType()
++                    );
++                    SuggestionProvider<I> customSuggestions = argument.getCustomSuggestions();
++                    if (customSuggestions != null) {
++                        result.suggests(this.convert(customSuggestions));
++                    }
++
++                    yield result;
++                }
++                // Paper end - brigadier API - map wrapping argument nodes
+                 case ArgumentCommandNode<I, ?> argument -> {
+                     RequiredArgumentBuilder<O, ?> result = RequiredArgumentBuilder.argument(argument.getName(), this.convert(argument.getType()));
+                     SuggestionProvider<I> customSuggestions = argument.getCustomSuggestions();

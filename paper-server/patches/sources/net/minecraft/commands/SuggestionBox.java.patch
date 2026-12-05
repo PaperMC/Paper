@@ -1,6 +1,6 @@
 --- a/net/minecraft/commands/SuggestionBox.java
 +++ b/net/minecraft/commands/SuggestionBox.java
-@@ -35,6 +_,7 @@
+@@ -35,12 +_,33 @@
  import org.jspecify.annotations.Nullable;
  
  public class SuggestionBox extends CommandBox<SuggestionContext> {
@@ -8,6 +8,33 @@
      public static final Permission RESTRICTED_COMMAND = Permission.Atom.create("client/commands/restricted");
      public static final PermissionCheck RESTRICTED_COMMAND_CHECK = new PermissionCheck.Require(RESTRICTED_COMMAND);
      public static final PermissionSet ALLOW_RESTRICTED_COMMANDS = permission -> permission.equals(RESTRICTED_COMMAND);
+     public static final SuggestionBox EMPTY = new SuggestionBox(new CommandDispatcher<>());
+     public static final ClientboundCommandsPacket.NodeInspector<PermissionSetSupplier> COMMAND_NODE_INSPECTOR = new ClientboundCommandsPacket.NodeInspector<PermissionSetSupplier>() {
+-        private final PermissionSetSupplier noPermissionSource = () -> PermissionSet.NO_PERMISSIONS;
++        // Paper start - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
++        private final PermissionSetSupplier noPermissionSource = new net.minecraft.server.permissions.PermissionSetSupplier() {
++            @Override
++            public net.minecraft.server.permissions.PermissionSet permissions() {
++                return net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS;
++            }
++
++            @Override
++            public CommandSourceStack legacyCommandSourceStack() {
++                return new CommandSourceStack(
++                    net.minecraft.commands.CommandSource.NULL,
++                    net.minecraft.world.phys.Vec3.ZERO,
++                    net.minecraft.world.phys.Vec2.ZERO,
++                    net.minecraft.server.MinecraftServer.getServer().findRespawnDimension(),
++                    permissions(),
++                    net.minecraft.server.MinecraftServer.getServer(),
++                    null
++                );
++            }
++        };
++        // Paper end - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
+ 
+         @Override
+         public boolean isExecutable(final CommandNode<? extends PermissionSetSupplier> node) {
 @@ -49,6 +_,7 @@
  
          @Override

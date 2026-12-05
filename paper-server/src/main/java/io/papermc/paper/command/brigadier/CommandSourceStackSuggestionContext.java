@@ -34,7 +34,7 @@ public class CommandSourceStackSuggestionContext implements SuggestionContext {
 
     public static SuggestionContext from(final CommandSender commandSender, final CommandSourceStack commandSourceStack) {
         if (commandSender instanceof final CraftPlayer player)
-            return new ServerPlayerSuggestionContext(player.getHandle());
+            return new ServerPlayerSuggestionContext(player.getHandle(), commandSourceStack);
         return new CommandSourceStackSuggestionContext(commandSourceStack);
     }
 
@@ -126,5 +126,10 @@ public class CommandSourceStackSuggestionContext implements SuggestionContext {
     @Override
     public HolderLookup.Provider holderLookups() {
         return this.commandSourceStack.holderLookups();
+    }
+
+    @Override
+    public CommandSourceStack legacyCommandSourceStack() {
+        return this.commandSourceStack;
     }
 }

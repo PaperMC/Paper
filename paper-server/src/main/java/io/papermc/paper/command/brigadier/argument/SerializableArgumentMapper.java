@@ -65,11 +65,12 @@ public final class SerializableArgumentMapper {
     }
 
     public static boolean canMapToSerializable(final ArgumentType<?> argumentType) {
-        return argumentType instanceof SerializableArgument || MAPPINGS.containsKey(argumentType.getClass());
+        return argumentType instanceof SerializableArgument || argumentType instanceof SerializableArgument.BrigadierWrapper || MAPPINGS.containsKey(argumentType.getClass());
     }
 
     public static <T> ArgumentType<T> serializableOrThrow(final ArgumentType<T> argumentType) {
         if (argumentType instanceof SerializableArgument<?>) return argumentType;
+        if (argumentType instanceof SerializableArgument.BrigadierWrapper<T>) return argumentType;
 
         final ArgumentTypeWrapperFunction wrapperFunction = MAPPINGS.get(argumentType.getClass());
         if (wrapperFunction == null) {
