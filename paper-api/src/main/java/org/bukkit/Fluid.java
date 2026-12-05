@@ -16,10 +16,6 @@ public interface Fluid extends OldEnum<Fluid>, Keyed {
     // Start generate - Fluid
     Fluid EMPTY = getFluid("empty");
 
-    Fluid FLOWING_LAVA = getFluid("flowing_lava");
-
-    Fluid FLOWING_WATER = getFluid("flowing_water");
-
     Fluid LAVA = getFluid("lava");
 
     Fluid WATER = getFluid("water");

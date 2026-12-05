@@ -36394,7 +36394,7 @@ index 5a702ce6cc9e0ab1a39a3f033ae0da7be75147bb..a1ffcd6dd68825f94b2f3768e3dd9dba
      public @Nullable BlockEntity getBlockEntity(final BlockPos pos) {
          return this.wrapped.getBlockEntity(pos);
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index ea189e8735fa8572705f71f9fbd7f760a00c499c..9836304efd540386c92504eddcd129529052b4f5 100644
+index 81d7c75df95a2b257ca1441ea39793758d1f259b..a13e938ab48eea7ae44cd4fb4597cb8450c8cf67 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
 @@ -62,7 +62,7 @@ import net.minecraft.world.ticks.TickContainerAccess;
@@ -36472,7 +36472,7 @@ index ea189e8735fa8572705f71f9fbd7f760a00c499c..9836304efd540386c92504eddcd12952
 +        // Paper - rewrite chunk system
          this.setLightCorrect(protoChunk.isLightCorrect());
          this.markUnsaved();
-         this.needsDecoration = true; // CraftBukkit
+         this.needsDecoration = !protoChunk.upgradedFullChunk; // CraftBukkit // Paper - don't treat upgraded full chunks as new
          // CraftBukkit start
          this.persistentDataContainer = protoChunk.persistentDataContainer; // SPIGOT-6814: copy PDC to account for 1.17 to 1.18 chunk upgrading.
          // CraftBukkit end
@@ -36981,7 +36981,7 @@ index 615c5042541877632ffb46e0c4c6a175286fc6da..a890323a974799a70f5fee457a24cc3b
              PaletteResize<T> dummyResizer = PaletteResize.noResizeExpected();
              if (oldPalette.getSize() == 1) {
 diff --git a/net/minecraft/world/level/chunk/ProtoChunk.java b/net/minecraft/world/level/chunk/ProtoChunk.java
-index 8cf10fc3f39d37f0acb68b11de3f66ac661e549f..0188bd47b5f6d7c7ad8e93296a86c3ea628c6381 100644
+index 99948abafc84ac58242c7a2767105d28ed740351..9da1a0b2b79407f3be22a7a8816853114568f16a 100644
 --- a/net/minecraft/world/level/chunk/ProtoChunk.java
 +++ b/net/minecraft/world/level/chunk/ProtoChunk.java
 @@ -42,7 +42,7 @@ import net.minecraft.world.ticks.TickContainerAccess;
@@ -36993,7 +36993,7 @@ index 8cf10fc3f39d37f0acb68b11de3f66ac661e549f..0188bd47b5f6d7c7ad8e93296a86c3ea
      private static final Logger LOGGER = LogUtils.getLogger();
      private volatile @Nullable LevelLightEngine lightEngine;
      private volatile ChunkStatus status = ChunkStatus.EMPTY;
-@@ -51,6 +51,51 @@ public class ProtoChunk extends ChunkAccess {
+@@ -52,6 +52,51 @@ public class ProtoChunk extends ChunkAccess {
      private @Nullable NoiseBiomeChunk noiseBiomeChunk;
      private final ProtoChunkTicks<Block> blockTicks;
      private final ProtoChunkTicks<Fluid> fluidTicks;
@@ -37045,7 +37045,7 @@ index 8cf10fc3f39d37f0acb68b11de3f66ac661e549f..0188bd47b5f6d7c7ad8e93296a86c3ea
  
      public ProtoChunk(
          final ChunkPos chunkPos,
-@@ -75,6 +120,10 @@ public class ProtoChunk extends ChunkAccess {
+@@ -76,6 +121,10 @@ public class ProtoChunk extends ChunkAccess {
          super(chunkPos, upgradeData, levelHeightAccessor, containerFactory, 0L, sections, blendingData);
          this.blockTicks = blockTicks;
          this.fluidTicks = fluidTicks;
@@ -37056,7 +37056,7 @@ index 8cf10fc3f39d37f0acb68b11de3f66ac661e549f..0188bd47b5f6d7c7ad8e93296a86c3ea
      }
  
      @Override
-@@ -112,23 +161,12 @@ public class ProtoChunk extends ChunkAccess {
+@@ -113,23 +162,12 @@ public class ProtoChunk extends ChunkAccess {
  
      public BlockState getBlockState(final int x, final int y, final int z) {
          // Paper end
@@ -37082,7 +37082,7 @@ index 8cf10fc3f39d37f0acb68b11de3f66ac661e549f..0188bd47b5f6d7c7ad8e93296a86c3ea
      }
  
      @Override
-@@ -158,7 +196,7 @@ public class ProtoChunk extends ChunkAccess {
+@@ -159,7 +197,7 @@ public class ProtoChunk extends ChunkAccess {
              }
  
              if (LightEngine.hasDifferentLightProperties(oldState, state)) {
@@ -38885,7 +38885,7 @@ index f199990114d961178136f47d0474be7795639fee..abd453a0d0976f261b2a60516beead37
  
      public record StructureData(HolderGetter.Provider registryAccess, CompoundTag structuresTag) {
 diff --git a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
-index 2ccb20f4fa0a2ce514b199616cbd791fd749b3f8..db7d25cfc14ea3ebb07533edde97cfb02e783c34 100644
+index 3bc0d5c6b9ca4959f45b7fc775202d26dc3f96f8..cc397dbd2eb0d6733203dcec409b96871820d894 100644
 --- a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 +++ b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 @@ -18,25 +18,39 @@ import net.minecraft.util.datafix.DataFixTypes;
@@ -38949,7 +38949,7 @@ index 2ccb20f4fa0a2ce514b199616cbd791fd749b3f8..db7d25cfc14ea3ebb07533edde97cfb0
          // Paper end - guard against possible chunk pos desync
      }
  
-@@ -133,19 +154,37 @@ public class SimpleRegionStorage implements AutoCloseable {
+@@ -143,19 +164,37 @@ public class SimpleRegionStorage implements AutoCloseable {
      }
  
      public CompletableFuture<Void> synchronize(final boolean flush) {
