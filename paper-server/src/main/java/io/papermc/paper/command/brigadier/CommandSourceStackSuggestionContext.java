@@ -28,11 +28,12 @@ import net.minecraft.world.phys.Vec3;
 import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @NullMarked
 public class CommandSourceStackSuggestionContext implements SuggestionContext {
 
-    public static SuggestionContext from(final CommandSender commandSender, final CommandSourceStack commandSourceStack) {
+    public static SuggestionContext from(final @Nullable CommandSender commandSender, final CommandSourceStack commandSourceStack) {
         if (commandSender instanceof final CraftPlayer player)
             return new ServerPlayerSuggestionContext(player.getHandle());
         return new CommandSourceStackSuggestionContext(commandSourceStack);
@@ -42,6 +43,11 @@ public class CommandSourceStackSuggestionContext implements SuggestionContext {
 
     private CommandSourceStackSuggestionContext(final CommandSourceStack commandSourceStack) {
         this.commandSourceStack = commandSourceStack;
+    }
+
+    @Override
+    public CommandSourceStack commandSourceStack() {
+        return this.commandSourceStack;
     }
 
     @Override

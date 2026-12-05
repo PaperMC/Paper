@@ -1,6 +1,6 @@
 --- a/net/minecraft/commands/SuggestionBox.java
 +++ b/net/minecraft/commands/SuggestionBox.java
-@@ -35,6 +_,7 @@
+@@ -35,12 +_,23 @@
  import org.jspecify.annotations.Nullable;
  
  public class SuggestionBox extends CommandBox<SuggestionContext> {
@@ -8,15 +8,34 @@
      public static final Permission RESTRICTED_COMMAND = Permission.Atom.create("client/commands/restricted");
      public static final PermissionCheck RESTRICTED_COMMAND_CHECK = new PermissionCheck.Require(RESTRICTED_COMMAND);
      public static final PermissionSet ALLOW_RESTRICTED_COMMANDS = permission -> permission.equals(RESTRICTED_COMMAND);
-@@ -49,6 +_,7 @@
+     public static final SuggestionBox EMPTY = new SuggestionBox(new CommandDispatcher<>());
+     public static final ClientboundCommandsPacket.NodeInspector<PermissionSetSupplier> COMMAND_NODE_INSPECTOR = new ClientboundCommandsPacket.NodeInspector<PermissionSetSupplier>() {
+-        private final PermissionSetSupplier noPermissionSource = () -> PermissionSet.NO_PERMISSIONS;
++        // Paper start - move no permission source to parse context to support custom requirements
++        private final java.util.function.Supplier<ParseContext> noPermissionSource = () -> ParseContext.of(new CommandSourceStack(
++            net.minecraft.commands.CommandSource.NULL,
++            net.minecraft.world.phys.Vec3.ZERO,
++            net.minecraft.world.phys.Vec2.ZERO,
++            net.minecraft.server.MinecraftServer.getServer().getAllLevels().iterator().next(),
++            net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS,
++            net.minecraft.network.chat.Component.empty(),
++            net.minecraft.server.MinecraftServer.getServer()
++        ));
++        // Paper end - move no permission source to parse context to support custom requirements
+ 
+         @Override
+         public boolean isExecutable(final CommandNode<? extends PermissionSetSupplier> node) {
+@@ -49,7 +_,8 @@
  
          @Override
          public boolean isRestricted(final CommandNode<? extends PermissionSetSupplier> node) {
+-            return !CommandBox.canNodeRun(node, this.noPermissionSource);
 +            if (node.getRequirement() instanceof final RestrictedMarker marker) return marker.restricted(); // Paper - restricted api
-             return !CommandBox.canNodeRun(node, this.noPermissionSource);
++            return !CommandBox.canNodeRun(node, this.noPermissionSource.get()); // Paper - move no permission source to parse context to support custom requirements
          }
      };
-@@ -90,28 +_,81 @@
+     private static final ClientboundCommandsPacket.NodeBuilder<SuggestionContext> COMMAND_NODE_BUILDER = new ClientboundCommandsPacket.NodeBuilder<SuggestionContext>() {
+@@ -90,28 +_,89 @@
          super(dispatcher);
      }
  
@@ -97,29 +116,15 @@
 +
 +                    builder = redirectBuilder;
 +                }
++
++                if (io.papermc.paper.configuration.GlobalConfiguration.get().commands.serverSideDimensionSuggestions
++                    && builder instanceof final RequiredArgumentBuilder<?, ?> requiredArgumentBuilder
++                    && requiredArgumentBuilder.getSuggestionsProvider() == null
++                    && requiredArgumentBuilder.getType() instanceof final SerializableArgument.BrigadierWrapper<?> brigadierWrapper
++                    && brigadierWrapper.argument().type().equals(net.minecraft.commands.arguments.DimensionArgument.TYPE)) {
++                    requiredArgumentBuilder.suggests(((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (_, context, suggestionsBuilder) -> brigadierWrapper.listSuggestions(context, suggestionsBuilder)).toBrigadier());
++                }
 +                // Paper end
                  if (builder.getRedirect() != null) {
                      builder.redirect(converted.get(builder.getRedirect()));
                  }
-@@ -240,5 +_,21 @@
-         protected ArgumentType<?> convert(final ArgumentType<?> type) {
-             return SerializableArgument.castOrThrow(type);
-         }
-+
-+        // Paper start - Server-side dimension suggestions
-+        @Override
-+        public ArgumentBuilder<SuggestionContext, ?> convertTypeSpecific(final CommandNode<CommandSourceStack> input) {
-+            final ArgumentBuilder<SuggestionContext, ?> argument = super.convertTypeSpecific(input);
-+            if (io.papermc.paper.configuration.GlobalConfiguration.get().commands.serverSideDimensionSuggestions
-+                && argument instanceof final RequiredArgumentBuilder<?,?> requiredArgumentBuilder
-+                && requiredArgumentBuilder.getSuggestionsProvider() == null
-+                && requiredArgumentBuilder.getType() instanceof final SerializableArgument.BrigadierWrapper<?> brigadierWrapper
-+                && brigadierWrapper.argument().type().equals(net.minecraft.commands.arguments.DimensionArgument.TYPE)) {
-+                requiredArgumentBuilder.suggests(((net.minecraft.commands.suggestions.ServerOnlyCustomSuggestion) (_, context, builder) -> brigadierWrapper.listSuggestions(context, builder)).toBrigadier());
-+            }
-+
-+            return argument;
-+        }
-+        // Paper end - Server-side dimension suggestions
-     }
- }

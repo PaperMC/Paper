@@ -86,8 +86,28 @@
      public Vec3 getPosition() {
          return this.worldPosition;
      }
-@@ -493,20 +_,25 @@
-         GameRules gameRules = server.getGameRules();
+@@ -463,10 +_,10 @@
+     }
+ 
+     public static void sendSuccessAsServer(final MinecraftServer server, final Supplier<Component> messageSupplier, final boolean broadcast) {
+-        sendSuccess(server, server, false, () -> MinecraftServer.SERVER_COMMAND_SENDER_NAME, messageSupplier, broadcast);
++        server.createCommandSourceStack().sendSuccess(server, server, false, () -> MinecraftServer.SERVER_COMMAND_SENDER_NAME, messageSupplier, broadcast); // Paper - per level game rules - use global command source stack
+     }
+ 
+-    public static void sendSuccess(
++    public void sendSuccess( // Paper - per level game rules - non static
+         final MinecraftServer server,
+         final CommandSource source,
+         final boolean silent,
+@@ -488,25 +_,30 @@
+         }
+     }
+ 
+-    private static void broadcastToAdmins(final MinecraftServer server, final CommandSource source, final Component displayName, final Component message) {
++    private void broadcastToAdmins(final MinecraftServer server, final CommandSource source, final Component displayName, final Component message) { // Paper - per level game rules - non static
+         Component broadcast = Component.translatable("chat.type.admin", displayName, message).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+-        GameRules gameRules = server.getGameRules();
++        GameRules gameRules = level.getGameRules(); // Paper - per level game rules
          if (gameRules.get(GameRules.SEND_COMMAND_FEEDBACK)) {
              for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 -                if (player.commandSource() != source && server.getPlayerList().isOp(player.nameAndId())) {

@@ -65,11 +65,12 @@ public final class SerializableArgumentMapper {
     }
 
     public static boolean canMapToSerializable(final ArgumentType<?> argumentType) {
-        return argumentType instanceof SerializableArgument || MAPPINGS.containsKey(argumentType.getClass());
+        return argumentType instanceof SerializableArgument || argumentType instanceof SerializableArgument.BrigadierWrapper<?> || MAPPINGS.containsKey(argumentType.getClass());
     }
 
     public static <T> ArgumentType<T> serializableOrThrow(final ArgumentType<T> argumentType) {
         if (argumentType instanceof SerializableArgument<?>) return argumentType;
+        if (argumentType instanceof final SerializableArgument.BrigadierWrapper<T> brigadierWrapper) return brigadierWrapper.argument().toBrigadier();
 
         final ArgumentTypeWrapperFunction wrapperFunction = MAPPINGS.get(argumentType.getClass());
         if (wrapperFunction == null) {
@@ -81,6 +82,7 @@ public final class SerializableArgumentMapper {
 
     public static <S, T> ArgumentCommandNode<S,T> serializableOrThrow(final ArgumentCommandNode<S,T> incoming) {
         if (incoming.getType() instanceof SerializableArgument<?>) return incoming;
+        if (incoming.getType() instanceof SerializableArgument.BrigadierWrapper<T>) return incoming;
 
         // This will be the case for brigadier native but not nms native
         final RequiredArgumentBuilder<S, T> builder = RequiredArgumentBuilder.argument(incoming.getName(), serializableOrThrow(incoming.getType()));

@@ -1,6 +1,6 @@
 --- a/net/minecraft/commands/CommandBox.java
 +++ b/net/minecraft/commands/CommandBox.java
-@@ -28,11 +_,19 @@
+@@ -28,16 +_,25 @@
      private static final ScopedValue<ParseContext> CONTEXT = ScopedValue.newInstance();
      private static final Predicate<?> DEFAULT_ARGUMENT_PREDICATE = Commands.literal("test").getRequirement();
      public final CommandDispatcher<C> dispatcher;
@@ -20,6 +20,23 @@
      protected static boolean canNodeRun(final CommandNode<? extends PermissionSetSupplier> node, final PermissionSetSupplier context) {
          if (node instanceof RootCommandNode) {
              return true;
+         } else {
+             Predicate<? extends PermissionSetSupplier> requirement = node.getRequirement();
++            if (context instanceof ParseContext) return ((Predicate) requirement).test(context); // Paper - test on command sourcable parse contexts
+             if (requirement instanceof PermissionProviderCheck<?> check) {
+                 return check.test(context);
+             } else {
+@@ -51,6 +_,10 @@
+             return check.cast();
+         } else if (original == DEFAULT_ARGUMENT_PREDICATE) {
+             return PermissionProviderCheck.ALWAYS_PASS.cast();
++        // Paper start - support custom predicates in requirements
++        } else if (true) {
++            return p -> ((java.util.function.Predicate) original).test(((ParseContext) p).commandSourceStack());
++        // Paper end - support custom predicates in requirements
+         } else {
+             throw new UnsupportedOperationException("Unsupported predicate: " + original + ", use PermissionProviderCheck instead");
+         }
 @@ -104,6 +_,48 @@
              this.clonedNodes.forEach(this::linkNodes);
              return output;

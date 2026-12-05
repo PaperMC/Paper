@@ -10,32 +10,51 @@
      }
  
      HolderGetter.Provider holderGetters();
-@@ -30,6 +_,7 @@
+@@ -23,6 +_,15 @@
+ 
+     <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(Holder<T> element, ContextKeySet contextKeySet) throws CommandSyntaxException;
+ 
++    // Paper start - expose underlying command source stack.
++    // Mojangs split into a parse box and a suggestion box is a rather hacky, to put it in kind words.
++    // See net.minecraft.commands.ParseBox$Result unpack()Lcom/mojang/brigadier/context/ContextChain;
++    // To support existing non vanilla command requirements, suggestions etc it is neccesary for us to construct
++    // a command source stack (nms for paper internal commands, technically only the API one for plugins)
++    // for each parse context.
++    CommandSourceStack commandSourceStack();
++    // Paper end - expose underlying command source stack.
++
+     static ParseContext of(final CommandSourceStack sender) {
+         FeatureFlagSet enabledFeatures = sender.enabledFeatures();
+         return new ParseContext.Simple(
+@@ -30,6 +_,8 @@
              sender.getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
              enabledFeatures,
              ValidationWrapper.Provider.IMMEDIATE
++            , sender // Paper - store command source stack
 +            , sender.getPlayer() // Paper - respect bukkit permissions
          );
      }
  
-@@ -40,6 +_,7 @@
+@@ -40,6 +_,8 @@
              sender.level().getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
              enabledFeatures,
              ValidationWrapper.Provider.IMMEDIATE
++            , sender.createCommandSourceStack() // Paper - store command source stack
 +            , sender // Paper - respect bukkit permissions
          );
      }
  
-@@ -48,7 +_,18 @@
+@@ -48,7 +_,19 @@
          @Override HolderGetter.Provider holderGetters,
          @Override FeatureFlagSet enabledFeatures,
          ValidationWrapper.Provider validationWrapperProvider
 -    ) implements ParseContext {
 +        // Paper start - respect bukkit permissions
++        , CommandSourceStack commandSourceStack
 +        , ServerPlayer serverPlayer
 +    ) implements ParseContext, net.minecraft.server.permissions.BukkitPermissionSetSupplier {
 +        public Simple(final net.minecraft.server.permissions.PermissionSet permissions, final net.minecraft.core.HolderGetter.Provider holderGetters, final net.minecraft.world.flag.FeatureFlagSet enabledFeatures, final net.minecraft.commands.arguments.ValidationWrapper.Provider validationWrapperProvider) {
-+            this(permissions, holderGetters, enabledFeatures, validationWrapperProvider, null);
++            this(permissions, holderGetters, enabledFeatures, validationWrapperProvider, null, null);
 +        }
 +
 +        @Override
