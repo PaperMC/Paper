@@ -1,0 +1,71 @@
+--- a/net/minecraft/commands/CommandBox.java
++++ b/net/minecraft/commands/CommandBox.java
+@@ -28,11 +_,19 @@
+     private static final ScopedValue<ParseContext> CONTEXT = ScopedValue.newInstance();
+     private static final Predicate<?> DEFAULT_ARGUMENT_PREDICATE = Commands.literal("test").getRequirement();
+     public final CommandDispatcher<C> dispatcher;
++    public CommandBox.@Nullable NodeConverter<CommandSourceStack, C> nodeConverter; // Paper - Brigadier API - incremental node conversion
+ 
+     protected CommandBox(final CommandDispatcher<C> dispatcher) {
+         this.dispatcher = dispatcher;
+     }
+ 
++    // Paper start - Brigadier API - incremental node conversion
++    protected CommandBox(final CommandDispatcher<C> dispatcher, final CommandBox.@Nullable NodeConverter<CommandSourceStack, C> nodeConverter) {
++        this.dispatcher = dispatcher;
++        this.nodeConverter = nodeConverter;
++    }
++    // Paper end - Brigadier API - incremental node conversion
++
+     protected static boolean canNodeRun(final CommandNode<? extends PermissionSetSupplier> node, final PermissionSetSupplier context) {
+         if (node instanceof RootCommandNode) {
+             return true;
+@@ -104,6 +_,48 @@
+             this.clonedNodes.forEach(this::linkNodes);
+             return output;
+         }
++
++        // Paper start - Brigadier API - incremental node conversion
++        public CommandNode<O> convertSubtree(final CommandNode<I> input) {
++            this.postponedNodes.clear();
++            this.discoverNodes(input);
++
++            for (final CommandNode<I> postponedNode : this.postponedNodes) {
++                this.resolvePostponedNodes(postponedNode);
++            }
++            this.postponedNodes.clear();
++
++            this.linkSubtree(input);
++            return this.clonedNodes.get(input);
++        }
++
++        private void linkSubtree(final CommandNode<I> input) {
++            this.linkNodes(input, this.clonedNodes.get(input));
++            for (final CommandNode<I> child : input.getChildren()) {
++                this.linkSubtree(child);
++            }
++        }
++
++        public void removeNodeMapping(final CommandNode<I> input) {
++            this.clonedNodes.remove(input);
++        }
++
++        public void removeSubtreeMapping(final CommandNode<I> input) {
++            if (this.clonedNodes.remove(input) == null) {
++                return;
++            }
++
++            for (final CommandNode<I> child : input.getChildren()) {
++                this.removeSubtreeMapping(child);
++            }
++        }
++
++        public void clearAndReset(final RootCommandNode<I> inputRoot, final RootCommandNode<O> outputRoot) {
++            this.clonedNodes.clear();
++            this.postponedNodes.clear();
++            this.clonedNodes.put(inputRoot, outputRoot);
++        }
++        // Paper end - Brigadier API - incremental node conversion
+ 
+         private void discoverNodes(final CommandNode<I> input) {
+             CommandNode<I> redirect = input.getRedirect();

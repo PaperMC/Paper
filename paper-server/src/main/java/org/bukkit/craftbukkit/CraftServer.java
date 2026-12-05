@@ -904,19 +904,20 @@ public final class CraftServer implements Server {
 
         String command = StringUtils.normalizeSpace(commandLine.trim());
 
-        final net.minecraft.commands.Commands commands = this.getHandle().getServer().getCommands();
-        final ParseBox parseBox = commands.parseBox();
-        final ParseBox.Result parse = parseBox.parse(command, ParseContext.of(sourceStack));
+        net.minecraft.commands.Commands commands = this.getHandle().getServer().getCommands();
+        final ParseBox dispatcher = commands.parseBox();
+        final ParseBox.Result result = dispatcher.parse(command, ParseContext.of(sourceStack));
 
         final CommandSender sender = sourceStack.getBukkitSender();
         final String[] args = org.apache.commons.lang3.StringUtils.split(command, ' '); // Paper - fix adjacent spaces (from console/plugins) causing empty array elements
         final Command target = this.commandMap.getCommand(args[0].toLowerCase(java.util.Locale.ENGLISH));
 
         try {
-            if (parse.isEmpty()) {
+            if (result.parseResults.getContext().getNodes().isEmpty()) {
                 return false;
             }
-            Commands.performCommand(sourceStack, parse, command, true);
+            Commands.validateParseResults(result.parseResults);
+            Commands.performCommand(sourceStack, result, command);
             return true;
         } catch (CommandException ex) {
             new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerCommandException(ex, target, sender, args)).callEvent(); // Paper

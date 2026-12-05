@@ -16,13 +16,13 @@ import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import com.mojang.brigadier.tree.LiteralCommandNode;
 import com.mojang.brigadier.tree.RootCommandNode;
+import io.papermc.paper.command.brigadier.argument.SerializableArgumentMapper;
 import io.papermc.paper.command.brigadier.argument.CustomArgumentType;
 import io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl;
 import io.papermc.paper.command.brigadier.argument.WrappedArgumentCommandNode;
 import java.lang.reflect.Method;
 import java.util.Collection;
 import java.util.Set;
-import net.minecraft.commands.synchronization.ArgumentTypeInfos;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
 
@@ -55,10 +55,10 @@ public abstract class ApiMirrorRootNode extends RootCommandNode<CommandSourceSta
 
     public static void validatePrimitiveType(ArgumentType<?> type) {
         if (ARGUMENT_WHITELIST.contains(type.getClass())) {
-            if (!ArgumentTypeInfos.isClassRecognized(type.getClass())) {
+            if (!SerializableArgumentMapper.canMapToSerializable(type)) {
                 throw new IllegalArgumentException("This whitelisted primitive argument type is not recognized by the server!");
             }
-        } else if (!(type instanceof VanillaArgumentProviderImpl.NativeWrapperArgumentType<?,?> nativeWrapperArgumentType) || !ArgumentTypeInfos.isClassRecognized(nativeWrapperArgumentType.nativeNmsArgumentType().getClass())) {
+        } else if (!(type instanceof final VanillaArgumentProviderImpl.NativeWrapperArgumentType<?,?> nativeWrapperArgumentType) || !SerializableArgumentMapper.canMapToSerializable(nativeWrapperArgumentType.nativeNmsArgumentType())) {
             throw new IllegalArgumentException("Custom argument type was passed, this was not a recognized type to send to the client! You must only pass vanilla arguments or primitive brig args in the wrapper!");
         }
     }
@@ -132,10 +132,10 @@ public abstract class ApiMirrorRootNode extends RootCommandNode<CommandSourceSta
             defined NMS type.
             This method allows us to check if this is recognized by vanilla.
              */
-            } else if (ArgumentTypeInfos.isClassRecognized(pureArgumentType.getClass())) {
+            } else if (SerializableArgumentMapper.canMapToSerializable(pureArgumentType)) {
                 // Allow any type of argument, as long as it's recognized by the client (but in most cases, this should be API only types)
                 // Previously we only allowed whitelisted types.
-                converted = this.simpleUnwrap(pureArgumentNode);
+                converted = this.simpleUnwrap(SerializableArgumentMapper.serializableOrThrow(pureArgumentNode));
             } else {
                 // Unknown argument type was passed
                 throw new IllegalArgumentException("Custom unknown argument type was passed, should be wrapped inside an CustomArgumentType.");
@@ -236,14 +236,32 @@ public abstract class ApiMirrorRootNode extends RootCommandNode<CommandSourceSta
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private CommandNode<CommandSourceStack> unwrapArgumentWrapper(final ArgumentCommandNode pureNode, final ArgumentType pureArgumentType, final ArgumentType possiblyWrappedNativeArgumentType, @Nullable SuggestionProvider argumentTypeSuggestionProvider) {
+    private CommandNode<CommandSourceStack> unwrapArgumentWrapper(
+        final ArgumentCommandNode pureNode,
+        final ArgumentType pureArgumentType,
+        final ArgumentType possiblyWrappedNativeArgumentType,
+        final @Nullable SuggestionProvider argumentTypeSuggestionProvider
+    ) {
         validatePrimitiveType(possiblyWrappedNativeArgumentType);
         final CommandNode redirectNode = pureNode.getRedirect() == null ? null : this.unwrapNode(pureNode.getRedirect());
         // If there is already a custom suggestion provider, ignore the suggestion provider from the argument type
         final SuggestionProvider suggestionProvider = pureNode.getCustomSuggestions() != null ? pureNode.getCustomSuggestions() : argumentTypeSuggestionProvider;
 
-        final ArgumentType nativeArgumentType = possiblyWrappedNativeArgumentType instanceof final VanillaArgumentProviderImpl.NativeWrapperArgumentType<?,?> nativeWrapperArgumentType ? nativeWrapperArgumentType.nativeNmsArgumentType() : possiblyWrappedNativeArgumentType;
-        return new WrappedArgumentCommandNode<>(pureNode.getName(), pureArgumentType, nativeArgumentType, pureNode.getCommand(), pureNode.getRequirement(), redirectNode, pureNode.getRedirectModifier(), pureNode.isFork(), suggestionProvider);
+        final ArgumentType nativeArgumentType = possiblyWrappedNativeArgumentType instanceof final VanillaArgumentProviderImpl.NativeWrapperArgumentType<?,?> nativeWrapperArgumentType
+            ? nativeWrapperArgumentType.nativeNmsArgumentType()
+            : possiblyWrappedNativeArgumentType;
+
+        return new WrappedArgumentCommandNode<>(
+            pureNode.getName(),
+            pureArgumentType,
+            SerializableArgumentMapper.serializableOrThrow(nativeArgumentType),
+            pureNode.getCommand(),
+            pureNode.getRequirement(),
+            redirectNode,
+            pureNode.getRedirectModifier(),
+            pureNode.isFork(),
+            suggestionProvider
+        );
     }
 
     private CommandNode<CommandSourceStack> simpleUnwrap(final CommandNode<CommandSourceStack> node) {

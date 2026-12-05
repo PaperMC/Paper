@@ -1,15 +1,23 @@
 --- a/net/minecraft/server/ReloadableServerResources.java
 +++ b/net/minecraft/server/ReloadableServerResources.java
-@@ -44,7 +_,12 @@
+@@ -44,7 +_,20 @@
          this.newComponents = newComponents;
          HolderLookup.Provider fullRegistries = loadingContext.lookupWithUpdatedTags();
          this.recipes = new RecipeManager(fullRegistries);
 -        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures));
 +        // Paper - Brigadier Command API
-+        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures), dispatcher -> {
-+            io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(dispatcher, CommandBuildContext.simple(enabledFeatures));
-+            io.papermc.paper.command.PaperCommands.registerCommands();
-+        }, true); // Use full copies for minecraft namespace
++        this.commands = Commands.createVanilla(commandSelection, CommandBuildContext.simple(enabledFeatures), true); // Use full copies for minecraft namespace
++        io.papermc.paper.command.brigadier.PaperCommands.INSTANCE.setDispatcher(
++            new com.mojang.brigadier.CommandDispatcher<>(new io.papermc.paper.command.brigadier.UpstreamRootNode(
++                this.commands.originalDispatcher.getRoot(),
++                List.of(
++                    new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(this.commands.parseBox().dispatcher.getRoot(), this.commands.parseBox().nodeConverter),
++                    new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(this.commands.suggestionBox().dispatcher.getRoot(), this.commands.suggestionBox().nodeConverter)
++                )
++            )),
++            CommandBuildContext.simple(enabledFeatures)
++        );
++        io.papermc.paper.command.PaperCommands.registerCommands();
 +        // Paper - Brigadier Command API - use modern alias registration
          this.advancements = new ServerAdvancementManager(fullRegistries);
          this.functionLibrary = new ServerFunctionLibrary(functionCompilationPermissions, fullRegistries, enabledFeatures, this.commands.parseBox());
