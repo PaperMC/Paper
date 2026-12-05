@@ -19,6 +19,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.world.entity.SulfurCubeArchetype;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.enchantment.ConditionalEffect;
+import net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect;
 import org.bukkit.Sound;
 import org.bukkit.craftbukkit.attribute.CraftAttributeInstance;
 import org.bukkit.craftbukkit.util.RandomSourceWrapper;
@@ -39,11 +41,13 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
     protected SulfurCubeArchetype.@Nullable ContactDamage contactDamage;
     protected SulfurCubeArchetype.@Nullable KnockbackModifiers knockbackModifiers;
     protected SulfurCubeArchetype.@Nullable SoundSettings soundSettings;
+    protected List<ConditionalEffect<EnchantmentLocationBasedEffect>> locationBasedEffects;
 
     public PaperSulfurCubeArchetypeRegistryEntry(final Conversions conversions, final @Nullable SulfurCubeArchetype archetype) {
         this.conversions = conversions;
         if (archetype == null) {
             this.attributeModifiers = List.of();
+            this.locationBasedEffects = List.of();
             return;
         }
 
@@ -54,6 +58,7 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
         this.contactDamage = archetype.contactDamage().orElse(null);
         this.knockbackModifiers = archetype.knockbackModifiers();
         this.soundSettings = archetype.soundSettings();
+        this.locationBasedEffects = archetype.locationBasedEffects();
     }
 
     @Override
@@ -200,7 +205,8 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
                 Optional.ofNullable(this.explosion),
                 Optional.ofNullable(this.contactDamage),
                 asConfigured(this.knockbackModifiers, "knockbackModifiers"),
-                asConfigured(this.soundSettings, "soundSettings")
+                asConfigured(this.soundSettings, "soundSettings"),
+                this.locationBasedEffects
             );
         }
     }
