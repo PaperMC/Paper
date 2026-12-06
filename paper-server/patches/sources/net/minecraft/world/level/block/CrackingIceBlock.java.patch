@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/CrackingIceBlock.java
 +++ b/net/minecraft/world/level/block/CrackingIceBlock.java
-@@ -31,7 +_,7 @@
+@@ -31,14 +_,27 @@
              neighborPos.setWithOffset(pos, direction);
              BlockState neighbour = level.getBlockState(neighborPos);
              if (neighbour.is(this) && !this.slightlyMelt(neighbour, level, neighborPos)) {
@@ -9,15 +9,23 @@
              }
          }
      }
-@@ -39,6 +_,11 @@
+ 
      protected boolean slightlyMelt(final BlockState state, final Level level, final BlockPos pos) {
++        // Paper start - Pass entity who triggered the melting for EntityChangeBlockEvent
++        return this.slightlyMelt(state, level, pos, null);
++    }
++    protected boolean slightlyMelt(final BlockState state, final Level level, final BlockPos pos, final net.minecraft.world.entity.@Nullable Entity entity) {
++        // Paper end - Pass entity who triggered the melting for EntityChangeBlockEvent
          int age = state.getValue(AGE);
          if (age < 3) {
-+            // Paper start - BlockFadeEvent
++            // Paper start - EntityChangeBlockEvent/BlockFadeEvent
++            if (entity != null && !org.bukkit.craftbukkit.event.CraftEventFactory.callEntityChangeBlockEvent(entity, pos, state.setValue(AGE, age + 1))) {
++                return false;
++            }
 +            if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, state.setValue(AGE, age + 1)).isCancelled()) {
 +                return false;
 +            }
-+            // Paper end - BlockFadeEvent
++            // Paper end - EntityChangeBlockEvent/BlockFadeEvent
              level.setBlock(pos, state.setValue(AGE, age + 1), Block.UPDATE_CLIENTS);
              SoundEvent crackingSound = this.getCrackingIceSound();
              if (crackingSound != null) {
