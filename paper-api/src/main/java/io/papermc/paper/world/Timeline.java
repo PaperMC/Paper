@@ -12,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @see Timelines
  */
 @ApiStatus.NonExtendable
-public interface Timeline extends RegistryElement.Buildable<Timeline, TimelineRegistryEntry, TimelineRegistryEntry.Builder>, Keyed {
+public interface Timeline extends RegistryElement.Modifiable<Timeline, TimelineRegistryEntry, TimelineRegistryEntry.Builder>, Keyed {
 
     /**
      * Gets the clock that drives this timeline.

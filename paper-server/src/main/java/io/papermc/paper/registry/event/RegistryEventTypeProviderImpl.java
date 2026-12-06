@@ -15,12 +15,12 @@ public class RegistryEventTypeProviderImpl implements RegistryEventTypeProvider 
     }
 
     @Override
-    public <API extends RegistryElement.Buildable<API, E, B>, E, B extends RegistryBuilder<API>> RegistryEntryAddEventType<API, B> registryEntryAdd(final RegistryKey<API> key) {
+    public <API extends RegistryElement.Modifiable<API, E, B>, E, B extends RegistryBuilder<API>> RegistryEntryAddEventType<API, B> registryEntryAdd(final RegistryKey<API> key) {
         return PaperRegistryListenerManager.INSTANCE.getRegistryValueAddEventType(key);
     }
 
     @Override
-    public <API extends RegistryElement.Buildable<API, E, B>, E, B extends RegistryBuilder<API>> LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<API, B>> registryCompose(final RegistryKey<API> key) {
+    public <API extends RegistryElement.Modifiable<API, E, B>, E, B extends RegistryBuilder<API>> LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<API, B>> registryCompose(final RegistryKey<API> key) {
         return PaperRegistryListenerManager.INSTANCE.getRegistryComposeEventType(key);
     }
 }

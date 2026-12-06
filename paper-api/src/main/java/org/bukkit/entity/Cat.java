@@ -71,7 +71,7 @@ public interface Cat extends Tameable, Sittable, io.papermc.paper.entity.CollarC
     /**
      * Represents the various different cat types there are.
      */
-    interface Type extends RegistryElement.Buildable<Type, CatTypeRegistryEntry, CatTypeRegistryEntry.Builder>, OldEnum<Type>, Keyed {
+    interface Type extends RegistryElement.Modifiable<Type, CatTypeRegistryEntry, CatTypeRegistryEntry.Builder>, OldEnum<Type>, Keyed {
 
         // Start generate - CatType
         Type ALL_BLACK = getType("all_black");
@@ -130,7 +130,7 @@ public interface Cat extends Tameable, Sittable, io.papermc.paper.entity.CollarC
     /**
      * Represents the sound variant of a cat.
      */
-    interface SoundVariant extends RegistryElement.Buildable<SoundVariant, CatSoundVariantRegistryEntry, CatSoundVariantRegistryEntry.Builder>, Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, CatSoundVariantRegistryEntry, CatSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - CatSoundVariant
         SoundVariant CLASSIC = getSoundVariant("classic");

@@ -4186,8 +4186,8 @@ public interface Sound extends RegistryElement.Inlineable<Sound, SoundEventRegis
 
     // Paper start - deprecate getKey
     /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#SOUNDS}. Sounds
-     * can exist without a key.
+     * @deprecated use {@link #key()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
@@ -4213,13 +4213,15 @@ public interface Sound extends RegistryElement.Inlineable<Sound, SoundEventRegis
 
     // Paper start
     /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#SOUNDS}. Sounds
-     * can exist without a key.
+     * Gets the location of this sound, the key of the sound resource played on the client.
+     * <p>
+     * This is available for all sounds, including inlined sounds that are not registered
+     * (see {@link #create(Key, Float)}). For registered sounds, this is always the same
+     * as the key in the registry.
+     *
+     * @return the sound location
      */
-    @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
-    default net.kyori.adventure.key.Key key() {
-        return this.getKey();
-    }
+    Key key();
     // Paper end
 }

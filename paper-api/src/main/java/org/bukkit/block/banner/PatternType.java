@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 /**
  * A type of pattern that can be applied to a banner.
  */
-public interface PatternType extends RegistryElement.Buildable<PatternType, BannerPatternRegistryEntry, BannerPatternRegistryEntry.Builder>, OldEnum<PatternType>, Keyed {
+public interface PatternType extends RegistryElement.Modifiable<PatternType, BannerPatternRegistryEntry, BannerPatternRegistryEntry.Builder>, OldEnum<PatternType>, Keyed {
 
     // Start generate - PatternType
     PatternType BASE = getType("base");

@@ -40,6 +40,8 @@ public sealed interface RegistryHolder<T extends RegistryElement.Buildable<T, E,
     /**
      * A holder that references a registry value by key, but does not have the entry itself.
      * This is used for entries that are only referenced by key and may not yet have any value associated with them.
+     * <p>
+     * Two references are equal if their {@link #key()}s are equal.
      *
      * @param <T> the registry's type
      * @param <E> the type of the registry entry

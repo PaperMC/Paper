@@ -75,7 +75,7 @@ public interface Chicken extends Animals {
     /**
      * Represents the variant of a chicken.
      */
-    interface Variant extends RegistryElement.Buildable<Variant, ChickenVariantRegistryEntry, ChickenVariantRegistryEntry.Builder>, Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, ChickenVariantRegistryEntry, ChickenVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - ChickenVariant
         Variant COLD = getVariant("cold");
@@ -93,7 +93,7 @@ public interface Chicken extends Animals {
     /**
      * Represents the sound variant of a chicken.
      */
-    interface SoundVariant extends RegistryElement.Buildable<SoundVariant, ChickenSoundVariantRegistryEntry, ChickenSoundVariantRegistryEntry.Builder>, Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, ChickenSoundVariantRegistryEntry, ChickenSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - ChickenSoundVariant
         SoundVariant CLASSIC = getSoundVariant("classic");

@@ -176,7 +176,7 @@ public final class RegistryEvents {
      *
      * @return the registry entry add event type
      */
-    public static <API extends RegistryElement.Buildable<API, E, B>, E, B extends RegistryBuilder<API>> RegistryEntryAddEventType<API, B> entryAdd(final RegistryKey<API> registryKey) {
+    public static <API extends RegistryElement.Modifiable<API, E, B>, E, B extends RegistryBuilder<API>> RegistryEntryAddEventType<API, B> entryAdd(final RegistryKey<API> registryKey) {
         return RegistryEventTypeProvider.provider().registryEntryAdd(registryKey);
     }
 
@@ -194,7 +194,7 @@ public final class RegistryEvents {
      *
      * @return the registry compose event type
      */
-    public static <API extends RegistryElement.Buildable<API, E, B>, E, B extends RegistryBuilder<API>> LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<API, B>> compose(final RegistryKey<API> registryKey) {
+    public static <API extends RegistryElement.Modifiable<API, E, B>, E, B extends RegistryBuilder<API>> LifecycleEventType.Prioritizable<BootstrapContext, RegistryComposeEvent<API, B>> compose(final RegistryKey<API> registryKey) {
         return RegistryEventTypeProvider.provider().registryCompose(registryKey);
     }
 

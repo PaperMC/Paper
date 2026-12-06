@@ -67,4 +67,17 @@ public interface RegistryElement<T> {
     @ApiStatus.Experimental
     interface Inlineable<T, E, B extends RegistryBuilder<T>> extends RegistryElement.Buildable<T, E, B> {
     }
+
+    /**
+     * Marker interface for registered types whose registry supports the registry modification API,
+     * meaning they can be used with {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)}
+     * and {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
+     *
+     * @param <T> the API type
+     * @param <E> the registry entry type
+     * @param <B> the builder type
+     */
+    @ApiStatus.Experimental
+    interface Modifiable<T, E, B extends RegistryBuilder<T>> extends RegistryElement.Buildable<T, E, B> {
+    }
 }

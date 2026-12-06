@@ -11,5 +11,5 @@ import org.jetbrains.annotations.ApiStatus;
  * @see WorldClocks
  */
 @ApiStatus.NonExtendable
-public interface WorldClock extends RegistryElement.Buildable<WorldClock, WorldClockRegistryEntry, WorldClockRegistryEntry.Builder>, Keyed {
+public interface WorldClock extends RegistryElement.Modifiable<WorldClock, WorldClockRegistryEntry, WorldClockRegistryEntry.Builder>, Keyed {
 }

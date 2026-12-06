@@ -47,7 +47,7 @@ public interface Pig extends Steerable, Vehicle {
     /**
      * Represents the variant of a pig.
      */
-    interface Variant extends RegistryElement.Buildable<Variant, PigVariantRegistryEntry, PigVariantRegistryEntry.Builder>, Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, PigVariantRegistryEntry, PigVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - PigVariant
         Variant COLD = getVariant("cold");
@@ -65,7 +65,7 @@ public interface Pig extends Steerable, Vehicle {
     /**
      * Represents the sound variant of a pig.
      */
-    interface SoundVariant extends RegistryElement.Buildable<SoundVariant, PigSoundVariantRegistryEntry, PigSoundVariantRegistryEntry.Builder>, Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, PigSoundVariantRegistryEntry, PigSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - PigSoundVariant
         SoundVariant BIG = getSoundVariant("big");

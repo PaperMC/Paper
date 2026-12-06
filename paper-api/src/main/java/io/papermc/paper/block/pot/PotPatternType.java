@@ -7,5 +7,5 @@ import org.bukkit.Keyed;
 /**
  * A pot pattern on a decorated pot.
  */
-public interface PotPatternType extends RegistryElement.Buildable<PotPatternType, DecoratedPotPatternRegistryEntry, DecoratedPotPatternRegistryEntry.Builder>, Keyed {
+public interface PotPatternType extends RegistryElement.Modifiable<PotPatternType, DecoratedPotPatternRegistryEntry, DecoratedPotPatternRegistryEntry.Builder>, Keyed {
 }

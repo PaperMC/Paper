@@ -137,7 +137,7 @@ public interface SulfurCube extends AbstractCubeMob, Shearable, Bucketable, Agea
      * which define a lot of possible behavior and interaction
      * throughout its lifetime.
      */
-    interface Archetype extends RegistryElement.Buildable<Archetype, SulfurCubeArchetypeRegistryEntry, SulfurCubeArchetypeRegistryEntry.Builder>, Keyed {
+    interface Archetype extends RegistryElement.Modifiable<Archetype, SulfurCubeArchetypeRegistryEntry, SulfurCubeArchetypeRegistryEntry.Builder>, Keyed {
 
         // Start generate - SulfurCubeArchetype
         Archetype BOUNCY = getArchetype("bouncy");

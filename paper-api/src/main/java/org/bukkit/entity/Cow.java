@@ -47,7 +47,7 @@ public interface Cow extends AbstractCow {
     /**
      * Represents the variant of a cow.
      */
-    interface Variant extends RegistryElement.Buildable<Variant, CowVariantRegistryEntry, CowVariantRegistryEntry.Builder>, Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, CowVariantRegistryEntry, CowVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - CowVariant
         Variant COLD = getVariant("cold");
@@ -65,7 +65,7 @@ public interface Cow extends AbstractCow {
     /**
      * Represents the sound variant of a cow.
      */
-    interface SoundVariant extends RegistryElement.Buildable<SoundVariant, CowSoundVariantRegistryEntry, CowSoundVariantRegistryEntry.Builder>, Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, CowSoundVariantRegistryEntry, CowSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - CowSoundVariant
         SoundVariant CLASSIC = getSoundVariant("classic");

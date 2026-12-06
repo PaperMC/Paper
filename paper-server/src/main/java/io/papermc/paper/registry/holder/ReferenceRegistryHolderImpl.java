@@ -9,15 +9,23 @@ import java.util.function.Function;
 import net.minecraft.core.Holder;
 import org.bukkit.Keyed;
 import org.bukkit.craftbukkit.CraftRegistry;
+import org.jspecify.annotations.Nullable;
 
-record ReferenceRegistryHolderImpl<API extends Keyed & RegistryElement.Buildable<API, ENTRY, ?>, ENTRY, M>( // TODO remove Keyed
-    RegistryKey<API> registryKey,
-    Holder.Reference<M> holder,
-    Function<M, ? extends ENTRY> entryCreator
-) implements PaperReferenceHolder<API, ENTRY, M> {
+final class ReferenceRegistryHolderImpl<API extends Keyed & RegistryElement.Buildable<API, ENTRY, ?>, ENTRY, M> implements PaperReferenceHolder<API, ENTRY, M> { // TODO remove Keyed
+
+    private final RegistryKey<API> registryKey;
+    private final Holder.Reference<M> holder;
+    private final Function<M, ? extends ENTRY> entryCreator;
 
     ReferenceRegistryHolderImpl(final Holder.Reference<M> holder, final Function<M, ? extends ENTRY> entryCreator) {
-        this(PaperRegistries.registryFromNms(holder.key().registryKey()), holder, entryCreator);
+        this.registryKey = PaperRegistries.registryFromNms(holder.key().registryKey());
+        this.holder = holder;
+        this.entryCreator = entryCreator;
+    }
+
+    @Override
+    public RegistryKey<API> registryKey() {
+        return this.registryKey;
     }
 
     @Override
@@ -46,5 +54,21 @@ record ReferenceRegistryHolderImpl<API extends Keyed & RegistryElement.Buildable
     public ENTRY entry() {
         this.checkBound();
         return this.entryCreator.apply(this.holder.value());
+    }
+
+    // equality is based only on the referenced key, see RegistryHolder.Reference
+    @Override
+    public boolean equals(final @Nullable Object o) {
+        return this == o || (o instanceof final RegistryHolder.Reference<?, ?> other && this.key().equals(other.key()));
+    }
+
+    @Override
+    public int hashCode() {
+        return this.key().hashCode();
+    }
+
+    @Override
+    public String toString() {
+        return "ReferenceRegistryHolder[key=" + this.key() + "]";
     }
 }
