@@ -166,7 +166,7 @@ public final class LegacySpigotConfig {
             .addAction(settings("save-user-cache-on-stop-only"), moveParent("players"))
             .addAction(settings("netty-threads"), moveParent("misc"))
             .addAction(settings("sample-count"), moveParent("players"))
-            .addAction(settings("player-shuffle"), move(path("players", "connection-shuffle")))
+            .addAction(settings("player-shuffle"), move(path("players", "connection-shuffle-interval")))
             .addAction(settings("attribute", "maxAbsorption", "max"), move(path("attributes", "overrides", "minecraft:max_absorption", "max")))
             .addAction(settings("attribute", "maxHealth", "max"), move(path("attributes", "overrides", "minecraft:max_health", "max")))
             .addAction(settings("attribute", "movementSpeed", "max"), move(path("attributes", "overrides", "minecraft:movement_speed", "max")))

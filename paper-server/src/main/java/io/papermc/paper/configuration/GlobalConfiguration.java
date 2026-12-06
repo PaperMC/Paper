@@ -112,13 +112,12 @@ public class GlobalConfiguration extends ConfigurationPart {
             public Component outdatedClient = Component.translatable("multiplayer.disconnect.outdated_client");
             public Component outdatedServer = Component.translatable("multiplayer.disconnect.outdated_server");
             public Component restart = Component.text("Server is restarting");
+            public Component shutdown = Component.translatable("multiplayer.disconnect.server_shutdown");
         }
 
         public Component noPermission = Component.text("I'm sorry, but you do not have permission to perform this command. Please contact the server administrators if you believe that this is in error.", NamedTextColor.RED);
         public boolean useDisplayNameInQuitMessage = false;
         public boolean sendCommandParseFailureMessage = true;
-        @Comment("Broadcast to players when the server shuts down.")
-        public Component shutdown = Component.translatable("multiplayer.disconnect.server_shutdown");
     }
 
     public Spark spark;
@@ -373,7 +372,8 @@ public class GlobalConfiguration extends ConfigurationPart {
         public boolean saveUserCacheOnStopOnly = false;
         @Constraint(Constraints.Positive.class)
         public int sampleCount = 12;
-        public int connectionShuffle = 0;
+        @Comment("Ticks between shuffles of the order player connections are ticked in. Set to 0 to disable.")
+        public int connectionShuffleInterval = 0;
         public class AutoSave extends ConfigurationPart {
             public int rate = -1;
             private int maxPerTick = -1;

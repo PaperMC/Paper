@@ -54,7 +54,7 @@ public final class LegacyBukkitConfig {
             })
             .addAction(settings("shutdown-message"), move(
                 miniMessageWithTranslatable("Server closed"::equals, translatable("multiplayer.disconnect.server_shutdown")),
-                path("messages", "shutdown")
+                path("messages", "kick", "shutdown")
             ))
             .addAction(path("chunk-gc", "period-in-ticks"), move(path("chunk-system", "plugin-loaded-chunk-timeout")))
             .addAction(path("ticks-per", "autosave"), move(path("misc", "auto-save-interval")))

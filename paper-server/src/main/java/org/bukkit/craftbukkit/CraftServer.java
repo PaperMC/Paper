@@ -1603,13 +1603,13 @@ public final class CraftServer implements Server {
 
     @Override
     public net.kyori.adventure.text.Component shutdownMessage() {
-        return GlobalConfiguration.get().messages.shutdown;
+        return GlobalConfiguration.get().messages.kick.shutdown;
     }
 
     @Override
     @Deprecated // Paper
     public String getShutdownMessage() {
-        return CraftChatMessage.fromComponent(PaperAdventure.asVanilla(GlobalConfiguration.get().messages.shutdown));
+        return CraftChatMessage.fromComponent(PaperAdventure.asVanilla(GlobalConfiguration.get().messages.kick.shutdown));
     }
 
     @Override

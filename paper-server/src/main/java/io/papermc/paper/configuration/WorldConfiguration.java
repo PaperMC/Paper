@@ -772,10 +772,12 @@ public class WorldConfiguration extends ConfigurationPart {
         public int grassSpread = 1;
         @Comment("Ticks between hopper transfer attempts.")
         public int hopperTransfer = 8;
-        @Comment("Ticks between hopper pickup checks.")
+        @Comment("""
+            Ticks a hopper waits before trying again after it could not move any item. 1 tries every tick, like vanilla.
+            Keep this below hopper-transfer, otherwise a hopper can miss items that the hopper above it pushes onwards first.""")
         public int hopperCheck = 1;
-        @Comment("Ticks between hanging entity (item frame, painting) validity checks.")
-        public int hangingTickFrequency = 100;
+        @Comment("Ticks between checks whether a hanging entity (item frame, painting) is still attached.")
+        public int hangingEntityCheck = 100;
 
         public int containerUpdate = 1;
         public int mobSpawner = 1;
@@ -783,6 +785,19 @@ public class WorldConfiguration extends ConfigurationPart {
         public int dryFarmland = 1;
         public Table<EntityType<?>, String, Integer> sensor = Util.make(HashBasedTable.create(), table -> table.put(EntityTypes.VILLAGER, "secondarypoisensor", 40));
         public Table<EntityType<?>, String, Integer> behavior = Util.make(HashBasedTable.create(), table -> table.put(EntityTypes.VILLAGER, "validatenearbypoi", -1));
+
+        @PostProcess
+        private void postProcess() {
+            if (Configurations.WORLD_DEFAULTS_KEY.equals(WorldConfiguration.this.worldKey)) {
+                return; // reported for each world that ends up with these values
+            }
+            if (this.hopperCheck > 1 && this.hopperCheck >= this.hopperTransfer) {
+                LOGGER.warn(
+                    "tick-rates.hopper-check ({}) is not below tick-rates.hopper-transfer ({}) in world {}. Stacked hoppers, such as item filters, can miss items; use a value from 1 to {}.",
+                    this.hopperCheck, this.hopperTransfer, WorldConfiguration.this.worldKey, Math.max(1, this.hopperTransfer - 1)
+                );
+            }
+        }
     }
 
     @Setting(FeatureSeedsGeneration.FEATURE_SEEDS_KEY)

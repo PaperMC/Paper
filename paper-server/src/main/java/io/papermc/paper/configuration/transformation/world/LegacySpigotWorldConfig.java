@@ -114,7 +114,7 @@ public final class LegacySpigotWorldConfig {
             // tick rates
             .addAction(path("ticks-per", "hopper-transfer"), move(path("tick-rates", "hopper-transfer")))
             .addAction(path("ticks-per", "hopper-check"), move(path("tick-rates", "hopper-check")))
-            .addAction(path("hanging-tick-frequency"), move(path("tick-rates", "hanging-tick-frequency")))
+            .addAction(path("hanging-tick-frequency"), move(path("tick-rates", "hanging-entity-check")))
             .addAction(path("max-tick-time"), remove())
             // fixes
             .addAction(path("max-tnt-per-tick"), move(path("fixes", "max-tnt-per-tick")))
