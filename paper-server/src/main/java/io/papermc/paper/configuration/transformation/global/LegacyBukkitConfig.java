@@ -56,7 +56,7 @@ public final class LegacyBukkitConfig {
                 miniMessageWithTranslatable("Server closed"::equals, translatable("multiplayer.disconnect.server_shutdown")),
                 path("messages", "shutdown")
             ))
-            .addAction(path("chunk-gc", "period-in-ticks"), move(path("chunk-system", "plugin-ticket-timeout")))
+            .addAction(path("chunk-gc", "period-in-ticks"), move(path("chunk-system", "plugin-loaded-chunk-timeout")))
             .addAction(path("ticks-per", "autosave"), move(path("misc", "auto-save-interval")))
             .addAction(path("worlds", ConfigurationTransformation.WILDCARD_OBJECT, "generator"), intoGenerators())
             .addAction(path("worlds", ConfigurationTransformation.WILDCARD_OBJECT, "biome-provider"), intoGenerators())

@@ -435,7 +435,7 @@ public final class CraftServer implements Server {
         this.console.autosavePeriod = config.misc.autoSaveInterval;
         final Boolean deprecatedVerbose = config.misc.deprecatedVerbose.value();
         this.warningState = deprecatedVerbose == null ? WarningState.DEFAULT : deprecatedVerbose ? WarningState.ON : WarningState.OFF;
-        TicketType.PLUGIN_TYPE_TIMEOUT = config.chunkSystem.pluginTicketTimeout;
+        TicketType.PLUGIN_TYPE_TIMEOUT = config.chunkSystem.pluginLoadedChunkTimeout;
         this.minimumAPI = ApiVersion.getOrCreateVersion(config.misc.minimumApi);
         for (final ServerLevel world : this.console.getAllLevels()) {
             for (final SpawnCategory spawnCategory : SpawnCategory.values()) {

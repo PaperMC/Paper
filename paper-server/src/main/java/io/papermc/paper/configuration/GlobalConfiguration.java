@@ -299,8 +299,8 @@ public class GlobalConfiguration extends ConfigurationPart {
 
         public int ioThreads = -1;
         public int workerThreads = -1;
-        @Comment("Ticks a chunk stays loaded after a plugin ticket for it is added.")
-        public int pluginTicketTimeout = 600;
+        @Comment("Ticks a chunk stays loaded after a plugin loads it through World#loadChunk. Does not affect plugin chunk tickets.")
+        public int pluginLoadedChunkTimeout = 600;
 
         @PostProcess
         private void postProcess() {
