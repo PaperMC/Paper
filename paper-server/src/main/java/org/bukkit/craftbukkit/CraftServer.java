@@ -2971,4 +2971,9 @@ public final class CraftServer implements Server {
     public void allowPausing(final Plugin plugin, final boolean value) {
         this.console.addPluginAllowingSleep(plugin.getName(), value);
     }
+
+    @Override
+    public String getContact() {
+        return this.getHandle().getServer().server.getContact();
+    }
 }
