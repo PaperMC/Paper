@@ -119,6 +119,10 @@ public abstract class Configurations<G, W> {
     }
 
     private void trySaveFileNode(YamlConfigurationLoader loader, ConfigurationNode node, String filename) throws ConfigurateException {
+        // The header is read as the comment of the first node, don't write it out a second time
+        if (node.node(Configuration.VERSION_FIELD) instanceof final CommentedConfigurationNode version) {
+            version.comment(null);
+        }
         try {
             loader.save(node);
         } catch (ConfigurateException ex) {

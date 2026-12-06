@@ -17,7 +17,7 @@ public final class ConfigurationLoaders {
             .nodeStyle(NodeStyle.BLOCK)
             .headerMode(HeaderMode.PRESET)
             .commentsEnabled(true)
-            .blankLineStyle(BlankLineStyle.AFTER_NESTED)
+            .blankLineStyle(BlankLineStyle.ROOT_CHILDREN)
             .defaultOptions(options -> options.mapFactory(MapFactories.sortedNatural()));
     }
 
