@@ -1,5 +1,6 @@
 package org.bukkit.inventory;
 
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.world.flag.FeatureDependant;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
@@ -29,7 +30,7 @@ import org.jspecify.annotations.Nullable;
  * created and viewed by the player.
  */
 @NullMarked
-public interface MenuType extends Keyed, FeatureDependant {
+public interface MenuType extends RegistryElement<MenuType>, Keyed, FeatureDependant {
 
     /**
      * A MenuType which represents a chest with 1 row.

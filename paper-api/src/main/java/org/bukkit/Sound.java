@@ -1,12 +1,19 @@
 package org.bukkit;
 
 import com.google.common.base.Preconditions;
+import io.papermc.paper.registry.RegistryBuilderFactory;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.RegistryBuilderProvider;
+import io.papermc.paper.registry.data.SoundEventRegistryEntry;
 import java.util.Locale;
+import java.util.function.Consumer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.util.OldEnum;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An interface of Sounds the server is able to send to players.
@@ -21,7 +28,29 @@ import org.jetbrains.annotations.NotNull;
  * guarantee values will not be removed from this interface. As such, you should not
  * depend on the ordinal values of this class.
  */
-public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.Sound.Type { // Paper - implement Sound.Type
+@NullMarked
+public interface Sound extends RegistryElement.Inlineable<Sound, SoundEventRegistryEntry, SoundEventRegistryEntry.Builder>, OldEnum<Sound>, Keyed, net.kyori.adventure.sound.Sound.Type { // Paper - implement Sound.Type
+
+    /**
+     * Creates an inlined sound event.
+     *
+     * @param key the sound location
+     * @param range an optional fixed range
+     * @return the created sound
+     */
+    static Sound create(final Key key, final @Nullable Float range) {
+        return create(builder -> builder.empty().location(key).fixedRange(range));
+    }
+
+    /**
+     * Creates an inlined sound event.
+     *
+     * @param value a consumer for the builder factory
+     * @return the created sound
+     */
+    static Sound create(final Consumer<RegistryBuilderFactory<Sound, ? extends SoundEventRegistryEntry.Builder>> value) {
+        return RegistryBuilderProvider.instance().create(RegistryKey.SOUND_EVENT, value);
+    }
 
     // Start generate - Sound
     Sound AMBIENT_BASALT_DELTAS_ADDITIONS = getSound("ambient.basalt_deltas.additions");
@@ -4123,8 +4152,7 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound WEATHER_RAIN_ABOVE = getSound("weather.rain.above");
     // End generate - Sound
 
-    @NotNull
-    private static Sound getSound(@NotNull @KeyPattern.Value String key) {
+    private static Sound getSound(@KeyPattern.Value String key) {
         return Registry.SOUNDS.getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
     }
 
@@ -4133,9 +4161,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
      * @return the sound with the given name.
      * @deprecated only for backwards compatibility, use {@link Registry#get(NamespacedKey)} instead.
      */
-    @NotNull
     @Deprecated(since = "1.21.3", forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.22") // Paper - will be removed via asm-utils
-    static Sound valueOf(@NotNull String name) {
+    static Sound valueOf(String name) {
         final NamespacedKey key = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
         Sound sound;
 
@@ -4160,19 +4187,38 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     // Paper start - deprecate getKey
     /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#SOUNDS}. Sounds
-     * can exist without a key.
+     * @deprecated use {@link #location()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
-    @NotNull NamespacedKey getKey();
+    NamespacedKey getKey();
     // Paper end - deprecate getKey
+
+    /**
+     * Gets the location of this sound, the key of the sound resource played on the client.
+     * <p>
+     * This is available for all sounds, including inlined sounds that are not registered
+     * (see {@link #create(Key, Float)}). For registered sounds, this is always the same
+     * as the key in the registry.
+     *
+     * @return the sound location
+     */
+    @ApiStatus.Experimental
+    Key location();
+
+    /**
+     * Gets the fixed range, a radius in block which this sound is audible.
+     * The computed range will depends on the volume when this value is not defined.
+     *
+     * @return the fixed range
+     */
+    @Nullable Float getFixedRange();
 
     /**
      * @return an array of all known sounds.
      * @deprecated use {@link Registry#stream()}.
      */
-    @NotNull
     @Deprecated(since = "1.21.3", forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.22") // Paper - will be removed via asm-utils
     static Sound[] values() {
         return Registry.SOUNDS.stream().toArray(Sound[]::new);
@@ -4180,13 +4226,17 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     // Paper start
     /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#SOUNDS}. Sounds
-     * can exist without a key.
+     * Returns the {@link #location()} of this sound, to implement
+     * {@link net.kyori.adventure.sound.Sound.Type}.
+     *
+     * @return the sound location
+     * @deprecated use {@link #location()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
-    default net.kyori.adventure.key.@NotNull Key key() {
-        return this.getKey();
+    default Key key() {
+        return this.location();
     }
     // Paper end
 }

@@ -5,8 +5,9 @@ import com.google.common.collect.Lists;
 import io.papermc.paper.registry.PaperRegistries;
 import io.papermc.paper.registry.PaperRegistryBuilder;
 import io.papermc.paper.registry.RegistryKey;
-import io.papermc.paper.registry.TypedKey;
 import io.papermc.paper.registry.data.util.Conversions;
+import io.papermc.paper.registry.holder.PaperRegistryHolders;
+import io.papermc.paper.registry.holder.RegistryHolder;
 import io.papermc.paper.registry.set.PaperRegistrySets;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import io.papermc.paper.util.MCUtil;
@@ -120,8 +121,8 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
     public SoundSettings soundSettings() {
         asConfigured(this.soundSettings, "soundSettings");
         return SoundSettings.of(
-            this.soundSettings.hitSound().<TypedKey<Sound>>map(sound -> PaperRegistries.fromNms(sound.unwrapKey().orElseThrow())).orElse(null),
-            this.soundSettings.pushSound().<TypedKey<Sound>>map(sound -> PaperRegistries.fromNms(sound.unwrapKey().orElseThrow())).orElse(null),
+            this.soundSettings.hitSound().<RegistryHolder<Sound, SoundEventRegistryEntry>>map(sound -> PaperRegistryHolders.create(RegistryKey.SOUND_EVENT, sound, this.conversions)).orElse(null),
+            this.soundSettings.pushSound().<RegistryHolder<Sound, SoundEventRegistryEntry>>map(sound -> PaperRegistryHolders.create(RegistryKey.SOUND_EVENT, sound, this.conversions)).orElse(null),
             this.soundSettings.pushSoundImpulseThreshold(),
             this.soundSettings.pushSoundCooldown()
         );
@@ -188,8 +189,8 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
         @Override
         public Builder soundSettings(final SoundSettings settings) {
             this.soundSettings = new SulfurCubeArchetype.SoundSettings(
-                Optional.ofNullable(settings.hitSound()).map(sound -> this.conversions.getReferenceHolder(PaperRegistries.toNms(sound))),
-                Optional.ofNullable(settings.pushSound()).map(sound -> this.conversions.getReferenceHolder(PaperRegistries.toNms(sound))),
+                Optional.ofNullable(settings.hitSound()).map(sound -> PaperRegistryHolders.convert(sound, this.conversions)),
+                Optional.ofNullable(settings.pushSound()).map(sound -> PaperRegistryHolders.convert(sound, this.conversions)),
                 settings.pushSoundImpulseThreshold(),
                 settings.pushSoundCooldown()
             );
