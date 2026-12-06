@@ -440,6 +440,8 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
 
     ItemType.Typed<ItemMeta> BRICKS = getItemType("bricks");
 
+    ItemType.Typed<ItemMeta> BRITTLE_ICE = getItemType("brittle_ice");
+
     ItemType.Typed<BannerMeta> BROWN_BANNER = getItemType("brown_banner");
 
     ItemType.Typed<ItemMeta> BROWN_BED = getItemType("brown_bed");
@@ -519,6 +521,14 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     ItemType.Typed<ItemMeta> CAKE = getItemType("cake");
 
     ItemType.Typed<ItemMeta> CALCITE = getItemType("calcite");
+
+    ItemType.Typed<ItemMeta> CALCITE_PILLAR = getItemType("calcite_pillar");
+
+    ItemType.Typed<ItemMeta> CALCITE_SLAB = getItemType("calcite_slab");
+
+    ItemType.Typed<ItemMeta> CALCITE_STAIRS = getItemType("calcite_stairs");
+
+    ItemType.Typed<ItemMeta> CALCITE_WALL = getItemType("calcite_wall");
 
     ItemType.Typed<BlockStateMeta> CALIBRATED_SCULK_SENSOR = getItemType("calibrated_sculk_sensor");
 
@@ -612,6 +622,8 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
 
     ItemType.Typed<ItemMeta> CHISELED_NETHER_BRICKS = getItemType("chiseled_nether_bricks");
 
+    ItemType.Typed<ItemMeta> CHISELED_PACKED_ICE = getItemType("chiseled_packed_ice");
+
     ItemType.Typed<ItemMeta> CHISELED_POLISHED_BLACKSTONE = getItemType("chiseled_polished_blackstone");
 
     ItemType.Typed<ItemMeta> CHISELED_QUARTZ_BLOCK = getItemType("chiseled_quartz_block");
@@ -621,6 +633,8 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     ItemType.Typed<ItemMeta> CHISELED_RESIN_BRICKS = getItemType("chiseled_resin_bricks");
 
     ItemType.Typed<ItemMeta> CHISELED_SANDSTONE = getItemType("chiseled_sandstone");
+
+    ItemType.Typed<ItemMeta> CHISELED_SOULSHALE = getItemType("chiseled_soulshale");
 
     ItemType.Typed<ItemMeta> CHISELED_STONE_BRICKS = getItemType("chiseled_stone_bricks");
 
@@ -1236,6 +1250,8 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
 
     ItemType.Typed<ItemMeta> FROGSPAWN = getItemType("frogspawn");
 
+    ItemType.Typed<SpawnEggMeta> FROSTBITE_SPAWN_EGG = getItemType("frostbite_spawn_egg");
+
     ItemType.Typed<BlockStateMeta> FURNACE = getItemType("furnace");
 
     ItemType.Typed<ItemMeta> FURNACE_MINECART = getItemType("furnace_minecart");
@@ -1459,6 +1475,12 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     ItemType.Typed<SpawnEggMeta> HUSK_SPAWN_EGG = getItemType("husk_spawn_egg");
 
     ItemType.Typed<ItemMeta> ICE = getItemType("ice");
+
+    ItemType.Typed<ItemMeta> ICE_BALL = getItemType("ice_ball");
+
+    ItemType.Typed<ItemMeta> ICE_CRYSTAL = getItemType("ice_crystal");
+
+    ItemType.Typed<ItemMeta> ICICLE = getItemType("icicle");
 
     ItemType.Typed<ItemMeta> INFESTED_CHISELED_STONE_BRICKS = getItemType("infested_chiseled_stone_bricks");
 
@@ -1910,6 +1932,8 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
 
     ItemType.Typed<ItemMeta> MUSIC_DISC_FAR = getItemType("music_disc_far");
 
+    ItemType.Typed<ItemMeta> MUSIC_DISC_FLURRY = getItemType("music_disc_flurry");
+
     ItemType.Typed<ItemMeta> MUSIC_DISC_LAVA_CHICKEN = getItemType("music_disc_lava_chicken");
 
     ItemType.Typed<ItemMeta> MUSIC_DISC_MALL = getItemType("music_disc_mall");
@@ -2134,6 +2158,14 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
 
     ItemType.Typed<ItemMeta> PACKED_ICE = getItemType("packed_ice");
 
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICK_SLAB = getItemType("packed_ice_brick_slab");
+
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICK_STAIRS = getItemType("packed_ice_brick_stairs");
+
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICK_WALL = getItemType("packed_ice_brick_wall");
+
+    ItemType.Typed<ItemMeta> PACKED_ICE_BRICKS = getItemType("packed_ice_bricks");
+
     ItemType.Typed<ItemMeta> PACKED_MUD = getItemType("packed_mud");
 
     ItemType.Typed<ItemMeta> PAINTING = getItemType("painting");
@@ -2301,6 +2333,22 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     ItemType.Typed<ItemMeta> POLISHED_BLACKSTONE_STAIRS = getItemType("polished_blackstone_stairs");
 
     ItemType.Typed<ItemMeta> POLISHED_BLACKSTONE_WALL = getItemType("polished_blackstone_wall");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE = getItemType("polished_calcite");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICK_SLAB = getItemType("polished_calcite_brick_slab");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICK_STAIRS = getItemType("polished_calcite_brick_stairs");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICK_WALL = getItemType("polished_calcite_brick_wall");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_BRICKS = getItemType("polished_calcite_bricks");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_SLAB = getItemType("polished_calcite_slab");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_STAIRS = getItemType("polished_calcite_stairs");
+
+    ItemType.Typed<ItemMeta> POLISHED_CALCITE_WALL = getItemType("polished_calcite_wall");
 
     ItemType.Typed<ItemMeta> POLISHED_CINNABAR = getItemType("polished_cinnabar");
 
@@ -2757,6 +2805,14 @@ public interface ItemType extends Keyed, Translatable, net.kyori.adventure.trans
     ItemType.Typed<ItemMeta> SNOW = getItemType("snow");
 
     ItemType.Typed<ItemMeta> SNOW_BLOCK = getItemType("snow_block");
+
+    ItemType.Typed<ItemMeta> SNOW_BRICK_SLAB = getItemType("snow_brick_slab");
+
+    ItemType.Typed<ItemMeta> SNOW_BRICK_STAIRS = getItemType("snow_brick_stairs");
+
+    ItemType.Typed<ItemMeta> SNOW_BRICK_WALL = getItemType("snow_brick_wall");
+
+    ItemType.Typed<ItemMeta> SNOW_BRICKS = getItemType("snow_bricks");
 
     ItemType.Typed<SpawnEggMeta> SNOW_GOLEM_SPAWN_EGG = getItemType("snow_golem_spawn_egg");
 

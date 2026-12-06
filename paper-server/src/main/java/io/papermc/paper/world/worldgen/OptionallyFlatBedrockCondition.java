@@ -17,6 +17,7 @@ import net.minecraft.world.level.levelgen.material.condition.ConditionEvaluator;
 import net.minecraft.world.level.levelgen.material.condition.MaterialCondition;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.framework.qual.DefaultQualifier;
+import java.util.Objects;
 
 // Modelled off of net.minecraft.world.level.levelgen.material.condition.VerticalGradientCondition
 // Flat bedrock generator settings
@@ -45,7 +46,7 @@ public record OptionallyFlatBedrockCondition(Identifier randomName, VerticalAnch
 
     @Override
     public ConditionEvaluator compile(final MaterialRuleContext ruleContext) {
-        final boolean hasFlatBedrock = ruleContext.context.level().paperConfig().environment.generateFlatBedrock;
+        final boolean hasFlatBedrock = Objects.requireNonNull(ruleContext.serverLevel, "MaterialRuleContext was initialized without a Level, but MaterialRuleContext#level was accessed").paperConfig().environment.generateFlatBedrock;
         final int tempTrueAtAndBelowY = ruleContext.resolveAnchorY(this.trueAtAndBelow);
         final int tempFalseAtAndAboveY = ruleContext.resolveAnchorY(this.falseAtAndAbove);
 

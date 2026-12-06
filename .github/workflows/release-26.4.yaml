@@ -1,0 +1,69 @@
+# Release workflow - Release name, publish stage (and if needed, dev branch) need to be changed on Minecraft updates
+name: Release 26.4
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - dev/26.4
+
+permissions:
+  contents: read
+
+env:
+  # Possible values with increasing parts: api, dev-bundle, full
+  PUBLISH_STAGE: api
+
+concurrency:
+  cancel-in-progress: false
+  group: ${{ github.workflow }}
+
+jobs:
+  release:
+    # guard for manual dispatch
+    if: ${{ github.event_name == 'push' || github.ref == 'refs/heads/main' }}
+    runs-on: namespace-profile-linux-default
+    timeout-minutes: 30
+    #env:
+    #  BUILD_NUMBER: ${{ github.run_number }}
+    steps:
+      - name: "environment"
+        run: |
+          case "$PUBLISH_STAGE" in
+            api|dev-bundle|full) ;;
+            *) echo "::error::Unknown PUBLISH_STAGE '$PUBLISH_STAGE'"; exit 1 ;;
+          esac
+          echo "BUILD_NUMBER=${GITHUB_RUN_NUMBER}" >> "$GITHUB_ENV"
+          echo "BUILD_STARTED_AT=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+
+      - name: "git / checkout"
+        uses: namespacelabs/nscloud-checkout-action@66f2dc6f6c42a8ac6c4e53473c4840006822831e # v9.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: papermc/ci/setup-gradle@main
+
+      - uses: papermc/ci/build-paper@main
+        with:
+          api_only: ${{ env.PUBLISH_STAGE == 'api' }}
+
+      - if: ${{ !cancelled() }}
+        uses: papermc/ci/upload-event-data@main
+        with:
+          path: ${{ github.event_path }}
+
+      - if: ${{ !cancelled() }}
+        uses: papermc/ci/upload-test-results@main
+
+      - if: ${{ env.PUBLISH_STAGE == 'full' }}
+        uses: papermc/ci/publish-fill@main
+        with:
+          fill_api_url: ${{ secrets.FILL_API_URL }}
+          fill_api_key: ${{ secrets.FILL_API_KEY }}
+
+      - uses: papermc/ci/publish-maven@main
+        with:
+          maven_username: ${{ secrets.ARTIFACTORY_USERNAME }}
+          maven_password: ${{ secrets.ARTIFACTORY_PASSWORD }}
+          maven_tasks: ${{ env.PUBLISH_STAGE == 'api' && ':paper-api:publish' || '-PpublishDevBundle :paper-api:publish publishDevBundlePublicationToPaperReleasesRepository' }}

@@ -15,7 +15,7 @@ plugins {
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.3+build.2")
+    mache("io.papermc:mache:26.4-rc-1+build.1")
     paperclip("io.papermc:paperclip:3.0.4")
 }
 
@@ -23,9 +23,9 @@ paperweight {
     minecraftVersion = providers.gradleProperty("mcVersion")
     gitFilePatches = false
 
-    updatingMinecraft {
-        //oldPaperCommit = "e5fe71723e2ffde7cc9fafc085ac3bb73e63175e"
-    }
+    //updatingMinecraft {
+    //    oldPaperCommit = "26e0e6344fe7625e70cdf32b89e7aea11d6fb3b2"
+    //}
 }
 
 paperCheckstyle {
@@ -135,7 +135,7 @@ dependencies {
     runtimeOnly(log4jPlugins.output)
     alsoShade(log4jPlugins.output)
 
-    implementation("com.velocitypowered:velocity-native:4.1.0") {
+    implementation("com.velocitypowered:velocity-native:4.3.2-SNAPSHOT") {
         isTransitive = false
     }
     implementation("io.netty:netty-codec-haproxy:4.2.16.Final") // Add support for proxy protocol

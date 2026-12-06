@@ -89,6 +89,13 @@ public final class FluidTagKeys {
     public static final TagKey<Fluid> SUPPORTS_SUGAR_CANE_ADJACENTLY = create(key("supports_sugar_cane_adjacently"));
 
     /**
+     * {@code #minecraft:swimmable}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<Fluid> SWIMMABLE = create(key("swimmable"));
+
+    /**
      * {@code #minecraft:water}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions

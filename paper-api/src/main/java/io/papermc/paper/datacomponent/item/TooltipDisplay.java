@@ -19,6 +19,8 @@ public interface TooltipDisplay {
         return ItemComponentTypesBridge.bridge().tooltipDisplay();
     }
 
+    boolean splitLines();
+
     boolean hideTooltip();
 
     Set<DataComponentType> hiddenComponents();
@@ -28,6 +30,9 @@ public interface TooltipDisplay {
      */
     @ApiStatus.NonExtendable
     interface Builder extends DataComponentBuilder<TooltipDisplay> {
+
+        @Contract(value = "_ -> this", mutates = "this")
+        Builder splitLines(boolean splitLines);
 
         @Contract(value = "_ -> this", mutates = "this")
         Builder hideTooltip(boolean hide);

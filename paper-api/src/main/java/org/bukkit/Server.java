@@ -2849,5 +2849,11 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
      * @param value Whether to allow sleeping of the server (defaults to true).
      */
     void allowPausing(@NotNull org.bukkit.plugin.Plugin plugin, boolean value);
-    // Paper end - API to check if the server is sleeping
+
+    /**
+     * Returns the contact information for the server.
+     *
+     * @return The contact information, or null if not set
+     */
+    @Nullable String getContact();
 }

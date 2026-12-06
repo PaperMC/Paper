@@ -55,7 +55,7 @@ public final class PaperLegacyStatusClient implements StatusClient {
             SocketAddress address, int protocolVersion, @Nullable InetSocketAddress virtualHost) {
 
         PaperServerListPingEvent event = new PaperServerListPingEventImpl(server,
-                new PaperLegacyStatusClient(address, protocolVersion, virtualHost), Byte.MAX_VALUE, null);
+                new PaperLegacyStatusClient(address, protocolVersion, virtualHost), Byte.MAX_VALUE, null, null);
         server.server.getPluginManager().callEvent(event);
 
         if (event.isCancelled()) {

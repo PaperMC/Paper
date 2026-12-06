@@ -1,15 +1,18 @@
 package com.destroystokyo.paper.event.server;
 
-import static java.util.Objects.requireNonNull;
-
 import com.destroystokyo.paper.network.StatusClient;
 import com.destroystokyo.paper.profile.PlayerProfile;
 import com.destroystokyo.paper.profile.ProfileProperty;
 import com.google.common.base.Preconditions;
 import io.papermc.paper.util.TransformingRandomAccessList;
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -17,53 +20,57 @@ import org.bukkit.event.Cancellable;
 import org.bukkit.event.server.ServerListPingEvent;
 import org.bukkit.profile.PlayerTextures;
 import org.bukkit.util.CachedServerIcon;
-
-import java.util.ArrayList;
-import java.util.Iterator;
-import java.util.List;
-import java.util.NoSuchElementException;
-import java.util.UUID;
-
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
+
+import static java.util.Objects.requireNonNull;
 
 /**
  * Extended version of {@link ServerListPingEvent} that allows full control
  * of the response sent to the client.
  */
+@NullMarked
 public class PaperServerListPingEvent extends ServerListPingEvent implements Cancellable {
 
-    @NotNull private final StatusClient client;
+    private final StatusClient client;
 
     private int numPlayers;
     private boolean hidePlayers;
-    @NotNull private final List<ListedPlayerInfo> listedPlayers = new ArrayList<>();
-    @NotNull private final TransformingRandomAccessList<ListedPlayerInfo, PlayerProfile> playerSample = new TransformingRandomAccessList<>(
+    private final List<ListedPlayerInfo> listedPlayers = new ArrayList<>();
+    private final TransformingRandomAccessList<ListedPlayerInfo, PlayerProfile> playerSample = new TransformingRandomAccessList<>(
         listedPlayers,
         info -> new UncheckedPlayerProfile(info.name(), info.id()),
         profile -> new ListedPlayerInfo(profile.getName(), profile.getId())
     );
 
-    @NotNull private String version;
+    private String version;
     private int protocolVersion;
 
-    @Nullable private CachedServerIcon favicon;
+    private @Nullable CachedServerIcon favicon;
 
     private boolean cancelled;
 
     private boolean originalPlayerCount = true;
-    private Object[] players;
+    private @Nullable Object @Nullable [] players = null;
 
     @ApiStatus.Internal
-    public PaperServerListPingEvent(@NotNull StatusClient client, @NotNull net.kyori.adventure.text.Component motd, int numPlayers, int maxPlayers,
-                                    @NotNull String version, int protocolVersion, @Nullable CachedServerIcon favicon) {
-        super("", client.getSocketAddress(), motd, numPlayers, maxPlayers);
+    public PaperServerListPingEvent(
+        final StatusClient client,
+        final net.kyori.adventure.text.Component motd,
+        final int numPlayers,
+        final int maxPlayers,
+        final String version,
+        final int protocolVersion,
+        final @Nullable CachedServerIcon favicon,
+        final @Nullable String contact
+    ) {
+        super("", client.getSocketAddress(), motd, numPlayers, maxPlayers, contact);
         this.client = client;
         this.numPlayers = numPlayers;
         this.version = version;
         this.protocolVersion = protocolVersion;
-        setServerIcon(favicon);
+        this.setServerIcon(favicon);
     }
 
     /**
@@ -71,7 +78,6 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *
      * @return The client
      */
-    @NotNull
     public StatusClient getClient() {
         return this.client;
     }
@@ -158,7 +164,6 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *
      * @return The mutable player sample list
      */
-    @NotNull
     public List<ListedPlayerInfo> getListedPlayers() {
         return this.listedPlayers;
     }
@@ -173,7 +178,6 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      * @return The mutable player sample list
      * @deprecated Use {@link #getListedPlayers()}, as this does not contain real player profiles
      */
-    @NotNull
     @Deprecated(forRemoval = true, since = "1.20.6")
     public List<PlayerProfile> getPlayerSample() {
         return this.playerSample;
@@ -184,7 +188,6 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *
      * @return The server version
      */
-    @NotNull
     public String getVersion() {
         return this.version;
     }
@@ -194,7 +197,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *
      * @param version The server version
      */
-    public void setVersion(@NotNull String version) {
+    public void setVersion(final String version) {
         this.version = requireNonNull(version, "version");
     }
 
@@ -215,7 +218,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *
      * @param protocolVersion The protocol version of the server
      */
-    public void setProtocolVersion(int protocolVersion) {
+    public void setProtocolVersion(final int protocolVersion) {
         this.protocolVersion = protocolVersion;
     }
 
@@ -224,8 +227,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      *
      * @return The icon to send to the client, or {@code null} for none
      */
-    @Nullable
-    public CachedServerIcon getServerIcon() {
+    public @Nullable CachedServerIcon getServerIcon() {
         return this.favicon;
     }
 
@@ -281,23 +283,21 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      * </ul>
      * @deprecated the Iterable interface will be removed at some point
      */
-    @NotNull
     @Override
     @Deprecated(forRemoval = true, since = "1.20.6")
     public Iterator<Player> iterator() {
         if (this.players == null) {
-            this.players = getOnlinePlayers();
+            this.players = this.getOnlinePlayers();
         }
 
         return new PlayerIterator();
     }
 
-    protected @NotNull Object @NotNull [] getOnlinePlayers() {
+    protected Object[] getOnlinePlayers() {
         return Bukkit.getOnlinePlayers().toArray();
     }
 
-    @NotNull
-    protected Player getBukkitPlayer(@NotNull Object player) {
+    protected Player getBukkitPlayer(final Object player) {
         return (Player) player;
     }
 
@@ -310,8 +310,11 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
 
         @Override
         public boolean hasNext() {
-            for (; this.next < players.length; this.next++) {
-                if (players[this.next] != null) {
+            if (PaperServerListPingEvent.this.players == null) {
+                return false;
+            }
+            for (; this.next < PaperServerListPingEvent.this.players.length; this.next++) {
+                if (PaperServerListPingEvent.this.players[this.next] != null) {
                     return true;
                 }
             }
@@ -319,16 +322,15 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
             return false;
         }
 
-        @NotNull
         @Override
         public Player next() {
-            if (!hasNext()) {
+            if (!this.hasNext()) {
                 this.player = null;
                 throw new NoSuchElementException();
             }
 
             this.current = this.next++;
-            return this.player = getBukkitPlayer(players[this.current]);
+            return this.player = getBukkitPlayer(PaperServerListPingEvent.this.players[this.current]);
         }
 
         @Override
@@ -341,10 +343,10 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
             this.player = null;
 
             // Remove player from iterator
-            players[this.current] = null;
+            PaperServerListPingEvent.this.players[this.current] = null;
 
             // Remove player from sample
-            getPlayerSample().removeIf(p -> uniqueId.equals(p.getId()));
+            PaperServerListPingEvent.this.getPlayerSample().removeIf(p -> uniqueId.equals(p.getId()));
 
             // Decrement player count
             if (originalPlayerCount) {
@@ -359,7 +361,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
      * @param name name of the listed player
      * @param id   UUID of the listed player
      */
-    public record ListedPlayerInfo(@NotNull String name, @NotNull UUID id) {
+    public record ListedPlayerInfo(String name, UUID id) {
     }
 
     @ApiStatus.Internal
@@ -367,7 +369,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         private String name;
         private UUID uuid;
 
-        public UncheckedPlayerProfile(final @NotNull String name, final @NotNull UUID uuid) {
+        public UncheckedPlayerProfile(final String name, final UUID uuid) {
             Preconditions.checkNotNull(name, "name cannot be null");
             Preconditions.checkNotNull(uuid, "uuid cannot be null");
             this.name = name;
@@ -376,23 +378,23 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
 
         @Override
         public @Nullable UUID getUniqueId() {
-            return uuid;
+            return this.uuid;
         }
 
         @Override
         public @Nullable String getName() {
-            return name;
+            return this.name;
         }
 
         @Override
-        public @NotNull String setName(@Nullable final String name) {
+        public String setName(@Nullable final String name) {
             Preconditions.checkNotNull(name, "name cannot be null");
             return this.name = name;
         }
 
         @Override
         public @Nullable UUID getId() {
-            return uuid;
+            return this.uuid;
         }
 
         @Override
@@ -402,7 +404,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         }
 
         @Override
-        public @NotNull PlayerTextures getTextures() {
+        public PlayerTextures getTextures() {
             throw new UnsupportedOperationException();
         }
 
@@ -412,7 +414,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         }
 
         @Override
-        public @NotNull Set<ProfileProperty> getProperties() {
+        public Set<ProfileProperty> getProperties() {
             throw new UnsupportedOperationException();
         }
 
@@ -422,12 +424,12 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         }
 
         @Override
-        public void setProperty(@NotNull final ProfileProperty property) {
+        public void setProperty(final ProfileProperty property) {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public void setProperties(@NotNull final Collection<ProfileProperty> properties) {
+        public void setProperties(final Collection<ProfileProperty> properties) {
             throw new UnsupportedOperationException();
         }
 
@@ -472,17 +474,17 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         }
 
         @Override
-        public @NotNull CompletableFuture<PlayerProfile> update() {
+        public CompletableFuture<PlayerProfile> update() {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public @NotNull PlayerProfile clone() {
+        public PlayerProfile clone() {
             throw new UnsupportedOperationException();
         }
 
         @Override
-        public @NotNull Map<String, Object> serialize() {
+        public Map<String, Object> serialize() {
             throw new UnsupportedOperationException();
         }
     }

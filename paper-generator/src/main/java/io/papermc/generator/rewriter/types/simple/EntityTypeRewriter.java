@@ -51,6 +51,7 @@ public class EntityTypeRewriter extends EnumRegistryRewriter<EntityType<?>> {
         .put("CommandBlockMinecart", "CommandMinecart")
         .put("TntMinecart", "ExplosiveMinecart")
         .put("FurnaceMinecart", "PoweredMinecart")
+        .put("IceBall", "Iceball")
         .buildOrThrow();
 
     @Deprecated

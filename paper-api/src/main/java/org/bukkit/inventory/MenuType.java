@@ -1,5 +1,6 @@
 package org.bukkit.inventory;
 
+import io.papermc.paper.world.flag.FeatureDependant;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
 import net.kyori.adventure.text.Component;
@@ -12,6 +13,7 @@ import org.bukkit.inventory.view.BrewingStandView;
 import org.bukkit.inventory.view.CrafterView;
 import org.bukkit.inventory.view.EnchantmentView;
 import org.bukkit.inventory.view.FurnaceView;
+import org.bukkit.inventory.view.JukeboxView;
 import org.bukkit.inventory.view.LecternView;
 import org.bukkit.inventory.view.LoomView;
 import org.bukkit.inventory.view.MerchantView;
@@ -27,7 +29,7 @@ import org.jspecify.annotations.Nullable;
  * created and viewed by the player.
  */
 @NullMarked
-public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDependant { // Paper - make FeatureDependant
+public interface MenuType extends Keyed, FeatureDependant {
 
     /**
      * A MenuType which represents a chest with 1 row.
@@ -130,6 +132,10 @@ public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDepe
      * A MenuType which represents a stonecutter.
      */
     MenuType.Typed<StonecutterView, LocationInventoryViewBuilder<StonecutterView>> STONECUTTER = get("stonecutter");
+    /**
+     * A MenuType which represents a Jukebox storage.
+     */
+    MenuType.Typed<JukeboxView, LocationInventoryViewBuilder<JukeboxView>> JUKEBOX = get("jukebox");
 
     /**
      * Typed represents a subtype of {@link MenuType}s that have a known
@@ -150,7 +156,7 @@ public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDepe
          * @param player the player the view belongs to
          * @return the created {@link InventoryView}
          */
-        default V create(HumanEntity player) {
+        default V create(final HumanEntity player) {
             return create(player, (Component) null);
         }
 
@@ -166,10 +172,9 @@ public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDepe
          * @return the created {@link InventoryView}
          * @deprecated Use {@link #create(HumanEntity, Component)} instead.
          */
-        @Deprecated(since = "1.21") // Paper - adventure
+        @Deprecated(since = "1.21")
         V create(HumanEntity player, @Nullable String title);
 
-        // Paper start - adventure
         /**
          * Creates a view of the specified menu type.
          * <p>
@@ -182,12 +187,10 @@ public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDepe
          * @return the created {@link InventoryView}
          */
         V create(HumanEntity player, @Nullable Component title);
-        // Paper end - adventure
 
         B builder();
     }
 
-    // Paper start - adventure
     /**
      * Creates a view of the specified menu type.
      * <p>
@@ -200,7 +203,6 @@ public interface MenuType extends Keyed, io.papermc.paper.world.flag.FeatureDepe
      * @return the created {@link InventoryView}
      */
     InventoryView create(HumanEntity player, @Nullable Component title);
-    // Paper end - adventure
 
     /**
      * Yields this MenuType as a typed version of itself with a plain

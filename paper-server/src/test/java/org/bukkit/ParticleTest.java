@@ -4,6 +4,7 @@ import com.mojang.serialization.DataResult;
 import java.util.Optional;
 import java.util.Set;
 import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.BubbleColumnUpParticleOptions;
 import net.minecraft.core.particles.ColorParticleOption;
 import net.minecraft.core.particles.DustColorTransitionOptions;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -18,6 +19,7 @@ import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.core.particles.SpellParticleOption;
 import net.minecraft.core.particles.TrailParticleOption;
 import net.minecraft.core.particles.VibrationParticleOption;
+import net.minecraft.core.particles.WaterCurrentDownParticleOptions;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -252,6 +254,22 @@ public class ParticleTest {
 
             assertEquals(power, param.getPower(), 0.001, String.format("""
                     Float power for particle %s do not match.
+                    Did something change in the implementation or minecraft?
+                    """, bukkit.getKey()));
+        } else if (bukkit == Particle.BUBBLE_COLUMN_UP) {
+            float popChance = 0.1205f;
+            BubbleColumnUpParticleOptions param = this.createAndTest(bukkit, minecraft, popChance, BubbleColumnUpParticleOptions.class);
+
+            assertEquals(popChance, param.popChance(), 0.001, String.format("""
+                    Float popChance for particle %s do not match.
+                    Did something change in the implementation or minecraft?
+                    """, bukkit.getKey()));
+        } else if (bukkit == Particle.CURRENT_DOWN) {
+            float radius = 0.1205f;
+            WaterCurrentDownParticleOptions param = this.createAndTest(bukkit, minecraft, radius, WaterCurrentDownParticleOptions.class);
+
+            assertEquals(radius, param.radius(), 0.001, String.format("""
+                    Float radius for particle %s do not match.
                     Did something change in the implementation or minecraft?
                     """, bukkit.getKey()));
         } else {
