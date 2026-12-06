@@ -5,7 +5,7 @@ Subject: [PATCH] Incremental chunk and player saving
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 784944dae2241c2ce4dc26c9eef9e756dbc6a698..524469046d935a7b67561ce6ddc2cd1a7048c9b5 100644
+index dab8e62fdf7225780570c03643c295ba37acb215..a408f40ad1551030fb341b9b569c3cc505e2cc16 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -935,7 +935,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -55,7 +55,7 @@ index 784944dae2241c2ce4dc26c9eef9e756dbc6a698..524469046d935a7b67561ce6ddc2cd1a
 -        if (this.autosavePeriod > 0 && this.ticksUntilAutosave <= 0) { // CraftBukkit
 -            this.autoSave();
 +        // Paper start - Incremental chunk and player saving
-+        int playerSaveInterval = io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.rate;
++        int playerSaveInterval = io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.rate;
 +        if (playerSaveInterval < 0) {
 +            playerSaveInterval = this.autosavePeriod;
 +        }
@@ -70,7 +70,7 @@ index 784944dae2241c2ce4dc26c9eef9e756dbc6a698..524469046d935a7b67561ce6ddc2cd1a
 +                this.saveGlobalData(false);
 +            }
 +            for (final ServerLevel level : this.getAllLevels()) {
-+                if (level.paperConfig().chunks.autoSaveInterval.value() > 0) {
++                if (level.paperConfig().chunks.autoSaveInterval > 0) {
 +                    level.saveIncrementally(fullSave);
 +                }
 +            }
@@ -83,7 +83,7 @@ index 784944dae2241c2ce4dc26c9eef9e756dbc6a698..524469046d935a7b67561ce6ddc2cd1a
          ProfilerFiller profiler = Profiler.get();
          this.server.spark.executeMainThreadTasks(); // Paper - spark
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 4611f8904308f2330469739bf7e3fdef316cb422..414203326dc8f43d14d3c78e15a95a2c272233de 100644
+index 820a58022cd4308559bd5cf82cb659c1536eb530..c20ae8d73b0faafaa15c6ffe4b7a3313c4aa219a 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -1471,6 +1471,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -103,7 +103,7 @@ index 4611f8904308f2330469739bf7e3fdef316cb422..414203326dc8f43d14d3c78e15a95a2c
      public void save(final @Nullable ProgressListener progressListener, final boolean flush, final boolean noSave) {
          // Paper start - add close param
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 4a84aeddf8f227a43c84501c64fbf44df142d667..85bc0609908d11e8783be16fe5141ae00275a986 100644
+index b11d5001061e264863bb74143f2d45acd1d4206b..93241a0bd6e682b66787db13836514a40d80b025 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -216,6 +216,7 @@ import org.slf4j.Logger;
@@ -115,7 +115,7 @@ index 4a84aeddf8f227a43c84501c64fbf44df142d667..85bc0609908d11e8783be16fe5141ae0
      private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_Y = 10;
      private static final int FLY_STAT_RECORDING_SPEED = 25;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index 52e64202b7062d6e1af2ba4685d66fc2209f6d62..80b187eee63a3e52c6ae4eb6e2a5380b2ed05dce 100644
+index dc1bb71fc7fb177e21b03daa1da01998fb44bd6d..84150e6611cca061fc169d9b9e472a4e96b66789 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -416,6 +416,7 @@ public abstract class PlayerList {
@@ -145,7 +145,7 @@ index 52e64202b7062d6e1af2ba4685d66fc2209f6d62..80b187eee63a3e52c6ae4eb6e2a5380b
 +            for (final ServerPlayer player : this.players) {
 +            if (interval == -1 || now - player.lastSave >= interval) {
 +                this.save(player);
-+                if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().playerAutoSave.maxPerTick()) {
++                if (interval != -1 && ++numSaved >= io.papermc.paper.configuration.GlobalConfiguration.get().players.autoSave.maxPerTick()) {
 +                    break;
 +                }
 +            }

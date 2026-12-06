@@ -20,7 +20,7 @@
  public abstract class Level implements LevelAccessor, AutoCloseable {
      public static final Codec<ResourceKey<Level>> RESOURCE_KEY_CODEC = ResourceKey.codec(Registries.DIMENSION);
      public static final ResourceKey<Level> OVERWORLD = ResourceKey.create(Registries.DIMENSION, Identifier.withDefaultNamespace("overworld"));
-@@ -128,6 +_,55 @@
+@@ -128,6 +_,51 @@
      private final PalettedContainerFactory palettedContainerFactory;
      private long subTickCount;
  
@@ -36,7 +36,7 @@
 +    public List<net.minecraft.world.entity.item.ItemEntity> captureDrops;
 +    public final it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<SpawnCategory> ticksPerSpawnCategory = new it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<>();
 +    public boolean populating;
-+    public final org.spigotmc.SpigotWorldConfig spigotConfig; // Spigot
++    public int currentPrimedTnt = 0; // Paper - max TNT per tick; reset each tick
 +    // Paper start - add paper world config
 +    private final io.papermc.paper.configuration.WorldConfiguration paperConfig;
 +    public io.papermc.paper.configuration.WorldConfiguration paperConfig() {
@@ -63,11 +63,7 @@
 +    // Paper end - Use getChunkIfLoadedImmediately
 +    // Paper start - per world ticks per spawn
 +    private int getTicksPerSpawn(SpawnCategory spawnCategory) {
-+        final int perWorld = this.paperConfig().entities.spawning.ticksPerSpawn.getInt(org.bukkit.craftbukkit.util.CraftSpawnCategory.toNMS(spawnCategory));
-+        if (perWorld >= 0) {
-+            return perWorld;
-+        }
-+        return this.getCraftServer().getTicksPerSpawns(spawnCategory);
++        return this.paperConfig().entities.spawning.ticksPerSpawn.getInt(org.bukkit.craftbukkit.util.CraftSpawnCategory.toNMS(spawnCategory));
 +    }
 +    // Paper end
 +
@@ -76,7 +72,7 @@
      protected Level(
          final WritableLevelData levelData,
          final ResourceKey<Level> dimension,
-@@ -135,7 +_,25 @@
+@@ -135,7 +_,23 @@
          final Holder<DimensionType> dimensionTypeRegistration,
          final boolean isClientSide,
          final int maxChainedNeighborUpdates
@@ -84,12 +80,10 @@
 +        org.bukkit.generator.@Nullable ChunkGenerator generator, // Paper
 +        org.bukkit.generator.@Nullable BiomeProvider biomeProvider, // Paper
 +        org.bukkit.World.Environment environment, // Paper
-+        java.util.function.Function<org.spigotmc.SpigotWorldConfig, // Spigot - create per world config
-+        io.papermc.paper.configuration.WorldConfiguration> paperWorldConfigCreator // Paper - create paper world config
++        java.util.function.Supplier<io.papermc.paper.configuration.WorldConfiguration> paperWorldConfigCreator // Paper - create per world config
      ) {
 +        final org.bukkit.NamespacedKey worldKey = CraftNamespacedKey.fromMinecraft(dimension.identifier()); // Paper
-+        this.spigotConfig = new org.spigotmc.SpigotWorldConfig(bukkitName, worldKey); // Spigot
-+        this.paperConfig = paperWorldConfigCreator.apply(this.spigotConfig); // Paper - create paper world config
++        this.paperConfig = paperWorldConfigCreator.get(); // Paper - create per world config
 +        this.generator = generator;
 +        this.world = new CraftWorld((ServerLevel) this, worldKey, biomeProvider, environment);
 +
