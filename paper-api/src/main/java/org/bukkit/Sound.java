@@ -11,6 +11,7 @@ import java.util.function.Consumer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.util.OldEnum;
+import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -4186,13 +4187,25 @@ public interface Sound extends RegistryElement.Inlineable<Sound, SoundEventRegis
 
     // Paper start - deprecate getKey
     /**
-     * @deprecated use {@link #key()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * @deprecated use {@link #location()} for the sound's location, or {@link Registry#getKey(Keyed)}
      * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
     NamespacedKey getKey();
     // Paper end - deprecate getKey
+
+    /**
+     * Gets the location of this sound, the key of the sound resource played on the client.
+     * <p>
+     * This is available for all sounds, including inlined sounds that are not registered
+     * (see {@link #create(Key, Float)}). For registered sounds, this is always the same
+     * as the key in the registry.
+     *
+     * @return the sound location
+     */
+    @ApiStatus.Experimental
+    Key location();
 
     /**
      * Gets the fixed range, a radius in block which this sound is audible.
@@ -4213,15 +4226,17 @@ public interface Sound extends RegistryElement.Inlineable<Sound, SoundEventRegis
 
     // Paper start
     /**
-     * Gets the location of this sound, the key of the sound resource played on the client.
-     * <p>
-     * This is available for all sounds, including inlined sounds that are not registered
-     * (see {@link #create(Key, Float)}). For registered sounds, this is always the same
-     * as the key in the registry.
+     * Returns the {@link #location()} of this sound, to implement
+     * {@link net.kyori.adventure.sound.Sound.Type}.
      *
      * @return the sound location
+     * @deprecated use {@link #location()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
+    @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
-    Key key();
+    default Key key() {
+        return this.location();
+    }
     // Paper end
 }

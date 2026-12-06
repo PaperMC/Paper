@@ -34,7 +34,7 @@ public class CraftSound extends OldEnumHolderable<Sound, SoundEvent> implements 
     }
 
     @Override
-    public Key key() {
+    public Key location() {
         return PaperAdventure.asAdventure(this.getHandle().location());
     }
 
