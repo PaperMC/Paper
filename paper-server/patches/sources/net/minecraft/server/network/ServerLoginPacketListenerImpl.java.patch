@@ -284,7 +284,7 @@
  
      private void applyConnectionEncryption(final GameProfile authenticatedGameProfile, final SessionKeys secretKey) {
          this.resolvedUserProfile = authenticatedGameProfile;
-@@ -291,12 +_,72 @@
+@@ -291,6 +_,60 @@
  
      @Override
      public void handleCustomQueryPacket(final ServerboundCustomQueryAnswerPacket packet) {
@@ -345,19 +345,15 @@
          this.disconnect(ServerCommonPacketListenerImpl.DISCONNECT_UNEXPECTED_QUERY);
      }
  
-     @Override
-     public void handleLoginAcknowledgement(final ServerboundLoginAcknowledgedPacket packet) {
--        this.applyConnectionOptions(this.loginFinishedPacketEnableOptions());
-+        // Paper start - apply connection options on the netty thread like vanilla
-+        if (!this.server.packetProcessor().isSameThread()) {
-+            this.applyConnectionOptions(this.loginFinishedPacketEnableOptions());
-+        }
-+        // Paper end - apply connection options on the netty thread like vanilla
-+        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor()); // CraftBukkit
-+        // this.applyConnectionOptions(this.loginFinishedPacketEnableOptions()); // Paper - move up
-         Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet");
-         this.connection.setupOutboundProtocol(ConfigurationProtocols.CLIENTBOUND);
+@@ -302,7 +_,7 @@
          CommonListenerCookie cookie = CommonListenerCookie.createInitial(Objects.requireNonNull(this.resolvedUserProfile), this.transferred);
+         ServerConfigurationPacketListenerImpl configPacketListener = new ServerConfigurationPacketListenerImpl(this.server, this.connection, cookie);
+         this.connection.setupInboundProtocol(ConfigurationProtocols.SERVERBOUND, configPacketListener);
+-        configPacketListener.startConfiguration();
++        this.server.execute(configPacketListener::startConfiguration); // Paper - start configuration phase from main thread
+         this.state = ServerLoginPacketListenerImpl.State.ACCEPTED;
+     }
+ 
 @@ -313,8 +_,38 @@
  
      @Override
