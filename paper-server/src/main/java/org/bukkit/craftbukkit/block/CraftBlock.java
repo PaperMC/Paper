@@ -493,7 +493,7 @@ public class CraftBlock implements Block {
             if (block instanceof net.minecraft.world.level.block.BaseFireBlock) {
                 this.level.levelEvent(LevelEvent.SOUND_EXTINGUISH_FIRE, this.position, 0);
             } else {
-                this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, this.position, net.minecraft.world.level.block.Block.getId(state));
+                this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, this.position, net.minecraft.world.level.block.Block.getId(state));
             }
         }
 
