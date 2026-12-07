@@ -138,7 +138,7 @@ dependencies {
     implementation("com.velocitypowered:velocity-native:4.3.2-SNAPSHOT") {
         isTransitive = false
     }
-    implementation("io.netty:netty-codec-haproxy:4.2.16.Final") // Add support for proxy protocol
+    implementation("io.netty:netty-codec-haproxy:4.2.19.Final") // Add support for proxy protocol
     implementation("org.apache.logging.log4j:log4j-iostreams:2.26.0")
     implementation("org.ow2.asm:asm-commons:9.11.1")
     implementation("org.geysermc.configurate:configurate-yaml:4.3.0")
