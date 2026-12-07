@@ -1,11 +1,11 @@
 package org.bukkit.craftbukkit.entity;
 
 import org.bukkit.craftbukkit.CraftServer;
-import org.bukkit.entity.Iceball;
+import org.bukkit.entity.IceBall;
 
-public class CraftIceball extends CraftThrowableProjectile implements Iceball {
+public class CraftIceBall extends CraftThrowableProjectile implements IceBall {
 
-    public CraftIceball(final CraftServer server, final net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall entity) {
+    public CraftIceBall(final CraftServer server, final net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall entity) {
         super(server, entity);
     }
 

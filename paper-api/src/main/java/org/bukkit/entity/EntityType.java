@@ -117,7 +117,7 @@ public enum EntityType implements Keyed, Translatable, net.kyori.adventure.trans
     HOPPER_MINECART("hopper_minecart", HopperMinecart.class, 46),
     HORSE("horse", Horse.class, 100),
     HUSK("husk", Husk.class, 23),
-    ICE_BALL("ice_ball", Iceball.class, -1),
+    ICE_BALL("ice_ball", IceBall.class, -1),
     ILLUSIONER("illusioner", Illusioner.class, 37),
     INTERACTION("interaction", Interaction.class, -1),
     IRON_GOLEM("iron_golem", IronGolem.class, 99),

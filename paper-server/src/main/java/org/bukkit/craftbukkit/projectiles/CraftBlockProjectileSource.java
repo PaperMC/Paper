@@ -22,7 +22,7 @@ import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
-import org.bukkit.entity.Iceball;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
@@ -61,7 +61,7 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
 
         if (Snowball.class.isAssignableFrom(projectile)) {
             item = Items.SNOWBALL;
-        } else if (Iceball.class.isAssignableFrom(projectile)) {
+        } else if (IceBall.class.isAssignableFrom(projectile)) {
             item = Items.ICE_BALL;
         } else if (Egg.class.isAssignableFrom(projectile)) {
             item = Items.EGG;
