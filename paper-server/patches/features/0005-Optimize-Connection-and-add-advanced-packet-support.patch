@@ -28,7 +28,7 @@ and then catch exceptions and close if they fire.
 Part of this commit was authored by: Spottedleaf, sandtechnology
 
 diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
-index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f76e1ec9a 100644
+index 40b790a23feabbd075bde79a18911ea19ae47453..a6ea313bf3811997c6635406d7cc64b1cad25e9d 100644
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
 @@ -65,7 +65,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
@@ -102,16 +102,7 @@ index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f
          }
      }
  
-@@ -445,7 +476,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
-         if (connected && this.pendingActions.isEmpty()) {
-             this.channel.eventLoop().execute(task);
-         } else {
--            this.pendingActions.add(connection -> connection.channel.eventLoop().execute(task));
-+            this.pendingActions.add(new WrappedConsumer(connection -> connection.channel.eventLoop().execute(task)));
-             this.flushQueue();
-         }
-     }
-@@ -478,21 +509,42 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -437,21 +468,42 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
      }
  
      private void doSendPacket(final Packet<?> packet, final @Nullable ChannelFutureListener listener, final boolean flush) {
@@ -158,7 +149,7 @@ index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f
          }
      }
  
-@@ -504,16 +556,57 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -463,16 +515,57 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
          }
      }
  
@@ -221,7 +212,7 @@ index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f
  
      private static final int MAX_PER_TICK = io.papermc.paper.configuration.GlobalConfiguration.get().misc.maxJoinsPerTick; // Paper - Buffer joins to world
      private static int joinAttemptsThisTick; // Paper - Buffer joins to world
-@@ -583,6 +676,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -542,6 +635,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
  
      public void disconnect(final DisconnectionDetails details) {
          this.preparing = false; // Spigot
@@ -229,7 +220,7 @@ index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f
          if (this.channel == null) {
              this.delayedDisconnect = details;
          }
-@@ -807,7 +901,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -766,7 +860,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
      private void handleDisconnection(final boolean returnIfChannelIsOpen) {
          if (this.channel != null && (!returnIfChannelIsOpen || !this.channel.isOpen())) {
              if (this.disconnectionHandled) {
@@ -238,7 +229,7 @@ index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f
              } else {
                  this.disconnectionHandled = true;
                  PacketListener packetListener = this.getPacketListener();
-@@ -818,7 +912,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -777,7 +871,7 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
                      );
                      disconnectListener.onDisconnect(details);
                  }
@@ -247,7 +238,7 @@ index c7f9ccff5646dcf5dfcbabe6f043671b8d6d7a77..946d46d179eb702c725baefceb4c394f
                  // Paper start - Add PlayerConnectionCloseEvent
                  if (packetListener instanceof net.minecraft.server.network.ServerCommonPacketListenerImpl commonPacketListener) {
                      /* Player was logged in, either game listener or configuration listener */
-@@ -859,4 +953,96 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
+@@ -818,4 +912,96 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
          LOGIN,
          STRICT;
      }
@@ -381,7 +372,7 @@ index 1480d0db90f5797e3dee19503e52d1e783493ac3..bd76e55ea56dd7c1e232806d1d13a747
 +    // Paper end
  }
 diff --git a/net/minecraft/server/network/ServerConnectionListener.java b/net/minecraft/server/network/ServerConnectionListener.java
-index 8e1b7c8249c49b702adc456dd9e186174a27ee25..6901a3d576a129a2e7560cb269819536c573357a 100644
+index 9dfb84e9fa96c08fbb241a8b4769d84919355a33..1d099ecebf2c3d589f0a856a6a769ec259990857 100644
 --- a/net/minecraft/server/network/ServerConnectionListener.java
 +++ b/net/minecraft/server/network/ServerConnectionListener.java
 @@ -43,6 +43,7 @@ import org.jspecify.annotations.Nullable;
