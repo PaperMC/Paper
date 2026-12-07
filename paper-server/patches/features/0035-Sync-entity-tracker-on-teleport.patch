@@ -1,0 +1,58 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Owen1212055 <23108066+Owen1212055@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 21:43:27 -0500
+Subject: [PATCH] Sync entity tracker on teleport
+
+When an entity with an update interval teleports within a dimension,
+vanilla only notifies its passengers. The tracker's position base stays
+at the pre-teleport position until the next update interval, so a player
+that starts tracking the entity in that window is spawned at the old
+position, and small teleports are sent to existing trackers as deltas
+that the client interpolates instead of snapping.
+
+Send a position sync to existing trackers on teleport and move the
+position base to the destination immediately.
+
+diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
+index c59bb0f817ef6e0ef6efe5b8b65c4cb56dd7ecce..c5be41e66a62282913dacc2d9b3d551367ca3331 100644
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -339,6 +339,20 @@ public class ServerEntity {
+         this.positionCodec.setBase(this.entity.position());
+     }
+ 
++    // Paper start - Sync entity tracker on teleport
++    public void onTeleport() {
++        final Vec3 position = this.entity.trackingPosition();
++        this.interpolationTracker.clear();
++        this.synchronizer.sendToTrackingPlayers(ClientboundEntityPositionSyncPacket.of(this.entity, PositionPath.of(position)));
++        this.positionCodec.setBase(position);
++        this.lastSentYRot = Mth.packDegrees(this.entity.getYRot());
++        this.lastSentXRot = Mth.packDegrees(this.entity.getXRot());
++        this.lastSentYHeadRot = Mth.packDegrees(this.entity.getYHeadRot());
++        this.wasOnGround = this.entity.onGround();
++        this.teleportDelay = 0;
++    }
++    // Paper end - Sync entity tracker on teleport
++
+     public void removePairing(final ServerPlayer player) {
+         // Paper start - Rework map holder tracking
+         if (this.mapFrameViewers.remove(player)) {
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index 6cd67e16b48d7cbe40091a0f27bf43d8c2d69c2a..7d5ba501bcd2a1e4d1525451a9bc0ef66f5812d8 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -4394,6 +4394,13 @@ public abstract class Entity
+                     ClientboundTeleportEntityPacket.teleport(this.getId(), PositionMoveRotation.of(this), Set.of(), this.onGround),
+                     playerx -> !passengers.contains(playerx)
+                 );
++        // Paper start - Sync entity tracker on teleport
++        } else {
++            final net.minecraft.server.level.ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)this).moonrise$getTrackedEntity();
++            if (tracker != null) {
++                tracker.serverEntity.onTeleport();
++            }
++        // Paper end - Sync entity tracker on teleport
+         }
+     }
+ 
