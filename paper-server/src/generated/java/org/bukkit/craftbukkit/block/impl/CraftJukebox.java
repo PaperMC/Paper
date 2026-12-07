@@ -29,10 +29,12 @@ public class CraftJukebox extends CraftBlockData implements Jukebox {
         this.set(HAS_RECORD, hasRecord);
     }
 
+    @Override
     public boolean isPlaylistMode() {
         return this.get(PLAYLIST_MODE);
     }
 
+    @Override
     public void setPlaylistMode(final boolean playlistMode) {
         this.set(PLAYLIST_MODE, playlistMode);
     }

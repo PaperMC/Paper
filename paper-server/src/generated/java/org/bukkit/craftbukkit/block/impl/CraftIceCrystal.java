@@ -9,13 +9,13 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.Directional;
+import org.bukkit.block.data.type.IceCrystal;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 @GeneratedClass
-public class CraftIceCrystal extends CraftBlockData implements Directional {
+public class CraftIceCrystal extends CraftBlockData implements IceCrystal {
     private static final EnumProperty<Direction> FACING = IceCrystalBlock.FACING;
 
     private static final BooleanProperty WATERLOGGED = IceCrystalBlock.WATERLOGGED;
@@ -41,10 +41,12 @@ public class CraftIceCrystal extends CraftBlockData implements Directional {
         return this.getValues(FACING, BlockFace.class);
     }
 
+    @Override
     public boolean isWaterlogged() {
         return this.get(WATERLOGGED);
     }
 
+    @Override
     public void setWaterlogged(final boolean waterlogged) {
         this.set(WATERLOGGED, waterlogged);
     }

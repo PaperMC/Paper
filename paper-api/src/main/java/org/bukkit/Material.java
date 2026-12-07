@@ -77,6 +77,8 @@ import org.bukkit.block.data.type.Grindstone;
 import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.type.HangingSign;
 import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.IceCrystal;
+import org.bukkit.block.data.type.Icicle;
 import org.bukkit.block.data.type.Jigsaw;
 import org.bukkit.block.data.type.Jukebox;
 import org.bukkit.block.data.type.Ladder;
@@ -1187,8 +1189,8 @@ public enum Material implements Keyed, Translatable, net.kyori.adventure.transla
     HORN_CORAL_FAN(-1, Waterlogged.class),
     HORN_CORAL_WALL_FAN(-1, CoralWallFan.class),
     ICE(-1),
-    ICE_CRYSTAL(-1, Directional.class),
-    ICICLE(-1, Speleothem.class),
+    ICE_CRYSTAL(-1, IceCrystal.class),
+    ICICLE(-1, Icicle.class),
     INFESTED_CHISELED_STONE_BRICKS(-1),
     INFESTED_COBBLESTONE(-1),
     INFESTED_CRACKED_STONE_BRICKS(-1),

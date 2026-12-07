@@ -73,6 +73,8 @@ import org.bukkit.block.data.type.Grindstone;
 import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.type.HangingSign;
 import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.IceCrystal;
+import org.bukkit.block.data.type.Icicle;
 import org.bukkit.block.data.type.Jigsaw;
 import org.bukkit.block.data.type.Jukebox;
 import org.bukkit.block.data.type.Ladder;
@@ -1206,9 +1208,9 @@ public interface BlockType extends RegistryElement<BlockType>, Keyed, Translatab
 
     BlockType.Typed<BlockData> ICE = getBlockType("ice");
 
-    BlockType.Typed<Directional> ICE_CRYSTAL = getBlockType("ice_crystal");
+    BlockType.Typed<IceCrystal> ICE_CRYSTAL = getBlockType("ice_crystal");
 
-    BlockType.Typed<Speleothem> ICICLE = getBlockType("icicle");
+    BlockType.Typed<Icicle> ICICLE = getBlockType("icicle");
 
     BlockType.Typed<BlockData> INFESTED_CHISELED_STONE_BRICKS = getBlockType("infested_chiseled_stone_bricks");
 

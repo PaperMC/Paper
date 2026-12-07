@@ -11,13 +11,13 @@ import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.block.state.properties.SpeleothemThickness;
 import org.bukkit.block.BlockFace;
-import org.bukkit.block.data.type.Speleothem;
+import org.bukkit.block.data.type.Icicle;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 @GeneratedClass
-public class CraftIcicle extends CraftBlockData implements Speleothem {
+public class CraftIcicle extends CraftBlockData implements Icicle {
     private static final BooleanProperty ATTACHED = BlockStateProperties.ATTACHED;
 
     private static final EnumProperty<SpeleothemThickness> THICKNESS = IcicleBlock.THICKNESS;
@@ -30,21 +30,23 @@ public class CraftIcicle extends CraftBlockData implements Speleothem {
         super(state);
     }
 
+    @Override
     public boolean isAttached() {
         return this.get(ATTACHED);
     }
 
+    @Override
     public void setAttached(final boolean attached) {
         this.set(ATTACHED, attached);
     }
 
     @Override
-    public Speleothem.Thickness getThickness() {
-        return this.get(THICKNESS, Speleothem.Thickness.class);
+    public org.bukkit.block.data.type.Speleothem.Thickness getThickness() {
+        return this.get(THICKNESS, org.bukkit.block.data.type.Speleothem.Thickness.class);
     }
 
     @Override
-    public void setThickness(final Speleothem.Thickness thickness) {
+    public void setThickness(final org.bukkit.block.data.type.Speleothem.Thickness thickness) {
         Preconditions.checkArgument(thickness != null, "thickness cannot be null!");
         this.set(THICKNESS, thickness);
     }
