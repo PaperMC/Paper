@@ -414,7 +414,8 @@ public class WorldConfiguration extends ConfigurationPart {
                 Instructs the server to treat all chunks like slime chunks, allowing them to spawn in any chunk. This may
                 actually decrease your chances of running into a Slime as they now have a much larger potential spawn area.""")
             public boolean allChunksAreSlimeChunks = false;
-            @Comment("The seed used to decide which chunks are slime chunks. Set to 'default' to use the Vanilla value.")
+            @Comment("""
+                The seed used to decide which chunks are slime chunks. Set to 'default' to use the Vanilla value.""")
             public LongOr.Default slimeChunkSeed = LongOr.Default.USE_DEFAULT;
             @Comment("""
                 Sets the chance that a "Skeleton Trap" (4 skeleton horsemen) will spawn in a thunderstorm. Takes a double
@@ -846,8 +847,10 @@ public class WorldConfiguration extends ConfigurationPart {
         @Setting(StructureSeedsGeneration.GENERATE_KEY)
         public boolean generateRandomSeedsForAll = false;
         @Comment("""
-            Seeds for structure sets, by structure set id. Structure sets that are not listed use their vanilla (or datapack) value.
-            Strongholds take a long, all other structure use an int. For mineshafts and buried treasure, this replaces the salt used for their frequency check.""")
+            Seeds for structure sets, by structure set id, e.g. "minecraft:villages: 10387312". Structure sets that are
+            not listed use their vanilla (or datapack) value. The seed has to be a whole number between -2147483648 and
+            2147483647 (32-bit). Only strongholds accept 64-bit values.
+            For mineshafts and buried treasure, this replaces the salt used for their frequency check.""")
         @Setting(StructureSeedsGeneration.STRUCTURE_SETS_KEY)
         public Reference2LongMap<Holder<StructureSet>> structureSets = new Reference2LongOpenHashMap<>();
         private final transient Reference2LongMap<ResourceKey<StructureSet>> seedsByKey = new Reference2LongOpenHashMap<>();
@@ -1212,8 +1215,9 @@ public class WorldConfiguration extends ConfigurationPart {
         @Setting(FeatureSeedsGeneration.GENERATE_KEY)
         public boolean generateRandomSeedsForAll = false;
         @Comment("""
-            The population seed of each listed feature, by feature id. If set to -1, the Vanilla population seed stays
-            unchanged and will not be overridden by generate-random-seeds-for-all.""")
+            The population seed of each listed feature, by feature id. Takes any whole number in the 64-bit range
+            (-9223372036854775808 to 9223372036854775807). If set to -1, the Vanilla population seed stays unchanged
+            and will not be overridden by generate-random-seeds-for-all.""")
         @Setting(FeatureSeedsGeneration.FEATURES_KEY)
         public Reference2LongMap<Holder<Feature>> features = new Reference2LongOpenHashMap<>();
 

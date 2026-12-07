@@ -159,16 +159,19 @@ public final class LegacySpigotWorldConfig {
         // seed-<structure> -> structure-seeds.structure-sets.minecraft:<structure set>
         for (final LegacyStructureSeed seed : LEGACY_STRUCTURE_SEEDS) {
             final NodePath destination = path(StructureSeedsGeneration.STRUCTURE_SEEDS_KEY, StructureSeedsGeneration.STRUCTURE_SETS_KEY, Identifier.withDefaultNamespace(seed.structureSet()).toString());
-            builder.addAction(path("seed-" + seed.spigotName()), seed(seed.defaultValue(), destination, defaultsSection));
+            builder.addAction(path("seed-" + seed.spigotName()), seed(seed.defaultValue(), destination, defaultsSection, !seed.spigotName().equals("stronghold")));
         }
-        builder.addAction(path("seed-slime"), seed(987234911L, entities("spawning", "slime-chunk-seed"), defaultsSection));
+        builder.addAction(path("seed-slime"), seed(987234911L, entities("spawning", "slime-chunk-seed"), defaultsSection, true));
 
         return builder.build();
     }
 
-    private static TransformAction seed(final @Nullable Long defaultValue, final NodePath destination, final boolean defaultsSection) {
+    private static TransformAction seed(final @Nullable Long defaultValue, final NodePath destination, final boolean defaultsSection, final boolean intSeed) {
         return (_, value) -> {
-            final Long parsed = value.raw() instanceof final Number number ? Long.valueOf(number.longValue()) : Longs.tryParse(value.getString(""));
+            Long parsed = value.raw() instanceof final Number number ? Long.valueOf(number.longValue()) : Longs.tryParse(value.getString(""));
+            if (parsed != null && intSeed) {
+                parsed = (long) parsed.intValue(); // spigot.yml silently cut off the extra bits
+            }
             if (parsed == null || (defaultsSection && parsed.equals(defaultValue))) {  // "default" or still at the Vanilla value
                 value.raw(null);
                 return null;
