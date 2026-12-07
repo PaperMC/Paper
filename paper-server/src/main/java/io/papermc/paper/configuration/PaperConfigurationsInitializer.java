@@ -310,6 +310,10 @@ public final class PaperConfigurationsInitializer {
                 final Path worldConfigDir = resolveWorldConfigDirectory(levelFolder, key);
                 legacyWorldNode.node(Configuration.LEGACY_CONFIG_VERSION_FIELD).raw(version);
                 LegacySpigotWorldConfig.migrate(legacyWorldNode, "spigot.yml world-settings." + key, false);
+                if (legacyWorldNode.empty()) {
+                    return; // don't create a world folder and config for ones with only removed options
+                }
+
                 final YamlConfigurationLoader worldLoader = ConfigurationLoaders.naturallySortedWithoutHeader(worldConfigDir.resolve(WORLD_CONFIG_FILE_NAME));
                 final ConfigurationNode worldNode = worldLoader.load();
                 worldNode.mergeFrom(legacyWorldNode);

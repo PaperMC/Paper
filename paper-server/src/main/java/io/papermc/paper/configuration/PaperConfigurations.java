@@ -10,6 +10,7 @@ import io.papermc.paper.configuration.mapping.LoadEarly;
 import io.papermc.paper.configuration.mapping.MergeMap;
 import io.papermc.paper.configuration.serializer.ComponentSerializer;
 import io.papermc.paper.configuration.serializer.EnumValueSerializer;
+import io.papermc.paper.configuration.serializer.FloatSerializer;
 import io.papermc.paper.configuration.serializer.IdentifierSerializer;
 import io.papermc.paper.configuration.serializer.NbtPathSerializer;
 import io.papermc.paper.configuration.serializer.ServerboundPacketClassSerializer;
@@ -174,6 +175,7 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
             .register(MapSerializer.TYPE, new MapSerializer(false))
             .register(new EnumValueSerializer())
             .register(new ComponentSerializer())
+            .register(FloatSerializer.INSTANCE)
             .register(IntOr.Default.SERIALIZER)
             .register(IntOr.Disabled.SERIALIZER)
             .register(LongOr.Default.SERIALIZER)
