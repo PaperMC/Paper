@@ -20,7 +20,7 @@ public class FallbackValueSerializer extends ScalarSerializer<FallbackValue> {
         REGISTRY.put(ArrowDespawnRate.class, ArrowDespawnRate::new);
     }
 
-    FallbackValueSerializer(Map<FallbackValue.ContextKey<?>, Object> contextMap) {
+    FallbackValueSerializer(final Map<FallbackValue.ContextKey<?>, Object> contextMap) {
         super(FallbackValue.class);
         this.contextMap = contextMap;
     }
@@ -33,7 +33,7 @@ public class FallbackValueSerializer extends ScalarSerializer<FallbackValue> {
     private final Map<FallbackValue.ContextKey<?>, Object> contextMap;
 
     @Override
-    public FallbackValue deserialize(Type type, Object obj) throws SerializationException {
+    public FallbackValue deserialize(final Type type, final Object obj) throws SerializationException {
         final FallbackCreator<?> creator = REGISTRY.get(erase(type));
         if (creator == null) {
             throw new SerializationException(type + " does not have a FallbackCreator registered");
@@ -42,11 +42,11 @@ public class FallbackValueSerializer extends ScalarSerializer<FallbackValue> {
     }
 
     @Override
-    protected Object serialize(FallbackValue item, Predicate<Class<?>> typeSupported) {
+    protected Object serialize(final FallbackValue item, final Predicate<Class<?>> typeSupported) {
         return item.serialize();
     }
 
-    public static FallbackValueSerializer create(WorldConfiguration config, Supplier<MinecraftServer> server) {
+    public static FallbackValueSerializer create(final WorldConfiguration config, final Supplier<MinecraftServer> server) {
         return new FallbackValueSerializer(Map.of(FallbackValue.WORLD_CONFIG, config, FallbackValue.MINECRAFT_SERVER, server));
     }
 }

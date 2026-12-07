@@ -36,11 +36,10 @@ import io.papermc.paper.configuration.type.EngineMode;
 import io.papermc.paper.configuration.type.fallback.FallbackValueSerializer;
 import io.papermc.paper.configuration.type.number.DoubleOr;
 import io.papermc.paper.configuration.type.number.IntOr;
+import io.papermc.paper.configuration.type.number.LongOr;
 import io.papermc.paper.configuration.type.time.DateTimeFormatterOrDefault;
 import io.papermc.paper.configuration.type.time.Duration;
 import io.papermc.paper.configuration.type.time.DurationOrDisabled;
-import io.papermc.paper.configuration.type.number.LongOr;
-import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import it.unimi.dsi.fastutil.objects.Reference2IntMap;
@@ -54,7 +53,10 @@ import java.lang.annotation.Annotation;
 import java.lang.reflect.Type;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 import java.util.function.Function;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
@@ -72,6 +74,7 @@ import net.minecraft.world.level.levelgen.feature.Feature;
 import net.minecraft.world.level.levelgen.structure.StructureSet;
 import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.configuration.file.YamlConfiguration;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import org.jetbrains.annotations.VisibleForTesting;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -246,8 +249,10 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
             .addDiscoverer(InnerClassFieldDiscoverer.worldConfig(createWorldConfigInstance(contextMap), defaultFieldProcessors()));
     }
 
-    private static WorldConfiguration createWorldConfigInstance(ContextMap contextMap) {
-        return new WorldConfiguration(contextMap.require(Configurations.WORLD_KEY));
+    private static final Map<ContextMap, WorldConfiguration> WORLD_CONFIG_INSTANCES = Collections.synchronizedMap(new WeakHashMap<>());
+
+    private static WorldConfiguration createWorldConfigInstance(final ContextMap contextMap) {
+        return WORLD_CONFIG_INSTANCES.computeIfAbsent(contextMap, map -> new WorldConfiguration(map.require(Configurations.WORLD_KEY)));
     }
 
     @Override

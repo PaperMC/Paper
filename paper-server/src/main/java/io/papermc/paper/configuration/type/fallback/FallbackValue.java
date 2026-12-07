@@ -21,8 +21,8 @@ public sealed abstract class FallbackValue permits FallbackValue.Int {
 
     private final Map<ContextKey<?>, Object> contextMap;
 
-    protected FallbackValue(Map<ContextKey<?>, Object> contextMap) {
-        for (ContextKey<?> contextKey : this.required()) {
+    protected FallbackValue(final Map<ContextKey<?>, Object> contextMap) {
+        for (final ContextKey<?> contextKey : this.required()) {
             Preconditions.checkArgument(contextMap.containsKey(contextKey), contextMap + " is missing " + contextKey);
         }
         this.contextMap = contextMap;
@@ -33,7 +33,7 @@ public sealed abstract class FallbackValue permits FallbackValue.Int {
     protected abstract Set<ContextKey<?>> required();
 
     @SuppressWarnings("unchecked")
-    protected <T> T get(ContextKey<T> contextKey) {
+    protected <T> T get(final ContextKey<T> contextKey) {
         return (T) Objects.requireNonNull(this.contextMap.get(contextKey), "Missing " + contextKey);
     }
 
@@ -41,7 +41,7 @@ public sealed abstract class FallbackValue permits FallbackValue.Int {
 
         private final OptionalInt value;
 
-        Int(Map<ContextKey<?>, Object> contextMap, OptionalInt value) {
+        Int(final Map<ContextKey<?>, Object> contextMap, final OptionalInt value) {
             super(contextMap);
             if (value.isEmpty()) {
                 this.value = value;
@@ -51,21 +51,21 @@ public sealed abstract class FallbackValue permits FallbackValue.Int {
         }
 
         public int value() {
-            return value.orElseGet(this::fallback);
+            return this.value.orElseGet(this::fallback);
         }
 
         @Override
         protected final String serialize() {
-            return value.isPresent() ? String.valueOf(this.value.getAsInt()) : DEFAULT_VALUE;
+            return this.value.isPresent() ? String.valueOf(this.value.getAsInt()) : DEFAULT_VALUE;
         }
 
-        protected OptionalInt process(int value) {
+        protected OptionalInt process(final int value) {
             return OptionalInt.of(value);
         }
 
         protected abstract int fallback();
 
-        protected static OptionalInt fromObject(Object obj) throws SerializationException {
+        protected static OptionalInt fromObject(final Object obj) throws SerializationException {
             if (obj instanceof OptionalInt optionalInt) {
                 return optionalInt;
             } else if (obj instanceof String string) {
@@ -82,11 +82,11 @@ public sealed abstract class FallbackValue permits FallbackValue.Int {
         }
     }
 
-    static class ContextKey<T> {
+    public static class ContextKey<T> {
 
         private final String name;
 
-        ContextKey(String name) {
+        ContextKey(final String name) {
             this.name = name;
         }
 
@@ -95,7 +95,7 @@ public sealed abstract class FallbackValue permits FallbackValue.Int {
             return this.name;
         }
 
-        Map<ContextKey<?>, Object> singleton(T value) {
+        Map<ContextKey<?>, Object> singleton(final T value) {
             return Map.of(this, value);
         }
     }
