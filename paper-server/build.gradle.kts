@@ -120,7 +120,7 @@ dependencies {
     implementation("ca.spottedleaf.leafpile:concurrentutil")
     implementation("ca.spottedleaf.leafpile:converter")
     implementation("ca.spottedleaf.leafpile:ioutil")
-    implementation("org.jline:jline-terminal-ffm:4.4.6")
+    implementation("org.jline:jline-terminal-ffm:4.7.1")
     implementation("net.minecrell:terminalconsoleappender:1.3.0")
     implementation("net.kyori:adventure-text-serializer-ansi")
 
