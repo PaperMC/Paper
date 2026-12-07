@@ -399,7 +399,9 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
             this.initializeGlobalConfiguration(this.createGlobalContextMap(server).build(), reloader(this.globalConfigClass, GlobalConfiguration.get()));
             this.initializeWorldDefaultsConfiguration(server.registryAccess());
             for (final ServerLevel level : server.getAllLevels()) {
-                this.createWorldConfig(createWorldContextMap(level), reloader(this.worldConfigClass, level.paperConfig()));
+                final ContextMap contextMap = createWorldContextMap(level);
+                WORLD_CONFIG_INSTANCES.put(contextMap, level.paperConfig()); // fallbacks must read the instance the reloader populates
+                this.createWorldConfig(contextMap, reloader(this.worldConfigClass, level.paperConfig()));
             }
         } catch (final Exception ex) {
             throw new RuntimeException("Could not reload paper configuration files", ex);
