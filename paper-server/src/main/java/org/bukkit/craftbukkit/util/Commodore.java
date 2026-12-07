@@ -464,6 +464,24 @@ public class Commodore {
                                 }
                             }
 
+                            if (pluginVersion.isOlderThan(ApiVersion.NULLABLE_SOUND_GROUP_GETTERS) && owner.equals("org/bukkit/SoundGroup")) {
+                                final String defaultSoundConstant = switch (name) {
+                                    case "getBreakSound" -> "BLOCK_STONE_BREAK";
+                                    case "getStepSound" -> "BLOCK_STONE_STEP";
+                                    case "getPlaceSound" -> "BLOCK_STONE_PLACE";
+                                    case "getHitSound" -> "BLOCK_STONE_HIT";
+                                    case "getFallSound" -> "BLOCK_STONE_FALL";
+                                    default -> null;
+                                };
+                                if (defaultSoundConstant != null) {
+                                    visitor.visit(opcode, owner, name, desc, itf, samMethodType, instantiatedMethodType);
+                                    visitFieldInsn(Opcodes.GETSTATIC, "org/bukkit/Sound", defaultSoundConstant, "Lorg/bukkit/Sound;");
+                                    visitor.visit(Opcodes.INVOKESTATIC, "java/util/Objects", "requireNonNullElse", "(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;", false, null, null);
+                                    visitTypeInsn(Opcodes.CHECKCAST, "org/bukkit/Sound");
+                                    return;
+                                }
+                            }
+
                             visitor.visit(opcode, owner, name, desc, itf, samMethodType, instantiatedMethodType);
                             return;
                         }
