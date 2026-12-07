@@ -55,7 +55,7 @@ public sealed interface RegistrySet<T> permits RegistryHolderSet, RegistryKeySet
      * @deprecated Use {@link #holderSetBuilder(RegistryKey)}
      */
     @Contract(value = "_, _ -> new", pure = true)
-    @Deprecated(since = "26.3", forRemoval = true)
+    @Deprecated(since = "26.4", forRemoval = true)
     static <T> RegistryValueSet<T> valueSet(final RegistryKey<T> registryKey, final Iterable<? extends T> values) {
         return RegistryValueSetImpl.create(registryKey, values);
     }

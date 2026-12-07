@@ -237,7 +237,7 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
     /**
      * Gets the contact information for the server.
      *
-     * @return The contact information, or null if not set
+     * @return the contact information, or {@code null} if not set
      */
     public @Nullable String getContact() {
         return this.contact;
@@ -246,7 +246,7 @@ public class ServerListPingEvent extends ServerEvent implements Iterable<Player>
     /**
      * Sets the contact information for the server.
      *
-     * @param contact The contact information, or null to unset
+     * @param contact the contact information, or {@code null} to unset
      */
     public void setContact(@Nullable String contact) {
         this.contact = contact;

@@ -33,80 +33,35 @@ public interface SoundGroup {
     /**
      * Gets the corresponding breaking sound for this group.
      *
-     * @return the break sound, or {@link Sound#BLOCK_STONE_BREAK} if this group has none
-     * @deprecated sounds may now be nullable, use {@link #breakSound()} instead.
+     * @return the break sound
      */
-    @Deprecated(since = "26.4")
-    Sound getBreakSound();
+    @Nullable Sound getBreakSound();
 
     /**
      * Gets the corresponding step sound for this group.
      *
-     * @return the step sound, or {@link Sound#BLOCK_STONE_STEP} if this group has none
-     * @deprecated sounds may now be nullable, use {@link #stepSound()} instead.
+     * @return the step sound
      */
-    @Deprecated(since = "26.4")
-    Sound getStepSound();
+    @Nullable Sound getStepSound();
 
     /**
      * Gets the corresponding place sound for this group.
      *
-     * @return the place sound, or {@link Sound#BLOCK_STONE_PLACE} if this group has none
-     * @deprecated sounds may now be nullable, use {@link #placeSound()} instead.
+     * @return the place sound
      */
-    @Deprecated(since = "26.4")
-    Sound getPlaceSound();
+    @Nullable Sound getPlaceSound();
 
     /**
      * Gets the corresponding hit sound for this group.
      *
-     * @return the hit sound, or {@link Sound#BLOCK_STONE_HIT} if this group has none
-     * @deprecated sounds may now be nullable, use {@link #hitSound()} instead.
+     * @return the hit sound
      */
-    @Deprecated(since = "26.4")
-    Sound getHitSound();
+    @Nullable Sound getHitSound();
 
     /**
      * Gets the corresponding fall sound for this group.
      *
-     * @return the fall sound, or {@link Sound#BLOCK_STONE_FALL} if this group has none
-     * @deprecated sounds may now be nullable, use {@link #fallSound()} instead.
+     * @return the fall sound
      */
-    @Deprecated(since = "26.4")
-    Sound getFallSound();
-
-    /**
-     * Gets the corresponding breaking sound for this group.
-     *
-     * @return the break sound, or {@code null} if this group has none
-     */
-    @Nullable Sound breakSound();
-
-    /**
-     * Gets the corresponding step sound for this group.
-     *
-     * @return the step sound, or {@code null} if this group has none
-     */
-    @Nullable Sound stepSound();
-
-    /**
-     * Gets the corresponding place sound for this group.
-     *
-     * @return the place sound, or {@code null} if this group has none
-     */
-    @Nullable Sound placeSound();
-
-    /**
-     * Gets the corresponding hit sound for this group.
-     *
-     * @return the hit sound, or {@code null} if this group has none
-     */
-    @Nullable Sound hitSound();
-
-    /**
-     * Gets the corresponding fall sound for this group.
-     *
-     * @return the fall sound, or {@code null} if this group has none
-     */
-    @Nullable Sound fallSound();
+    @Nullable Sound getFallSound();
 }

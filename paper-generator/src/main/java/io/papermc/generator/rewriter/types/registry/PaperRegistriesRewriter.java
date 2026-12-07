@@ -57,6 +57,7 @@ public class PaperRegistriesRewriter extends SearchReplaceRewriter {
                     case MODIFIABLE -> builder.append(".modifiable(");
                     case NONE -> builder.append(".create(");
                 }
+
                 // the builder impl is always nested in the base entry class; reference the base entry constructor first, then the builder constructor
                 ClassNamed builderImpl = this.classNamedView.findFirst(entry.apiRegistryBuilderImpl()).resolve(this.classResolver);
                 builder.append(this.importCollector.getShortName(builderImpl.topLevel())).append("::new");

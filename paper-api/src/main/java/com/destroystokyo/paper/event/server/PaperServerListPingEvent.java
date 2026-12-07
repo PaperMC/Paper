@@ -387,7 +387,7 @@ public class PaperServerListPingEvent extends ServerListPingEvent implements Can
         }
 
         @Override
-        public String setName(@Nullable final String name) {
+        public String setName(final @Nullable String name) {
             Preconditions.checkNotNull(name, "name cannot be null");
             return this.name = name;
         }

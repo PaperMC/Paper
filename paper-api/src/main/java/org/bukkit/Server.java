@@ -637,7 +637,7 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
      * @deprecated this is configured per world; use {@link World#getTicksPerSpawns(SpawnCategory)}.
      *  This returns the primary world's value.
      */
-    @Deprecated(forRemoval = true, since = "26.3")
+    @Deprecated(forRemoval = true, since = "26.4")
     public int getTicksPerSpawns(@NotNull SpawnCategory spawnCategory);
 
     /**
@@ -1949,7 +1949,7 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
      * @deprecated this is configured per world; use {@link World#getSpawnLimit(SpawnCategory)}.
      *  This returns the primary world's value.
      */
-    @Deprecated(forRemoval = true, since = "26.3")
+    @Deprecated(forRemoval = true, since = "26.4")
     int getSpawnLimit(@NotNull SpawnCategory spawnCategory);
 
     /**
@@ -2508,7 +2508,7 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
      */
     void restart();
 
-    @Deprecated(forRemoval = true, since = "26.3")
+    @Deprecated(forRemoval = true, since = "26.4")
     void reloadPermissions(); // Paper
 
     boolean reloadCommandAliases(); // Paper
@@ -2806,7 +2806,7 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
     /**
      * Returns the contact information for the server.
      *
-     * @return The contact information, or null if not set
+     * @return The contact information, or {@code null} if not set
      */
     @Nullable String getContact();
 }

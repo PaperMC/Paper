@@ -1408,6 +1408,11 @@ public interface Tag<T extends Keyed> extends Keyed {
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     Tag<EntityType> ENTITY_TYPES_DEFLECTS_ARROWS = ENTITY_TYPES_DEFLECTS_PROJECTILES;
+    /**
+     * @deprecated replaced by {@link #ENTITY_TYPES_IMMUNE_TO_FREEZING}
+     */
+    @Deprecated(since = "26.4", forRemoval = true)
+    Tag<EntityType> ENTITY_TYPES_FREEZE_IMMUNE_ENTITY_TYPES = ENTITY_TYPES_IMMUNE_TO_FREEZING;
     //</editor-fold>
 
     /**

@@ -78,11 +78,11 @@ public enum Particle implements Keyed {
     SQUID_INK("squid_ink"),
     BUBBLE_POP("bubble_pop"),
     /**
-     * Uses {@link Float} as DataType
+     * Uses {@link Float} as DataType, for the radius, non-negative
      */
     CURRENT_DOWN("current_down", Float.class),
     /**
-     * Uses {@link Float} as DataType
+     * Uses {@link Float} as DataType, for the pop chance (0-1)
      */
     BUBBLE_COLUMN_UP("bubble_column_up", Float.class),
     NAUTILUS("nautilus"),
