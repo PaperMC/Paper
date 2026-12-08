@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/inventory/AbstractContainerMenu.java
 +++ b/net/minecraft/world/inventory/AbstractContainerMenu.java
-@@ -67,6 +_,36 @@
-     private final List<ContainerListener> containerListeners = Lists.newArrayList();
+@@ -66,6 +_,36 @@
+     private final List<ContainerListener> containerListeners = new ArrayList<>();
      private @Nullable ContainerSynchronizer synchronizer;
      private boolean suppressRemoteUpdates;
 +    // CraftBukkit start
@@ -37,7 +37,7 @@
  
      protected AbstractContainerMenu(final @Nullable MenuType<?> menuType, final int containerId) {
          this.menuType = menuType;
-@@ -178,8 +_,43 @@
+@@ -177,8 +_,43 @@
  
          if (this.synchronizer != null) {
              this.synchronizer.sendInitialData(this, itemsToSend, carried.copy(), this.remoteDataSlots.toIntArray());
@@ -83,7 +83,7 @@
  
      public void removeSlotListener(final ContainerListener listener) {
          this.containerListeners.remove(listener);
-@@ -245,7 +_,7 @@
+@@ -244,7 +_,7 @@
              this.lastSlots.set(i, newItem);
  
              for (ContainerListener containerListener : this.containerListeners) {
@@ -92,7 +92,7 @@
              }
          }
      }
-@@ -353,6 +_,7 @@
+@@ -352,6 +_,7 @@
                      this.resetQuickCraft();
                  }
              } else if (this.quickcraftStatus == QUICKCRAFT_HEADER_CONTINUE) {
@@ -100,7 +100,7 @@
                  Slot slot = this.slots.get(slotIndex);
                  ItemStack carriedItemStack = this.getCarried();
                  if (canItemQuickReplace(slot, carriedItemStack, true)
-@@ -377,6 +_,7 @@
+@@ -376,6 +_,7 @@
                      }
  
                      int remaining = this.getCarried().getCount();
@@ -108,7 +108,7 @@
  
                      for (Slot slot : this.quickcraftSlots) {
                          ItemStack carriedItemStack = this.getCarried();
-@@ -389,12 +_,42 @@
+@@ -388,12 +_,42 @@
                              int maxSize = Math.min(source.getMaxStackSize(), slot.getMaxStackSize(source));
                              int newCount = Math.min(getQuickCraftPlaceCount(this.quickcraftSlots.size(), this.quickcraftType, source) + carry, maxSize);
                              remaining -= newCount - carry;
@@ -147,7 +147,7 @@
 +
 +                    if (event.getResult() != org.bukkit.event.Event.Result.DENY) {
 +                        for (final it.unimi.dsi.fastutil.ints.Int2ObjectMap.Entry<net.minecraft.world.item.ItemStack> entry : draggedSlots.int2ObjectEntrySet()) {
-+                            view.setItem(entry.getIntKey(), org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(entry.getValue()));
++                            this.getSlot(entry.getIntKey()).setByPlayer(entry.getValue());
 +                        }
 +                        this.setCarried(org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getCursor()));
 +                    } else {
@@ -157,7 +157,7 @@
                  }
  
                  this.resetQuickCraft();
-@@ -408,8 +_,11 @@
+@@ -407,8 +_,11 @@
              if (slotIndex == SLOT_CLICKED_OUTSIDE) {
                  if (!this.getCarried().isEmpty()) {
                      if (clickAction == ClickAction.PRIMARY) {
@@ -170,12 +170,12 @@
                      } else {
                          player.drop(this.getCarried().split(1), true, Prediction.PREDICTED);
                      }
-@@ -471,8 +_,18 @@
+@@ -470,8 +_,18 @@
                  }
  
                  slot.setChanged();
 +                // CraftBukkit start - Make sure the client has the right slot contents
-+                if (player instanceof ServerPlayer serverPlayer && slot.getMaxStackSize() != Container.MAX_STACK) {
++                if (player instanceof ServerPlayer serverPlayer && slot.container.getMaxStackSize() != Container.MAX_STACK) { // Paper - only a container limit the client cannot know of; a slot's own limit is part of the menu the client builds
 +                    serverPlayer.connection.send(new net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket(this.containerId, this.incrementStateId(), slot.index, slot.getItem()));
 +                    // Updating a crafting inventory makes the client reset the result slot, have to send it again
 +                    if (this.getBukkitView().getType() == org.bukkit.event.inventory.InventoryType.WORKBENCH || this.getBukkitView().getType() == org.bukkit.event.inventory.InventoryType.CRAFTING) {
@@ -189,7 +189,7 @@
              ItemStack source = inventory.getItem(buttonNum);
              Slot target = this.slots.get(slotIndex);
              ItemStack targetItemStack = target.getItem();
-@@ -531,7 +_,11 @@
+@@ -530,7 +_,11 @@
                      }
  
                      itemStack = slot.safeTake(amount, Integer.MAX_VALUE, player);
@@ -202,7 +202,7 @@
                      player.handleCreativeModeItemDrop(itemStack);
                  }
              }
-@@ -604,15 +_,16 @@
+@@ -603,15 +_,16 @@
          if (player instanceof ServerPlayer) {
              ItemStack carried = this.getCarried();
              if (!carried.isEmpty()) {
@@ -221,11 +221,7 @@
              if (!playerRemovedNotChangingDimension && !serverPlayer.hasDisconnected()) {
                  serverPlayer.getInventory().placeItemBackInInventory(carried, Prediction.SERVER_ONLY);
              } else {
-@@ -649,9 +_,35 @@
-         this.dataSlots.get(id).set(value);
-     }
- 
-+    @org.jetbrains.annotations.ApiStatus.OverrideOnly // Paper - InventoryViewBuilder#validator; use stillValidWithApi
+@@ -652,6 +_,14 @@
      public abstract boolean stillValid(Player player);
  
 +    // Paper start - InventoryViewBuilder#validator
@@ -257,7 +253,7 @@
          boolean anythingChanged = false;
          int destSlot = startSlot;
          if (backwards) {
-@@ -662,18 +_,27 @@
+@@ -661,18 +_,27 @@
              while (!itemStack.isEmpty() && (backwards ? destSlot >= startSlot : destSlot < endSlot)) {
                  Slot slot = this.slots.get(destSlot);
                  ItemStack target = slot.getItem();
@@ -285,7 +281,7 @@
                          anythingChanged = true;
                      }
                  }
-@@ -696,10 +_,21 @@
+@@ -695,10 +_,21 @@
              while (backwards ? destSlot >= startSlot : destSlot < endSlot) {
                  Slot slot = this.slots.get(destSlot);
                  ItemStack target = slot.getItem();
@@ -307,7 +303,7 @@
                      anythingChanged = true;
                      break;
                  }
-@@ -783,6 +_,11 @@
+@@ -782,6 +_,11 @@
      }
  
      public ItemStack getCarried() {
@@ -319,7 +315,7 @@
          return this.carried;
      }
  
-@@ -836,4 +_,15 @@
+@@ -835,4 +_,15 @@
          this.stateId = this.stateId + 1 & 32767;
          return this.stateId;
      }

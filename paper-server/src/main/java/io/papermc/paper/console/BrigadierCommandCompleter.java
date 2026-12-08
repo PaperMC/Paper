@@ -13,8 +13,10 @@ import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import java.util.function.Supplier;
+import io.papermc.paper.command.brigadier.CommandSourceStackSuggestionContext;
 import net.kyori.adventure.text.Component;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.server.dedicated.DedicatedServer;
 import org.checkerframework.checker.nullness.qual.NonNull;
@@ -42,16 +44,16 @@ public final class BrigadierCommandCompleter {
             this.addCandidates(candidates, Collections.emptyList(), existing, new ParseContext(line.line(), 0));
             return;
         }
-        final CommandDispatcher<CommandSourceStack> dispatcher = this.server.getCommands().getDispatcher();
-        final ParseResults<CommandSourceStack> results = dispatcher.parse(new StringReader(line.line()), this.commandSourceStack.get());
+        final SuggestionBox dispatcher = this.server.getCommands().suggestionBox();
+        final SuggestionBox.Result results = dispatcher.parse(new StringReader(line.line()), CommandSourceStackSuggestionContext.from(null, this.commandSourceStack.get()));
         this.addCandidates(
             candidates,
-            CompletableFuture.supplyAsync(() -> dispatcher.getCompletionSuggestions(results, line.cursor()), this.server::scheduleOnMain)
+            CompletableFuture.supplyAsync(() -> results.computeSuggestions(line.cursor()), this.server::scheduleOnMain)
                 .thenCompose(Function.identity())
                 .join()
                 .getList(),
             existing,
-            new ParseContext(line.line(), results.getContext().findSuggestionContext(line.cursor()).startPos)
+            new ParseContext(line.line(), results.parseResults().getContext().findSuggestionContext(line.cursor()).startPos)
         );
     }
 

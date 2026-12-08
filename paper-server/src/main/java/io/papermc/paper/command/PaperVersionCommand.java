@@ -52,7 +52,7 @@ public class PaperVersionCommand {
         final PaperVersionCommand command = new PaperVersionCommand();
 
         return Commands.literal("version")
-            .requires(source -> source.getSender().hasPermission("bukkit.command.version"))
+            .requires(Commands.hasPermission("bukkit.command.version"))
             .then(Commands.argument("plugin", StringArgumentType.word())
                 .suggests(command::suggestPlugins)
                 .executes(command::pluginVersion))

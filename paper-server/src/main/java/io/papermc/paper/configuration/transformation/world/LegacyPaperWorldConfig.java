@@ -98,6 +98,9 @@ public final class LegacyPaperWorldConfig {
                             value.node(category.getName(), "hard").raw(hardDistance);
                         }
                     }
+                    if (value.empty()) {
+                        value.raw(null); // don't leave an empty map behind
+                    }
                     return null;
                 }).build()
             )

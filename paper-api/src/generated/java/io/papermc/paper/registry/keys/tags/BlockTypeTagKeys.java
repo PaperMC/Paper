@@ -719,6 +719,13 @@ public final class BlockTypeTagKeys {
     public static final TagKey<BlockType> ENTITIES_CAN_TELEPORT_TO = create(key("entities_can_teleport_to"));
 
     /**
+     * {@code #minecraft:face_occluding_ice_blocks}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> FACE_OCCLUDING_ICE_BLOCKS = create(key("face_occluding_ice_blocks"));
+
+    /**
      * {@code #minecraft:fall_damage_resetting}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -894,6 +901,20 @@ public final class BlockTypeTagKeys {
     public static final TagKey<BlockType> ICE = create(key("ice"));
 
     /**
+     * {@code #minecraft:ice_cave_ore_replaceables}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> ICE_CAVE_ORE_REPLACEABLES = create(key("ice_cave_ore_replaceables"));
+
+    /**
+     * {@code #minecraft:ice_crevasse_replaceables}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> ICE_CREVASSE_REPLACEABLES = create(key("ice_crevasse_replaceables"));
+
+    /**
      * {@code #minecraft:ice_melts_when_destroyed_above}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1006,6 +1027,13 @@ public final class BlockTypeTagKeys {
     public static final TagKey<BlockType> IRON_ORES = create(key("iron_ores"));
 
     /**
+     * {@code #minecraft:jukebox_containers}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> JUKEBOX_CONTAINERS = create(key("jukebox_containers"));
+
+    /**
      * {@code #minecraft:jungle_logs}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1025,6 +1053,13 @@ public final class BlockTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<BlockType> LAPIS_ORES = create(key("lapis_ores"));
+
+    /**
+     * {@code #minecraft:large_icicle_replaceable}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> LARGE_ICICLE_REPLACEABLE = create(key("large_icicle_replaceable"));
 
     /**
      * {@code #minecraft:lava_pool_stone_cannot_replace}
@@ -1095,6 +1130,13 @@ public final class BlockTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<BlockType> MANGROVE_ROOTS_CAN_GROW_THROUGH = create(key("mangrove_roots_can_grow_through"));
+
+    /**
+     * {@code #minecraft:melts_icicle_above}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> MELTS_ICICLE_ABOVE = create(key("melts_icicle_above"));
 
     /**
      * {@code #minecraft:mineable/axe}
@@ -1242,6 +1284,69 @@ public final class BlockTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<BlockType> PARROTS_SPAWNABLE_ON = create(key("parrots_spawnable_on"));
+
+    /**
+     * {@code #minecraft:pathfinding/avoid_in_air}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_AVOID_IN_AIR = create(key("pathfinding/avoid_in_air"));
+
+    /**
+     * {@code #minecraft:pathfinding/damage_cautious}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_DAMAGE_CAUTIOUS = create(key("pathfinding/damage_cautious"));
+
+    /**
+     * {@code #minecraft:pathfinding/damaging}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_DAMAGING = create(key("pathfinding/damaging"));
+
+    /**
+     * {@code #minecraft:pathfinding/drop_down}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_DROP_DOWN = create(key("pathfinding/drop_down"));
+
+    /**
+     * {@code #minecraft:pathfinding/leaves}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_LEAVES = create(key("pathfinding/leaves"));
+
+    /**
+     * {@code #minecraft:pathfinding/open}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_OPEN = create(key("pathfinding/open"));
+
+    /**
+     * {@code #minecraft:pathfinding/powder_snow}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_POWDER_SNOW = create(key("pathfinding/powder_snow"));
+
+    /**
+     * {@code #minecraft:pathfinding/rails}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_RAILS = create(key("pathfinding/rails"));
+
+    /**
+     * {@code #minecraft:pathfinding/sticky}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> PATHFINDING_STICKY = create(key("pathfinding/sticky"));
 
     /**
      * {@code #minecraft:piglin_repellents}
@@ -1888,6 +1993,20 @@ public final class BlockTypeTagKeys {
     public static final TagKey<BlockType> TRIGGERS_AMBIENT_DRIED_GHAST_BLOCK_SOUNDS = create(key("triggers_ambient_dried_ghast_block_sounds"));
 
     /**
+     * {@code #minecraft:triggers_ambient_ice_block_sounds}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> TRIGGERS_AMBIENT_ICE_BLOCK_SOUNDS = create(key("triggers_ambient_ice_block_sounds"));
+
+    /**
+     * {@code #minecraft:triggers_ambient_ice_crystal_sounds}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> TRIGGERS_AMBIENT_ICE_CRYSTAL_SOUNDS = create(key("triggers_ambient_ice_crystal_sounds"));
+
+    /**
      * {@code #minecraft:turns_into_dirt_path}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1970,6 +2089,13 @@ public final class BlockTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<BlockType> WALL_POST_OVERRIDE = create(key("wall_post_override"));
+
+    /**
+     * {@code #minecraft:wall_side_shape_override}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<BlockType> WALL_SIDE_SHAPE_OVERRIDE = create(key("wall_side_shape_override"));
 
     /**
      * {@code #minecraft:wall_signs}

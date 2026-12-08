@@ -1,0 +1,50 @@
+--- a/net/minecraft/core/dispenser/ShearDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/ShearDispenseBehavior.java
+@@ -28,7 +_,21 @@
+     public DispenseBehavior.DispenseResult execute(final BlockSource source, final ItemStack dispensed) {
+         ServerLevel level = source.level();
+         BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+-        if (!tryShearBeehive(level, dispensed, pos) && !tryShearEntity(level, pos, dispensed)) {
++        // CraftBukkit start
++        org.bukkit.block.Block bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
++        org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed); // Paper - ignore stack size on damageable items
++        org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(bukkitBlock, craftItem.clone(), new org.bukkit.util.Vector(0, 0, 0));
++        level.getCraftServer().getPluginManager().callEvent(event);
++
++        if (event.isCancelled()) return DispenseResult.stoppingFailure();
++
++        if (!event.getItem().equals(craftItem)) {
++            // Chain to handler for new item
++            ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++            if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
++        }
++        // CraftBukkit end
++        if (!tryShearBeehive(level, dispensed, pos) && !tryShearEntity(level, pos, dispensed, bukkitBlock, craftItem)) { // CraftBukkit - block shear events
+             return DispenseBehavior.DispenseResult.failure();
+         }
+ 
+@@ -52,14 +_,22 @@
+         return false;
+     }
+ 
+-    private static boolean tryShearEntity(final ServerLevel level, final BlockPos pos, final ItemStack tool) {
++    private static boolean tryShearEntity(final ServerLevel level, final BlockPos pos, final ItemStack tool, final org.bukkit.block.Block bukkitBlock, final org.bukkit.inventory.ItemStack craftItem) { // CraftBukkit - add args
+         for (Entity entity : level.getEntitiesOfClass(Entity.class, new AABB(pos), EntitySelector.NO_SPECTATORS)) {
+             if (entity.shearOffAllLeashConnections(null)) {
+                 return true;
+             }
+ 
+             if (entity.isAlive() && entity instanceof Shearable shearable && shearable.readyForShearing()) {
+-                shearable.shear(level, SoundSource.BLOCKS, tool);
++                // CraftBukkit start
++                // Paper start - Add drops to shear events
++                org.bukkit.event.block.BlockShearEntityEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockShearEntityEvent(entity, bukkitBlock, craftItem, shearable.generateDefaultDrops(level, tool));
++                if (event.isCancelled()) {
++                    // Paper end - Add drops to shear events
++                    continue;
++                }
++                // CraftBukkit end
++                shearable.shear(level, SoundSource.BLOCKS, tool, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getDrops())); // Paper - Add drops to shear events
+                 level.gameEvent(null, GameEvent.SHEAR, pos);
+                 return true;
+             }

@@ -7,6 +7,7 @@ import java.util.logging.Logger;
 import joptsimple.OptionParser;
 import joptsimple.OptionSet;
 import joptsimple.util.PathConverter;
+import org.jline.utils.ShutdownHooks;
 
 import static java.util.Arrays.asList;
 
@@ -205,6 +206,7 @@ public class Main {
 
                 System.setProperty("library.jansi.version", "Paper"); // Paper - set meaningless jansi version to prevent git builds from crashing on Windows
                 System.setProperty("jdk.console", "java.base"); // Paper - revert default console provider back to java.base so we can have our own jline
+                System.setProperty(ShutdownHooks.PROP_DISABLE_SHUTDOWN_HOOK, "true"); // LoggerShutdown runs JLine's shutdown tasks after the logs are flushed
 
                 io.papermc.paper.PaperBootstrap.boot(options);
             } catch (Throwable t) {

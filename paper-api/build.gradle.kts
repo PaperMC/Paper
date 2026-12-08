@@ -25,7 +25,7 @@ paperCheckstyle {
 val annotationsVersion = "26.1.0"
 val adventureVersion = "5.2.0"
 val bungeeCordChatVersion = "1.21-R0.2-deprecated+build.21"
-val slf4jVersion = "2.0.17"
+val slf4jVersion = "2.0.20"
 val log4jVersion = "2.26.0"
 
 val apiAndDocs: Configuration = configurations.create("apiAndDocs")
@@ -54,11 +54,11 @@ abstract class MockitoAgentProvider : CommandLineArgumentProvider {
 
 dependencies {
     // api dependencies are listed transitively to API consumers
-    api("com.google.guava:guava:33.6.0-jre")
-    api("com.google.code.gson:gson:2.14.0")
+    api("com.google.guava:guava:33.8.0-jre")
+    api("com.google.code.gson:gson:2.15.0")
     api("org.yaml:snakeyaml:2.2")
     api("org.joml:joml:1.10.9")
-    api("it.unimi.dsi:fastutil:8.5.18")
+    api("it.unimi.dsi:fastutil:8.5.19")
     api("org.apache.logging.log4j:log4j-api:$log4jVersion")
     api("org.slf4j:slf4j-api:$slf4jVersion")
     api("com.mojang:brigadier:1.3.11")
@@ -201,7 +201,7 @@ tasks.withType<Javadoc>().configureEach {
         "https://www.javadocs.dev/org.yaml/snakeyaml/2.2/",
         "https://www.javadocs.dev/org.jetbrains/annotations/$annotationsVersion/",
         "https://www.javadocs.dev/org.joml/joml/1.10.9/",
-        "https://www.javadocs.dev/com.google.code.gson/gson/2.14.0",
+        "https://www.javadocs.dev/com.google.code.gson/gson/2.15.0",
         "https://jspecify.dev/docs/api/",
         "https://jd.papermc.io/adventure/$adventureVersion/",
         "https://www.javadocs.dev/org.slf4j/slf4j-api/$slf4jVersion/",

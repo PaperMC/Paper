@@ -4,7 +4,7 @@
      private static final Style INTENTIONAL_GAME_DESIGN_STYLE = Style.EMPTY
          .withClickEvent(new ClickEvent.OpenUrl(CommonLinks.INTENTIONAL_GAME_DESIGN_BUG))
          .withHoverEvent(new HoverEvent.ShowText(Component.literal("MCPE-28723")));
--    public final List<CombatEntry> entries = Lists.newArrayList();
+-    public final List<CombatEntry> entries = new ArrayList<>();
 +    public final List<CombatEntry> entries = new net.minecraft.util.ArrayListDeque<>(); // Paper - Fix mem leak (MC-301114); Use ArrayListDeque
      public final LivingEntity mob;
      public int lastDamageTime;
@@ -21,8 +21,8 @@
  
      public void recordDamage(final DamageSource source, final float damage) {
          this.recheckStatus();
-         FallLocation fallLocation = FallLocation.getCurrentFallLocation(this.mob);
-         CombatEntry entry = new CombatEntry(source, damage, fallLocation, (float)this.mob.fallDistance);
+         FellFromLocation fellFromLocation = FellFromLocation.getCurrentFellFromLocation(this.mob);
+         CombatEntry entry = new CombatEntry(source, damage, fellFromLocation, (float)this.mob.fallDistance);
 +        // Paper start - Combat tracker API
 +        this.recordDamageAndCheckCombatState(entry);
 +    }
