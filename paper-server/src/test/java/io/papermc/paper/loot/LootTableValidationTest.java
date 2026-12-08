@@ -1,6 +1,7 @@
 package io.papermc.paper.loot;
 
 import io.papermc.paper.math.Position;
+import net.minecraft.util.context.ContextKeySet;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
@@ -21,7 +22,7 @@ class LootTableValidationTest {
 
     private static final World WORLD = mock(World.class);
 
-    private static CraftLootTable table(final net.minecraft.util.context.ContextKeySet paramSet) {
+    private static CraftLootTable table(final ContextKeySet paramSet) {
         return new CraftLootTable(NamespacedKey.minecraft("test"), LootTable.lootTable().setParamSet(paramSet).build());
     }
 
