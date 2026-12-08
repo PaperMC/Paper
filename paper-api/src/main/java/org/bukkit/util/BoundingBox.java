@@ -849,85 +849,114 @@ public class BoundingBox implements Cloneable, ConfigurationSerializable {
         double dirY = dir.getY();
         double dirZ = dir.getZ();
 
-        // saving a few divisions below:
-        // Note: If one of the direction vector components is 0.0, these
-        // divisions result in infinity. But this is not a problem.
-        double divX = 1.0D / dirX;
-        double divY = 1.0D / dirY;
-        double divZ = 1.0D / dirZ;
-
-        double tMin;
-        double tMax;
-        BlockFace hitBlockFaceMin;
-        BlockFace hitBlockFaceMax;
+        double tMin = Double.NEGATIVE_INFINITY;
+        double tMax = Double.POSITIVE_INFINITY;
+        BlockFace hitBlockFaceMin = null;
+        BlockFace hitBlockFaceMax = null;
 
         // intersections with x planes:
-        if (dirX >= 0.0D) {
-            tMin = (this.minX - startX) * divX;
-            tMax = (this.maxX - startX) * divX;
-            hitBlockFaceMin = BlockFace.WEST;
-            hitBlockFaceMax = BlockFace.EAST;
-        } else {
-            tMin = (this.maxX - startX) * divX;
-            tMax = (this.minX - startX) * divX;
-            hitBlockFaceMin = BlockFace.EAST;
-            hitBlockFaceMax = BlockFace.WEST;
+        if (dirX != 0.0D) {
+            // saving a few divisions below
+            double divX = 1.0D / dirX;
+            double txMin;
+            double txMax;
+            BlockFace hitBlockFaceXMin;
+            BlockFace hitBlockFaceXMax;
+            if (dirX >= 0.0D) {
+                txMin = (this.minX - startX) * divX;
+                txMax = (this.maxX - startX) * divX;
+                hitBlockFaceXMin = BlockFace.WEST;
+                hitBlockFaceXMax = BlockFace.EAST;
+            } else {
+                txMin = (this.maxX - startX) * divX;
+                txMax = (this.minX - startX) * divX;
+                hitBlockFaceXMin = BlockFace.EAST;
+                hitBlockFaceXMax = BlockFace.WEST;
+            }
+            if (txMin > tMin) {
+                tMin = txMin;
+                hitBlockFaceMin = hitBlockFaceXMin;
+            }
+            if (txMax < tMax) {
+                tMax = txMax;
+                hitBlockFaceMax = hitBlockFaceXMax;
+            }
+        } else if (startX < this.minX || startX > this.maxX) {
+            // the ray is parallel to the x planes and outside of them
+            return null;
+        }
+        if (tMin > tMax) {
+            return null;
         }
 
         // intersections with y planes:
-        double tyMin;
-        double tyMax;
-        BlockFace hitBlockFaceYMin;
-        BlockFace hitBlockFaceYMax;
-        if (dirY >= 0.0D) {
-            tyMin = (this.minY - startY) * divY;
-            tyMax = (this.maxY - startY) * divY;
-            hitBlockFaceYMin = BlockFace.DOWN;
-            hitBlockFaceYMax = BlockFace.UP;
-        } else {
-            tyMin = (this.maxY - startY) * divY;
-            tyMax = (this.minY - startY) * divY;
-            hitBlockFaceYMin = BlockFace.UP;
-            hitBlockFaceYMax = BlockFace.DOWN;
-        }
-        if ((tMin > tyMax) || (tMax < tyMin)) {
+        if (dirY != 0.0D) {
+            // saving a few divisions below
+            double divY = 1.0D / dirY;
+            double tyMin;
+            double tyMax;
+            BlockFace hitBlockFaceYMin;
+            BlockFace hitBlockFaceYMax;
+            if (dirY >= 0.0D) {
+                tyMin = (this.minY - startY) * divY;
+                tyMax = (this.maxY - startY) * divY;
+                hitBlockFaceYMin = BlockFace.DOWN;
+                hitBlockFaceYMax = BlockFace.UP;
+            } else {
+                tyMin = (this.maxY - startY) * divY;
+                tyMax = (this.minY - startY) * divY;
+                hitBlockFaceYMin = BlockFace.UP;
+                hitBlockFaceYMax = BlockFace.DOWN;
+            }
+            if (tyMin > tMin) {
+                tMin = tyMin;
+                hitBlockFaceMin = hitBlockFaceYMin;
+            }
+            if (tyMax < tMax) {
+                tMax = tyMax;
+                hitBlockFaceMax = hitBlockFaceYMax;
+            }
+        } else if (startY < this.minY || startY > this.maxY) {
+            // the ray is parallel to the y planes and outside of them
             return null;
         }
-        if (tyMin > tMin) {
-            tMin = tyMin;
-            hitBlockFaceMin = hitBlockFaceYMin;
-        }
-        if (tyMax < tMax) {
-            tMax = tyMax;
-            hitBlockFaceMax = hitBlockFaceYMax;
+        if (tMin > tMax) {
+            return null;
         }
 
         // intersections with z planes:
-        double tzMin;
-        double tzMax;
-        BlockFace hitBlockFaceZMin;
-        BlockFace hitBlockFaceZMax;
-        if (dirZ >= 0.0D) {
-            tzMin = (this.minZ - startZ) * divZ;
-            tzMax = (this.maxZ - startZ) * divZ;
-            hitBlockFaceZMin = BlockFace.NORTH;
-            hitBlockFaceZMax = BlockFace.SOUTH;
-        } else {
-            tzMin = (this.maxZ - startZ) * divZ;
-            tzMax = (this.minZ - startZ) * divZ;
-            hitBlockFaceZMin = BlockFace.SOUTH;
-            hitBlockFaceZMax = BlockFace.NORTH;
-        }
-        if ((tMin > tzMax) || (tMax < tzMin)) {
+        if (dirZ != 0.0D) {
+            // saving a few divisions below
+            double divZ = 1.0D / dirZ;
+            double tzMin;
+            double tzMax;
+            BlockFace hitBlockFaceZMin;
+            BlockFace hitBlockFaceZMax;
+            if (dirZ >= 0.0D) {
+                tzMin = (this.minZ - startZ) * divZ;
+                tzMax = (this.maxZ - startZ) * divZ;
+                hitBlockFaceZMin = BlockFace.NORTH;
+                hitBlockFaceZMax = BlockFace.SOUTH;
+            } else {
+                tzMin = (this.maxZ - startZ) * divZ;
+                tzMax = (this.minZ - startZ) * divZ;
+                hitBlockFaceZMin = BlockFace.SOUTH;
+                hitBlockFaceZMax = BlockFace.NORTH;
+            }
+            if (tzMin > tMin) {
+                tMin = tzMin;
+                hitBlockFaceMin = hitBlockFaceZMin;
+            }
+            if (tzMax < tMax) {
+                tMax = tzMax;
+                hitBlockFaceMax = hitBlockFaceZMax;
+            }
+        } else if (startZ < this.minZ || startZ > this.maxZ) {
+            // the ray is parallel to the z planes and outside of them
             return null;
         }
-        if (tzMin > tMin) {
-            tMin = tzMin;
-            hitBlockFaceMin = hitBlockFaceZMin;
-        }
-        if (tzMax < tMax) {
-            tMax = tzMax;
-            hitBlockFaceMax = hitBlockFaceZMax;
+        if (tMin > tMax) {
+            return null;
         }
 
         // intersections are behind the start:

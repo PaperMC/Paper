@@ -195,6 +195,29 @@ public class BoundingBoxTest {
     }
 
     @Test
+    public void testRayTraceParallelToPlane() {
+        BoundingBox aabb = new BoundingBox(0, 0, 0, 10, 10, 10);
+
+        // rays starting on a plane and moving parallel to it must not produce NaN hits:
+        assertThat(aabb.rayTrace(new Vector(0, 5, 5), new Vector(0, 0, 1), 100),
+                is(new RayTraceResult(new Vector(0, 5, 10), BlockFace.SOUTH)));
+        assertThat(aabb.rayTrace(new Vector(0, 5, 5), new Vector(0, 1, 0), 100),
+                is(new RayTraceResult(new Vector(0, 10, 5), BlockFace.UP)));
+        assertThat(aabb.rayTrace(new Vector(10, 5, 5), new Vector(0, 1, 0), 100),
+                is(new RayTraceResult(new Vector(10, 10, 5), BlockFace.UP)));
+
+        // a degenerate (flat) bounding box is supported:
+        BoundingBox flat = new BoundingBox(5, 0, 0, 5, 10, 10);
+        assertThat(flat.rayTrace(new Vector(5, 5, -2), new Vector(0, 0, 1), 100),
+                is(new RayTraceResult(new Vector(5, 5, 0), BlockFace.NORTH)));
+        assertThat(flat.rayTrace(new Vector(5, 5, 5), new Vector(0, 0, 1), 100),
+                is(new RayTraceResult(new Vector(5, 5, 10), BlockFace.SOUTH)));
+
+        // a ray parallel to a plane and outside of it does not hit:
+        assertThat(aabb.rayTrace(new Vector(-1, 5, 5), new Vector(0, 0, 1), 100), is(nullValue()));
+    }
+
+    @Test
     public void testSerialization() {
         BoundingBox aabb = new BoundingBox(-1, -1, -1, 1, 1, 1);
         Map<String, Object> serialized = aabb.serialize();
