@@ -180,4 +180,23 @@ public class ChatPaginatorTest {
         assertThat(page.getLines().length, is(1));
         assertThat(page.getLines()[0], is("789"));
     }
+
+    @Test
+    public void testWordWrap14() {
+        // A word that exactly fills an empty line must not produce an empty line before it
+        String[] lines = ChatPaginator.wordWrap("123456789 abc", 9);
+
+        assertThat(lines.length, is(2));
+        assertThat(lines[0], is("123456789"));
+        assertThat(lines[1], is("abc"));
+    }
+
+    @Test
+    public void testWordWrap15() {
+        String[] lines = ChatPaginator.wordWrap("123456789\nabc", 9);
+
+        assertThat(lines.length, is(2));
+        assertThat(lines[0], is("123456789"));
+        assertThat(lines[1], is("abc"));
+    }
 }

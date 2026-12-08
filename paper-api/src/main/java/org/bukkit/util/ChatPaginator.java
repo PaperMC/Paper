@@ -107,7 +107,9 @@ public class ChatPaginator {
                     lineColorChars = 0;
                 } else if (line.length() + 1 + word.length() - lineColorChars > lineLength) { // Line too long...break the line
                     for (String partialWord : word.toString().split("(?<=\\G.{" + lineLength + "})")) {
-                        lines.add(line.toString());
+                        if (line.length() > 0) { // Paper - skip the empty line when the word alone fills the line
+                            lines.add(line.toString());
+                        }
                         line = new StringBuilder(partialWord);
                     }
                     lineColorChars = 0;
