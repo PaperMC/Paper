@@ -47,7 +47,7 @@ class LootTableValidationTest {
         final CraftLootTable chest = table(LootContextParamSets.CHEST);
         final LootContext.Builder builder = LootContext.builder(WORLD)
             .with(LootContextKeys.ORIGIN, Position.block(0, 0, 0))
-            .with(LootContextKeys.EXPLOSION_RADIUS, 1F);
+            .with(LootContextKeys.EXPLOSION_RADIUS, 1f);
         assertTrue(chest.isValidContext(builder));
     }
 
