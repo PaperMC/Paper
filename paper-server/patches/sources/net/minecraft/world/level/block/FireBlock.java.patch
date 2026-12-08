@@ -102,7 +102,7 @@
                                      }
                                  }
                              }
-@@ -222,19 +_,44 @@
+@@ -222,13 +_,36 @@
          return state.getValueOrElse(BlockStateProperties.WATERLOGGED, false) ? 0 : this.igniteOdds.getInt(state.getBlock());
      }
  
@@ -125,6 +125,11 @@
 +                return;
 +            }
 +            // CraftBukkit end
++            // Paper start - TNTPrimeEvent; fire it while the TNT is still there, so cancelling it leaves the TNT
++            if (oldState.getBlock() instanceof TntBlock && !new com.destroystokyo.paper.event.block.TNTPrimeEvent(burnBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
++                return;
++            }
++            // Paper end - TNTPrimeEvent
              if (random.nextInt(age + 10) < 5 && !level.isRainingAt(pos)) {
                  int newAge = Math.min(age + random.nextInt(5) / 4, 15);
 -                level.setBlockAndUpdate(pos, this.getStateWithAge(level, pos, newAge));
@@ -134,22 +139,8 @@
 +                }
 +                // Paper end - Add BlockSpreadEvent for fire spread
              } else {
--                level.removeBlock(pos, false);
-+                if (!oldState.is(Blocks.TNT)) level.removeBlock(pos, false); // Paper - TNTPrimeEvent; We might be cancelling it below, move the setAir down
+                 level.removeBlock(pos, false);
              }
- 
-             Block block = oldState.getBlock();
-             if (block instanceof TntBlock) {
-+                // Paper start - TNTPrimeEvent
-+                org.bukkit.block.Block tntBlock = org.bukkit.craftbukkit.block.CraftBlock.at(level, pos);
-+                if (!new com.destroystokyo.paper.event.block.TNTPrimeEvent(tntBlock, com.destroystokyo.paper.event.block.TNTPrimeEvent.PrimeReason.FIRE, null).callEvent()) {
-+                    return;
-+                }
-+                level.removeBlock(pos, false);
-+                // Paper end - TNTPrimeEvent
-                 TntBlock.prime(level, pos);
-             }
-         }
 @@ -276,13 +_,15 @@
      }
  
