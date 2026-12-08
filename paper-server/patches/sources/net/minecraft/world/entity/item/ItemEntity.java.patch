@@ -154,14 +154,16 @@
          }
      }
  
-@@ -343,10 +_,73 @@
+@@ -343,10 +_,74 @@
              ItemStack itemStack = this.getItem();
              Item item = itemStack.getItem();
              int orgCount = itemStack.getCount();
+-            if (this.pickupDelay == 0 && (this.target == null || this.target.equals(player.getUUID())) && player.getInventory().add(itemStack)) {
 +            // CraftBukkit start - fire PlayerPickupItemEvent
-+            int canHold = player.getInventory().canHold(itemStack);
++            int canHold = player.hasInfiniteMaterials() ? orgCount : player.getInventory().canHold(itemStack); // Paper - Fix creative players not picking up items with a full inventory
 +            int remaining = orgCount - canHold;
 +            boolean flyAtPlayer = false; // Paper
++            boolean noRoom = false; // Paper - Fix a full inventory saving a -1 pickup delay
 +
 +            // Paper start - PlayerAttemptPickupItemEvent
 +            if (this.pickupDelay <= 0) {
@@ -216,11 +218,11 @@
 +                this.pickupDelay = 0;
 +            } else if (this.pickupDelay == 0) {
 +                // ensure that the code below isn't triggered if canHold says we can't pick the items up
-+                this.pickupDelay = -1;
++                noRoom = true; // Paper - Fix a full inventory saving a -1 pickup delay
 +            }
 +            // CraftBukkit end
 +            // Paper end - PlayerAttemptPickupItemEvent
-             if (this.pickupDelay == 0 && (this.target == null || this.target.equals(player.getUUID())) && player.getInventory().add(itemStack)) {
++            if (!noRoom && this.pickupDelay == 0 && (this.target == null || this.target.equals(player.getUUID())) && player.getInventory().add(itemStack)) { // Paper - Fix a full inventory saving a -1 pickup delay
 +                if (flyAtPlayer) // Paper - PlayerPickupItemEvent
                  player.take(this, orgCount);
                  if (itemStack.isEmpty()) {
