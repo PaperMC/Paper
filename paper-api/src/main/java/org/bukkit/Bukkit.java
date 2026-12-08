@@ -687,7 +687,10 @@ public final class Bukkit {
      *
      * @param spawnCategory the category of spawn
      * @return the default ticks per {@link SpawnCategory} mobs spawn value
+     * @deprecated this is configured per world; use {@link World#getTicksPerSpawns(SpawnCategory)}.
+     *  This returns the primary world's value.
      */
+    @Deprecated(forRemoval = true, since = "26.4")
     public static int getTicksPerSpawns(@NotNull SpawnCategory spawnCategory) {
         return server.getTicksPerSpawns(spawnCategory);
     }
@@ -2143,7 +2146,10 @@ public final class Bukkit {
      *
      * @param spawnCategory the category spawn
      * @return the {@link SpawnCategory} spawn limit
+     * @deprecated this is configured per world; use {@link World#getSpawnLimit(SpawnCategory)}.
+     *  This returns the primary world's value.
      */
+    @Deprecated(forRemoval = true, since = "26.4")
     public static int getSpawnLimit(@NotNull SpawnCategory spawnCategory) {
         return server.getSpawnLimit(spawnCategory);
     }

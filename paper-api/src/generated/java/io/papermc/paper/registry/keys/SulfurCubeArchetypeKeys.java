@@ -33,6 +33,13 @@ public final class SulfurCubeArchetypeKeys {
     public static final TypedKey<SulfurCube.Archetype> BOUNCY = create(key("bouncy"));
 
     /**
+     * {@code minecraft:cold}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<SulfurCube.Archetype> COLD = create(key("cold"));
+
+    /**
      * {@code minecraft:explosive}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions

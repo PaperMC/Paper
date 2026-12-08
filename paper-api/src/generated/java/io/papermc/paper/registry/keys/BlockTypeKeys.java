@@ -985,6 +985,13 @@ public final class BlockTypeKeys {
     public static final TypedKey<BlockType> BRICKS = create(key("bricks"));
 
     /**
+     * {@code minecraft:brittle_ice}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> BRITTLE_ICE = create(key("brittle_ice"));
+
+    /**
      * {@code minecraft:brown_banner}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1200,6 +1207,34 @@ public final class BlockTypeKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<BlockType> CALCITE = create(key("calcite"));
+
+    /**
+     * {@code minecraft:calcite_pillar}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> CALCITE_PILLAR = create(key("calcite_pillar"));
+
+    /**
+     * {@code minecraft:calcite_slab}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> CALCITE_SLAB = create(key("calcite_slab"));
+
+    /**
+     * {@code minecraft:calcite_stairs}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> CALCITE_STAIRS = create(key("calcite_stairs"));
+
+    /**
+     * {@code minecraft:calcite_wall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> CALCITE_WALL = create(key("calcite_wall"));
 
     /**
      * {@code minecraft:calibrated_sculk_sensor}
@@ -1461,6 +1496,13 @@ public final class BlockTypeKeys {
     public static final TypedKey<BlockType> CHISELED_NETHER_BRICKS = create(key("chiseled_nether_bricks"));
 
     /**
+     * {@code minecraft:chiseled_packed_ice}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> CHISELED_PACKED_ICE = create(key("chiseled_packed_ice"));
+
+    /**
      * {@code minecraft:chiseled_polished_blackstone}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1494,6 +1536,13 @@ public final class BlockTypeKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<BlockType> CHISELED_SANDSTONE = create(key("chiseled_sandstone"));
+
+    /**
+     * {@code minecraft:chiseled_soulshale}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> CHISELED_SOULSHALE = create(key("chiseled_soulshale"));
 
     /**
      * {@code minecraft:chiseled_stone_bricks}
@@ -3512,6 +3561,20 @@ public final class BlockTypeKeys {
     public static final TypedKey<BlockType> ICE = create(key("ice"));
 
     /**
+     * {@code minecraft:ice_crystal}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> ICE_CRYSTAL = create(key("ice_crystal"));
+
+    /**
+     * {@code minecraft:icicle}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> ICICLE = create(key("icicle"));
+
+    /**
      * {@code minecraft:infested_chiseled_stone_bricks}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -5206,6 +5269,34 @@ public final class BlockTypeKeys {
     public static final TypedKey<BlockType> PACKED_ICE = create(key("packed_ice"));
 
     /**
+     * {@code minecraft:packed_ice_brick_slab}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> PACKED_ICE_BRICK_SLAB = create(key("packed_ice_brick_slab"));
+
+    /**
+     * {@code minecraft:packed_ice_brick_stairs}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> PACKED_ICE_BRICK_STAIRS = create(key("packed_ice_brick_stairs"));
+
+    /**
+     * {@code minecraft:packed_ice_brick_wall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> PACKED_ICE_BRICK_WALL = create(key("packed_ice_brick_wall"));
+
+    /**
+     * {@code minecraft:packed_ice_bricks}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> PACKED_ICE_BRICKS = create(key("packed_ice_bricks"));
+
+    /**
      * {@code minecraft:packed_mud}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -5687,6 +5778,62 @@ public final class BlockTypeKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<BlockType> POLISHED_BLACKSTONE_WALL = create(key("polished_blackstone_wall"));
+
+    /**
+     * {@code minecraft:polished_calcite}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE = create(key("polished_calcite"));
+
+    /**
+     * {@code minecraft:polished_calcite_brick_slab}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_BRICK_SLAB = create(key("polished_calcite_brick_slab"));
+
+    /**
+     * {@code minecraft:polished_calcite_brick_stairs}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_BRICK_STAIRS = create(key("polished_calcite_brick_stairs"));
+
+    /**
+     * {@code minecraft:polished_calcite_brick_wall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_BRICK_WALL = create(key("polished_calcite_brick_wall"));
+
+    /**
+     * {@code minecraft:polished_calcite_bricks}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_BRICKS = create(key("polished_calcite_bricks"));
+
+    /**
+     * {@code minecraft:polished_calcite_slab}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_SLAB = create(key("polished_calcite_slab"));
+
+    /**
+     * {@code minecraft:polished_calcite_stairs}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_STAIRS = create(key("polished_calcite_stairs"));
+
+    /**
+     * {@code minecraft:polished_calcite_wall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> POLISHED_CALCITE_WALL = create(key("polished_calcite_wall"));
 
     /**
      * {@code minecraft:polished_cinnabar}
@@ -7192,6 +7339,34 @@ public final class BlockTypeKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<BlockType> SNOW_BLOCK = create(key("snow_block"));
+
+    /**
+     * {@code minecraft:snow_brick_slab}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> SNOW_BRICK_SLAB = create(key("snow_brick_slab"));
+
+    /**
+     * {@code minecraft:snow_brick_stairs}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> SNOW_BRICK_STAIRS = create(key("snow_brick_stairs"));
+
+    /**
+     * {@code minecraft:snow_brick_wall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> SNOW_BRICK_WALL = create(key("snow_brick_wall"));
+
+    /**
+     * {@code minecraft:snow_bricks}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<BlockType> SNOW_BRICKS = create(key("snow_bricks"));
 
     /**
      * {@code minecraft:soul_campfire}

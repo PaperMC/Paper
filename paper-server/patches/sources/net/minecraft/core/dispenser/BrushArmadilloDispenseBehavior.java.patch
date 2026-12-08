@@ -1,0 +1,27 @@
+--- a/net/minecraft/core/dispenser/BrushArmadilloDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/BrushArmadilloDispenseBehavior.java
+@@ -22,7 +_,23 @@
+         BlockPos pos = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+ 
+         for (Armadillo armadillo : level.getEntitiesOfClass(Armadillo.class, new AABB(pos), EntitySelector.ENTITY_STILL_ALIVE)) {
+-            if (armadillo.brushOffScute(null, dispensed)) {
++            // Paper start - BlockDispenseEvent
++            if (armadillo.probeBrushOffScute(null, dispensed)) {
++                org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
++                org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed);
++
++                org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseArmorEvent(block, craftItem.clone(), armadillo.getBukkitEntity());
++                level.getCraftServer().getPluginManager().callEvent(event);
++
++                if (event.isCancelled()) return DispenseResult.stoppingFailure();
++
++                if (!event.getItem().equals(craftItem)) {
++                    // Chain to handler for new item
++                    ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++                    if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
++                }
++                armadillo.brushOffScute(null, dispensed); // Copy from if to actually affect entity.
++                // Paper end - BlockDispenseEvent
+                 dispensed.hurtAndBreak(16, level, null, item -> {});
+                 return DispenseBehavior.DispenseResult.success(dispensed);
+             }

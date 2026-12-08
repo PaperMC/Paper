@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/codec/ByteBufCodecs.java
 +++ b/net/minecraft/network/codec/ByteBufCodecs.java
-@@ -377,7 +_,13 @@
+@@ -381,7 +_,13 @@
          return new StreamCodec<ByteBuf, Tag>() {
              @Override
              public Tag decode(final ByteBuf input) {
@@ -28,8 +28,8 @@
  
              @Override
              public void encode(final RegistryFriendlyByteBuf output, final T value) {
--                RegistryOps<Tag> ops = output.registryAccess().createSerializationContext(NbtOps.INSTANCE);
-+                RegistryOps<Tag> ops = new io.papermc.paper.adventure.LocaleAwareOps.Registry<>(NbtOps.INSTANCE, output.registryAccess(), output.adventure$locale); // Paper - adventure
+-                RegistryOps<Tag> ops = output.registries().createSerializationContext(NbtOps.INSTANCE);
++                RegistryOps<Tag> ops = new io.papermc.paper.adventure.LocaleAwareOps.Registry<>(NbtOps.INSTANCE, output.registries(), output.adventure$locale); // Paper - adventure
                  Tag tag = codec.encodeStart(ops, value).getOrThrow(msg -> new EncoderException("Failed to encode: " + msg + " " + value));
                  tagCodec.encode(output, tag);
              }
@@ -81,11 +81,11 @@
      static <B extends ByteBuf, V> StreamCodec<B, Optional<V>> optional(final StreamCodec<? super B, V> original) {
          return new StreamCodec<B, Optional<V>>() {
              @Override
-@@ -681,7 +_,7 @@
+@@ -699,7 +_,7 @@
      }
  
      static <V> StreamCodec.CodecOperation<RegistryFriendlyByteBuf, V, V> registryFriendlyLengthPrefixed(final int maxSize) {
--        return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent.registryAccess()));
+-        return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent.registries(), parent.ids()));
 +        return lengthPrefixed(maxSize, (parent, child) -> new RegistryFriendlyByteBuf(child, parent)); // Paper - Track codec depth
      }
  

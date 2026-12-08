@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
 +++ b/net/minecraft/world/entity/monster/cubemob/SulfurCube.java
-@@ -295,13 +_,35 @@
+@@ -306,13 +_,35 @@
  
          if (!this.explosionData.isEmpty()) {
              if (this.fuse == 0) {
@@ -38,7 +38,7 @@
                          level.explode(
                              this,
                              Explosion.getDefaultDamageSource(this.level(), this),
-@@ -309,17 +_,27 @@
+@@ -320,17 +_,27 @@
                              this.getX(),
                              this.getY(0.0625),
                              this.getZ(),
@@ -69,7 +69,7 @@
          }
      }
  
-@@ -340,6 +_,12 @@
+@@ -351,6 +_,12 @@
              && !this.isPrimed()) {
              int fuse = this.explosionData.get().fuse();
              int fuseTime = imminent ? PrimedTnt.getRandomShortFuse(fuse, this.getRandom()) : fuse;
@@ -82,7 +82,7 @@
              this.setPermanentlyInvulnerable(true);
              this.setFuse(fuseTime);
              this.entityData.set(MAX_FUSE, fuseTime);
-@@ -455,7 +_,15 @@
+@@ -527,7 +_,15 @@
                  if (heldItem.is(Items.SHEARS) && this.readyForShearing()) {
                      if (this.level() instanceof ServerLevel level) {
                          ItemStack itemStackToShear = this.getItemBySlot(EquipmentSlot.BODY);
@@ -99,7 +99,7 @@
                          this.gameEvent(GameEvent.SHEAR, player);
                          heldItem.hurtAndBreak(1, player, hand.asEquipmentSlot());
                          CriteriaTriggers.PLAYER_SHEARED_EQUIPMENT.trigger((ServerPlayer)player, itemStackToShear, this);
-@@ -463,12 +_,26 @@
+@@ -535,12 +_,26 @@
  
                      return InteractionResult.SUCCESS;
                  } else if (isSwallowableItem(heldItem)) {
@@ -128,13 +128,13 @@
                      return itWorked ? InteractionResult.SUCCESS_SERVER : InteractionResult.PASS;
                  } else {
                      return Bucketable.bucketMobPickup(player, hand, this).orElse(super.mobInteract(player, hand));
-@@ -490,16 +_,22 @@
+@@ -564,13 +_,21 @@
          }
      }
  
 +    // Paper start - move out equip item checks
 +    public boolean canEquipItem(final ItemStack heldItem) {
-+        if (this.isBaby()) return false;
++        if (this.isBaby() || this.isPrimed()) return false;
 +
 +        final Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
 +        if (heldItem.is(swallowedItem)) return false;
@@ -144,21 +144,18 @@
 +    // Paper end - move out equip item checks
 +
      public boolean equipItem(final ItemStack heldItem) {
--        if (this.isBaby()) {
--            return false;
--        }
-+        if (!canEquipItem(heldItem)) return false; // Paper - move out equip item checks
+-        if (!this.isBaby() && !this.isPrimed()) {
++        if (this.canEquipItem(heldItem)) { // Paper - move out equip item checks
+             if (this.hasBodyItem()) {
+-                Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
+-                if (heldItem.is(swallowedItem)) {
+-                    return false;
+-                }
++                // Paper - move out equip item checks
  
-         if (this.hasBodyItem()) {
--            Item swallowedItem = this.getItemBySlot(EquipmentSlot.BODY).getItem();
--            if (heldItem.is(swallowedItem)) {
--                return false;
--            }
-+            // Paper - move out equip item checks
- 
-             Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
-             if (this.level() instanceof ServerLevel serverLevel) {
-@@ -525,7 +_,7 @@
+                 Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
+                 if (this.level() instanceof ServerLevel serverLevel) {
+@@ -599,7 +_,7 @@
          if (this.level() instanceof ServerLevel serverLevel) {
              for (SulfurCubeArchetype.ContactDamage damage : this.contactDamages) {
                  Entity damageSource = !damage.attributeToSource() && !(entity instanceof Player) ? null : this;
@@ -167,13 +164,20 @@
              }
          }
      }
-@@ -604,10 +_,24 @@
+@@ -678,13 +_,31 @@
  
      @Override
      public void shear(final ServerLevel level, final SoundSource soundSource, final ItemStack tool) {
 -        Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
 +        // Paper start - custom shear drops
 +        this.shear(level, soundSource, tool, this.generateDefaultDrops(level, tool));
++    }
++
++    private void shearDrop(final ServerLevel level, final ItemStack drop, final Vec3 equipmentSpawnOffset) {
++        if (this.spawnAtLocation(level, drop, equipmentSpawnOffset) != null) {
++            this.playSound(this.getEjectSound());
++            this.pickupTimer = PICKUP_TIMER_DURATION;
++        }
 +    }
 +
 +    @Override
@@ -189,12 +193,15 @@
 +        // Paper end - custom shear drops
 +        Vec3 equipmentSpawnOffset = this.getAttachments().getAverage(EntityAttachment.PASSENGER);
          this.setItemSlot(EquipmentSlot.BODY, ItemStack.EMPTY);
--        this.spawnAtLocation(level, itemStackToShear, equipmentSpawnOffset);
-+        drops.forEach(drop -> this.spawnAtLocation(level, drop, equipmentSpawnOffset)); // Paper - custom shear drops
-         this.playSound(this.getEjectSound());
-         this.pickupTimer = 100;
+-        if (this.spawnAtLocation(level, itemStackToShear, equipmentSpawnOffset) != null) {
+-            this.playSound(this.getEjectSound());
+-            this.pickupTimer = 100;
+-        }
++        drops.forEach(drop -> this.shearDrop(level, drop, equipmentSpawnOffset)); // Paper - custom shear drops (see shearDrop for the logic used)
      }
-@@ -747,6 +_,10 @@
+ 
+     @Override
+@@ -822,6 +_,10 @@
              double sulfurCubeTopPosition = sulfurCubeBottomPosition + this.getBbHeight();
              double pusherTopPosition = pusherFeetPosition + pusher.getBbHeight();
              if (cubeToPusher.horizontalDistance() < 1.3F && pusherFeetPosition <= sulfurCubeTopPosition && pusherTopPosition > sulfurCubeBottomPosition) {
@@ -205,7 +212,7 @@
                  double knockback = Math.max(0.0, 1.0 - this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
                  Vec3 pushDirection = cubeToPusher.horizontal().normalize().scale(knockback);
                  float pushSpeedScale = player.isPassenger() ? 0.16F : 0.3F;
-@@ -826,7 +_,7 @@
+@@ -902,7 +_,7 @@
      }
  
      @Override
@@ -214,37 +221,35 @@
          if (source.getEntity() != null && this.hasBodyItem()) {
              float horizontalHitAngleScale = 1.6F;
              float verticalHitAngleScale = 0.5F;
-@@ -864,16 +_,26 @@
+@@ -939,15 +_,24 @@
              double knockBackResistance = this.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE);
              horizontalPower *= (float)(1.0 - knockBackResistance);
              verticalPower *= (float)(1.0 - knockBackResistance);
 -            this.needsSync = true;
 +            // this.needsSync = true; // Paper - moved down
-             Vec3 deltaMovement = this.getDeltaMovement();
              horizontalPower *= 0.4F;
-             horizontalPower = Mth.clamp(horizontalPower, -128.0F, 128.0F);
-             verticalPower = Mth.clamp(verticalPower, -128.0F, 128.0F);
+             horizontalPower = Math.clamp(horizontalPower, -128.0F, 128.0F);
+             verticalPower = Math.clamp(verticalPower, -128.0F, 128.0F);
              Vec3 horizontalKnockback = new Vec3(xd, 0.0, zd).normalize().scale(horizontalPower);
--            this.setDeltaMovement(deltaMovement.x - horizontalKnockback.x, deltaMovement.y + verticalPower * 1.2, deltaMovement.z - horizontalKnockback.z);
+-            this.addDeltaMovement(-horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z);
 +            // Paper start - knockback events
 +            Vec3 targetMovement = new Vec3(
-+                deltaMovement.x - horizontalKnockback.x, deltaMovement.y + verticalPower * 1.2, deltaMovement.z - horizontalKnockback.z
++                -horizontalKnockback.x, verticalPower * 1.2, -horizontalKnockback.z
 +            );
-+            Vec3 knockback = targetMovement.subtract(deltaMovement);
-+            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, knockback);
++            io.papermc.paper.event.entity.EntityKnockbackEvent event = org.bukkit.craftbukkit.event.CraftEventFactory.callEntityKnockbackEvent(this.getBukkitEntity(), attacker, attacker, eventCause, power, targetMovement);
 +            if (!event.isCancelled()) {
 +                this.needsSync = true;
-+                this.setDeltaMovement(deltaMovement.add(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ()));
++                this.addDeltaMovement(event.getKnockback().getX(), event.getKnockback().getY(), event.getKnockback().getZ());
 +            }
 +            // Paper end - knockback events
-             this.playSound(hitSound.value());
+             this.soundSettings.hitSound().ifPresent(this::playSound);
          } else {
 -            super.knockback(power, xd, zd, source, damage, comesFromEffect);
 +            super.knockback(power, xd, zd, source, damage, comesFromEffect, attacker, eventCause); // Paper - knockback events
          }
      }
  
-@@ -1010,7 +_,7 @@
+@@ -1084,7 +_,7 @@
          }
  
          @Override

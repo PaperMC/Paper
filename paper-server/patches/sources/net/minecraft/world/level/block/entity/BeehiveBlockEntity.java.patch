@@ -2,7 +2,7 @@
 +++ b/net/minecraft/world/level/block/entity/BeehiveBlockEntity.java
 @@ -86,6 +_,7 @@
      public static final int MIN_OCCUPATION_TICKS_NECTARLESS = 600;
-     private List<BeehiveBlockEntity.BeeData> stored = Lists.newArrayList();
+     private List<BeehiveBlockEntity.BeeData> stored = new ArrayList<>();
      public @Nullable BlockPos savedFlowerPos;
 +    public int maxBees = MAX_OCCUPANTS; // CraftBukkit - allow setting max amount of bees a hive can hold
  
@@ -37,7 +37,7 @@
 +    }
 +    public List<Entity> releaseBees(final BlockState state, final BeehiveBlockEntity.BeeReleaseStatus releaseStatus, final boolean force) {
 +        // CraftBukkit end - This allows us to bypass the night/rain/emergency check
-         List<Entity> spawned = Lists.newArrayList();
+         List<Entity> spawned = new ArrayList<>();
          this.stored
              .removeIf(
 -                occupantEntry -> releaseOccupant(this.level, this.worldPosition, state, occupantEntry.toOccupant(), spawned, releaseStatus, this.savedFlowerPos)
@@ -156,7 +156,7 @@
 +                */ // CraftBukkit end
              }
  
-             level.playSound(null, blockPos, SoundEvents.BEEHIVE_EXIT, SoundSource.BLOCKS, 1.0F, 1.0F);
+             level.playSound(null, blockPos, SoundEvents.BEEHIVE_EXIT, SoundSource.BLOCKS);
              level.gameEvent(GameEvent.BLOCK_CHANGE, blockPos, GameEvent.Context.of(entity, level.getBlockState(blockPos)));
 -            return level.addFreshEntity(entity);
 +            return true; // CraftBukkit - moved up
@@ -180,7 +180,7 @@
      protected void loadAdditional(final ValueInput input) {
          super.loadAdditional(input);
 -        this.stored.clear();
-+        this.stored = Lists.newArrayList(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
++        this.stored = new ArrayList<>(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
          input.read("bees", BeehiveBlockEntity.Occupant.LIST_CODEC).orElse(List.of()).forEach(this::storeBee);
          this.savedFlowerPos = input.read("flower_pos", BlockPos.CODEC).orElse(null);
 +        this.maxBees = input.getIntOr("Bukkit.MaxEntities", MAX_OCCUPANTS); // Paper - persist max bukkit occupants
@@ -198,7 +198,7 @@
      protected void applyImplicitComponents(final DataComponentGetter components) {
          super.applyImplicitComponents(components);
 -        this.stored.clear();
-+        this.stored = Lists.newArrayList(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
++        this.stored = new ArrayList<>(); // CraftBukkit - SPIGOT-7790: create new copy (may be modified in physics event triggered by honey change)
          List<BeehiveBlockEntity.Occupant> bees = components.getOrDefault(DataComponents.BEES, Bees.EMPTY).bees();
          bees.forEach(this::storeBee);
      }

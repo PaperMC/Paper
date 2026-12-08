@@ -215,6 +215,13 @@ public final class BiomeKeys {
     public static final TypedKey<Biome> GROVE = create(key("grove"));
 
     /**
+     * {@code minecraft:ice_caves}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Biome> ICE_CAVES = create(key("ice_caves"));
+
+    /**
      * {@code minecraft:ice_spikes}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions

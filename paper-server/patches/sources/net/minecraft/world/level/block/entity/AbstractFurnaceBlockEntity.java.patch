@@ -193,7 +193,7 @@
          player.awardRecipes(recipesToAward);
  
          for (RecipeHolder<?> recipe : recipesToAward) {
-@@ -380,33 +_,60 @@
+@@ -380,13 +_,18 @@
      }
  
      public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position) {
@@ -202,17 +202,18 @@
 +    }
 +    public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position, final BlockPos blockPos, final @Nullable ServerPlayer serverPlayer, final @Nullable ItemStack itemStack, final int amount) {
 +        // CraftBukkit end
-         List<RecipeHolder<?>> recipesToAward = Lists.newArrayList();
+         List<RecipeHolder<?>> recipesToAward = new ArrayList<>();
  
          for (Entry<ResourceKey<Recipe<?>>> entry : this.recipesUsed.reference2IntEntrySet()) {
              level.recipeAccess().byKey(entry.getKey()).ifPresent(recipe -> {
-+                if (!(recipe.value() instanceof AbstractCookingRecipe)) return; // Paper - don't process non-cooking recipes
                  recipesToAward.add((RecipeHolder<?>)recipe);
--                createExperience(level, position, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience());
-+                createExperience(level, position, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience(), blockPos, serverPlayer, itemStack, amount); // Paper - don't process non-cooking recipes
+                 if (recipe.value() instanceof AbstractCookingRecipe cookingRecipe) {
+-                    createExperience(level, position, entry.getIntValue(), cookingRecipe.experience());
++                    createExperience(level, position, entry.getIntValue(), cookingRecipe.experience(), blockPos, serverPlayer, itemStack, amount); // Paper - furnace events
+                 }
              });
          }
- 
+@@ -394,21 +_,42 @@
          return recipesToAward;
      }
  
