@@ -26,7 +26,7 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * @param title the title, or null for a default title
      * @return this builder
      */
-    InventoryViewBuilder<V> title(final @Nullable Component title);
+    InventoryViewBuilder<V> title(@Nullable Component title);
 
     /**
      * Sets a validator that must stay true for the view to remain open,
@@ -42,7 +42,7 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * @param validator the validator, or null to remove it
      * @return this builder
      */
-    InventoryViewBuilder<V> validator(final @Nullable Predicate<? super HumanEntity> validator);
+    InventoryViewBuilder<V> validator(@Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Builds this builder into a InventoryView
@@ -50,5 +50,5 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * @param player the player to assign to the view
      * @return the created InventoryView
      */
-    V build(final HumanEntity player);
+    V build(HumanEntity player);
 }

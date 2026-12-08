@@ -19,10 +19,10 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
     MerchantInventoryViewBuilder<V> copy();
 
     @Override
-    MerchantInventoryViewBuilder<V> title(final @Nullable Component title);
+    MerchantInventoryViewBuilder<V> title(@Nullable Component title);
 
     @Override
-    MerchantInventoryViewBuilder<V> validator(final @Nullable Predicate<? super HumanEntity> validator);
+    MerchantInventoryViewBuilder<V> validator(@Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Adds a merchant to this builder
@@ -31,7 +31,7 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
      * @return this builder
      * @see Server#createMerchant()
      */
-    MerchantInventoryViewBuilder<V> merchant(final Merchant merchant);
+    MerchantInventoryViewBuilder<V> merchant(Merchant merchant);
 
     /**
      * Determines whether or not the server should check if the player can reach
@@ -44,5 +44,5 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
      * @param checkReachable whether or not to check if the view is "reachable"
      * @return this builder
      */
-    MerchantInventoryViewBuilder<V> checkReachable(final boolean checkReachable);
+    MerchantInventoryViewBuilder<V> checkReachable(boolean checkReachable);
 }

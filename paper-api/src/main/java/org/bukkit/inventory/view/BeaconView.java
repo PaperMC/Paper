@@ -63,7 +63,7 @@ public interface BeaconView extends InventoryView {
      *
      * @param effect desired primary effect
      */
-    void setPrimaryEffect(@Nullable final PotionEffectType effect);
+    void setPrimaryEffect(@Nullable PotionEffectType effect);
 
     /**
      * Sets the secondary effect on this beacon, or null to clear. Note that
@@ -83,5 +83,5 @@ public interface BeaconView extends InventoryView {
      *
      * @param effect the desired secondary effect
      */
-    void setSecondaryEffect(@Nullable final PotionEffectType effect);
+    void setSecondaryEffect(@Nullable PotionEffectType effect);
 }

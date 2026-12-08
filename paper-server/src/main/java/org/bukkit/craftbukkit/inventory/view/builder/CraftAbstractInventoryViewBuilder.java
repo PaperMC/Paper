@@ -20,7 +20,7 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView,
     protected boolean checkReachable = false;
     protected @Nullable Predicate<? super HumanEntity> validator = null;
     protected @Nullable Component title = null;
-    protected net.minecraft.network.chat.Component defaultTitle = null;
+    protected net.minecraft.network.chat.@Nullable Component defaultTitle = null;
 
     public CraftAbstractInventoryViewBuilder(final MenuType<?> handle) {
         this.handle = handle;
