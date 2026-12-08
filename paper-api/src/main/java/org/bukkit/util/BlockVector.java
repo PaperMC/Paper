@@ -85,7 +85,7 @@ public class BlockVector extends Vector {
         }
         BlockVector other = (BlockVector) obj;
 
-        return (int) other.getX() == (int) this.x && (int) other.getY() == (int) this.y && (int) other.getZ() == (int) this.z;
+        return other.getBlockX() == this.getBlockX() && other.getBlockY() == this.getBlockY() && other.getBlockZ() == this.getBlockZ();
 
     }
 
@@ -96,7 +96,7 @@ public class BlockVector extends Vector {
      */
     @Override
     public int hashCode() {
-        return (Integer.valueOf((int) x).hashCode() >> 13) ^ (Integer.valueOf((int) y).hashCode() >> 7) ^ Integer.valueOf((int) z).hashCode();
+        return (Integer.hashCode(NumberConversions.floor(x)) >> 13) ^ (Integer.hashCode(NumberConversions.floor(y)) >> 7) ^ Integer.hashCode(NumberConversions.floor(z));
     }
 
     /**
