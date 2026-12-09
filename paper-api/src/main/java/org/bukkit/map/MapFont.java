@@ -49,18 +49,16 @@ public class MapFont {
      * font.
      *
      * @param text The text.
-     * @return The width in pixels.
+     * @return The width in pixels, for multi-line text the width of the widest line.
      */
     public int getWidth(@NotNull String text) {
         if (!isValid(text)) {
             throw new IllegalArgumentException("text contains invalid characters");
         }
 
-        if (text.length() == 0) {
-            return 0;
-        }
-
-        int result = 0;
+        int widestLine = 0;
+        int lineWidth = 0;
+        int renderedCharacters = 0;
         for (int i = 0; i < text.length(); ++i) {
             char ch = text.charAt(i);
             if (ch == ChatColor.COLOR_CHAR) {
@@ -71,11 +69,20 @@ public class MapFont {
                 }
                 throw new IllegalArgumentException("Text contains unterminated color string");
             }
-            result += chars.get(ch).getWidth();
+            if (ch == '\n') {
+                widestLine = Math.max(widestLine, lineWidth);
+                lineWidth = 0;
+                renderedCharacters = 0;
+                continue;
+            }
+            if (renderedCharacters > 0) {
+                lineWidth += 1; // Account for 1px spacing between characters
+            }
+            lineWidth += chars.get(ch).getWidth();
+            renderedCharacters++;
         }
-        result += text.length() - 1; // Account for 1px spacing between characters
 
-        return result;
+        return Math.max(widestLine, lineWidth);
     }
 
     /**
