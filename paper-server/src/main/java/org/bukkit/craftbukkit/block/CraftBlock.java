@@ -37,6 +37,7 @@ import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.SoundGroup;
 import org.bukkit.TreeType;
 import org.bukkit.World;
 import org.bukkit.block.Biome;
@@ -45,6 +46,7 @@ import org.bukkit.block.BlockFace;
 import org.bukkit.block.PistonMoveReaction;
 import org.bukkit.block.data.BlockData;
 import org.bukkit.craftbukkit.CraftFluidCollisionMode;
+import org.bukkit.craftbukkit.CraftSoundGroup;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.block.data.CraftBlockData;
 import org.bukkit.craftbukkit.entity.CraftEntity;
@@ -491,7 +493,7 @@ public class CraftBlock implements Block {
             if (block instanceof net.minecraft.world.level.block.BaseFireBlock) {
                 this.level.levelEvent(LevelEvent.SOUND_EXTINGUISH_FIRE, this.position, 0);
             } else {
-                this.level.levelEvent(LevelEvent.PARTICLES_DESTROY_BLOCK, this.position, net.minecraft.world.level.block.Block.getId(state));
+                this.level.levelEvent(LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, this.position, net.minecraft.world.level.block.Block.getId(state));
             }
         }
 
@@ -679,13 +681,8 @@ public class CraftBlock implements Block {
     }
 
     @Override
-    public com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup() {
-        return new com.destroystokyo.paper.block.CraftBlockSoundGroup(this.getBlockState().getSoundType());
-    }
-
-    @Override
-    public org.bukkit.SoundGroup getBlockSoundGroup() {
-        return org.bukkit.craftbukkit.CraftSoundGroup.getSoundGroup(this.getBlockState().getSoundType());
+    public SoundGroup getBlockSoundGroup() {
+        return new CraftSoundGroup(this.getBlockState().getSounds(this.getLevel()));
     }
 
     @Override

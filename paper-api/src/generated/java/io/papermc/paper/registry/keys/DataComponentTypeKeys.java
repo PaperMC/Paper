@@ -313,6 +313,13 @@ public final class DataComponentTypeKeys {
     public static final TypedKey<DataComponentType> DEBUG_STICK_STATE = create(key("debug_stick_state"));
 
     /**
+     * {@code minecraft:dispense_behavior}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<DataComponentType> DISPENSE_BEHAVIOR = create(key("dispense_behavior"));
+
+    /**
      * {@code minecraft:dye}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions

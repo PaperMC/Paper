@@ -1,14 +1,14 @@
 --- a/net/minecraft/world/level/block/PathBlock.java
 +++ b/net/minecraft/world/level/block/PathBlock.java
-@@ -59,6 +_,11 @@
- 
-     @Override
-     protected void tick(final BlockState state, final ServerLevel level, final BlockPos pos, final RandomSource random) {
-+        // CraftBukkit start - do not fade if the block is valid here
-+        if (state.canSurvive(level, pos)) {
-+            return;
-+        }
-+        // CraftBukkit end - do not fade if the block is valid here
-         this.turnToBaseBlock(null, state, level, pos);
+@@ -63,6 +_,11 @@
      }
  
+     public void turnToBaseBlock(final @Nullable Entity sourceEntity, final BlockState state, final Level level, final BlockPos pos) {
++        // Paper start - call BlockFadeEvent when dirt path turns to dirt
++        if (sourceEntity == null && org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, this.baseBlock.defaultBlockState()).isCancelled()) {
++            return;
++        }
++        // Paper end - call BlockFadeEvent when dirt path turns to dirt
+         BlockState newState = pushEntitiesUp(state, this.baseBlock.defaultBlockState(), level, pos);
+         level.setBlockAndUpdate(pos, newState);
+         level.gameEvent(GameEvent.BLOCK_CHANGE, pos, GameEvent.Context.of(sourceEntity, newState));

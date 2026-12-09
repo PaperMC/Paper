@@ -21,4 +21,18 @@ public interface Jukebox extends BlockData {
      * @param hasRecord the new 'has_record' value
      */
     void setHasRecord(boolean hasRecord);
+
+    /**
+     * Gets the value of the 'playlist_mode' property.
+     *
+     * @return the 'playlist_mode' value
+     */
+    boolean isPlaylistMode();
+
+    /**
+     * Sets the value of the 'playlist_mode' property.
+     *
+     * @param playlistMode the new 'playlist_mode' value
+     */
+    void setPlaylistMode(boolean playlistMode);
 }

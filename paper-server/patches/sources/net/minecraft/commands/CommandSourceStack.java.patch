@@ -1,15 +1,15 @@
 --- a/net/minecraft/commands/CommandSourceStack.java
 +++ b/net/minecraft/commands/CommandSourceStack.java
-@@ -48,7 +_,7 @@
+@@ -35,7 +_,7 @@
  import net.minecraft.world.phys.Vec3;
  import org.jspecify.annotations.Nullable;
  
--public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCommandSource<CommandSourceStack> {
-+public class CommandSourceStack implements SharedSuggestionProvider, ExecutionCommandSource<CommandSourceStack>, io.papermc.paper.command.brigadier.PaperCommandSourceStack { // Paper - Brigadier API
+-public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, PermissionSetSupplier {
++public class CommandSourceStack implements ExecutionCommandSource<CommandSourceStack>, PermissionSetSupplier, io.papermc.paper.command.brigadier.PaperCommandSourceStack { // Paper - Brigadier API
      public static final SimpleCommandExceptionType ERROR_NOT_PLAYER = new SimpleCommandExceptionType(Component.translatable("permissions.requires.player"));
      public static final SimpleCommandExceptionType ERROR_NOT_ENTITY = new SimpleCommandExceptionType(Component.translatable("permissions.requires.entity"));
      public final CommandSource source;
-@@ -64,6 +_,7 @@
+@@ -51,6 +_,7 @@
      private final Vec2 rotation;
      private final CommandSigningContext signingContext;
      private final TaskChainer chatMessageChainer;
@@ -17,7 +17,7 @@
  
      public CommandSourceStack(
          final CommandSource source,
-@@ -206,6 +_,29 @@
+@@ -193,6 +_,29 @@
              );
      }
  
@@ -47,7 +47,7 @@
      public CommandSourceStack withRotation(final Vec2 rotation) {
          return this.rotation.equals(rotation)
              ? this
-@@ -388,6 +_,32 @@
+@@ -375,6 +_,38 @@
          return this.permissions;
      }
  
@@ -58,6 +58,7 @@
 +    // Paper end - Fix permission levels for command blocks
 +
 +    // CraftBukkit start
++    @Override
 +    public boolean hasPermission(net.minecraft.server.permissions.Permission permission, String bukkitPermission) {
 +        // Paper start - Fix permission levels for command blocks
 +        final java.util.function.BooleanSupplier hasBukkitPerm = () -> this.source == CommandSource.NULL /*treat NULL as having all bukkit perms*/ || this.getBukkitSender().hasPermission(bukkitPermission); // lazily check bukkit perms to the benefit of custom permission setups
@@ -75,25 +76,50 @@
 +        return hasBukkitPerm.getAsBoolean();
 +        // Paper end - Fix permission levels for command blocks
 +    }
++
++    @Override
++    public boolean hasBukkitPermission(final String bukkitPermission) {
++        return this.getBukkitSender().hasPermission(bukkitPermission);
++    }
 +    // CraftBukkit end
 +
      public Vec3 getPosition() {
          return this.worldPosition;
      }
-@@ -491,20 +_,25 @@
-         GameRules gameRules = this.level.getGameRules();
+@@ -463,10 +_,10 @@
+     }
+ 
+     public static void sendSuccessAsServer(final MinecraftServer server, final Supplier<Component> messageSupplier, final boolean broadcast) {
+-        sendSuccess(server, server, false, () -> MinecraftServer.SERVER_COMMAND_SENDER_NAME, messageSupplier, broadcast);
++        server.createCommandSourceStack().sendSuccess(server, server, false, () -> MinecraftServer.SERVER_COMMAND_SENDER_NAME, messageSupplier, broadcast); // Paper - per level gamerules
+     }
+ 
+-    public static void sendSuccess(
++    public void sendSuccess( // Paper - per level gamerules
+         final MinecraftServer server,
+         final CommandSource source,
+         final boolean silent,
+@@ -488,25 +_,30 @@
+         }
+     }
+ 
+-    private static void broadcastToAdmins(final MinecraftServer server, final CommandSource source, final Component displayName, final Component message) {
++    private void broadcastToAdmins(final MinecraftServer server, final CommandSource source, final Component displayName, final Component message) { // Paper - per level gamerules
+         Component broadcast = Component.translatable("chat.type.admin", displayName, message).withStyle(ChatFormatting.GRAY, ChatFormatting.ITALIC);
+-        GameRules gameRules = server.getGameRules();
++        GameRules gameRules = level.getGameRules(); // Paper - per level gamerules
          if (gameRules.get(GameRules.SEND_COMMAND_FEEDBACK)) {
-             for (ServerPlayer player : this.server.getPlayerList().getPlayers()) {
--                if (player.commandSource() != this.source && this.server.getPlayerList().isOp(player.nameAndId())) {
-+                if (player.commandSource() != this.source && player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback")) { // CraftBukkit
+             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+-                if (player.commandSource() != source && server.getPlayerList().isOp(player.nameAndId())) {
++                if (player.commandSource() != source && player.getBukkitEntity().hasPermission("minecraft.admin.command_feedback")) { // CraftBukkit
                      player.sendSystemMessage(broadcast);
                  }
              }
          }
  
--        if (this.source != this.server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS)) {
-+        if (this.source != this.server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS) && (!org.spigotmc.SpigotConfig.silentCommandBlocks || !(this.source instanceof net.minecraft.world.level.BaseCommandBlock.CloseableCommandBlockSource))) { // Spigot // Paper - Fix spigot config silentCommandBlocks filtering player commands
-             this.server.sendSystemMessage(broadcast);
+-        if (source != server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS)) {
++        if (source != server && gameRules.get(GameRules.LOG_ADMIN_COMMANDS) && (!io.papermc.paper.configuration.GlobalConfiguration.get().commands.silentCommandBlockConsole || !(source instanceof net.minecraft.world.level.BaseCommandBlock.CloseableCommandBlockSource))) { // Spigot // Paper - Fix spigot config silentCommandBlocks filtering player commands
+             server.sendSystemMessage(broadcast);
          }
      }
  
@@ -109,16 +135,7 @@
          }
      }
  
-@@ -515,7 +_,7 @@
- 
-     @Override
-     public Collection<String> getOnlinePlayerNames() {
--        return Lists.newArrayList(this.server.getPlayerNames());
-+        return this.entity instanceof ServerPlayer sourcePlayer && !sourcePlayer.getBukkitEntity().hasPermission("paper.bypass-visibility.tab-completion") ? this.getServer().getPlayerList().getPlayers().stream().filter(serverPlayer -> sourcePlayer.getBukkitEntity().canSee(serverPlayer.getBukkitEntity())).map(serverPlayer -> serverPlayer.getGameProfile().name()).toList() : Lists.newArrayList(this.server.getPlayerNames()); // Paper - Make CommandSourceStack respect hidden players
-     }
- 
-     @Override
-@@ -624,4 +_,16 @@
+@@ -578,4 +_,23 @@
              };
          }
      }
@@ -134,4 +151,11 @@
 +        return this.source.getBukkitSender(this);
 +    }
 +    // CraftBukkit end
++
++    // Paper start - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
++    @Override
++    public CommandSourceStack legacyCommandSourceStack() {
++        return this;
++    }
++    // Paper end - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
  }

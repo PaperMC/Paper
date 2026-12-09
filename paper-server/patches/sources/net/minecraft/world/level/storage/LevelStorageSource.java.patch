@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/storage/LevelStorageSource.java
 +++ b/net/minecraft/world/level/storage/LevelStorageSource.java
-@@ -145,21 +_,48 @@
+@@ -144,21 +_,48 @@
          final WorldDataConfiguration dataConfiguration,
          final Registry<LevelStem> datapackDimensions,
          final HolderLookup.Provider registryAccess
@@ -55,24 +55,24 @@
                  }
              );
          LevelSettings settings = LevelSettings.parse(dataTag, dataConfiguration);
-@@ -170,9 +_,9 @@
+@@ -169,9 +_,9 @@
      }
  
      public static <T extends SavedData> DataResult<T> readExistingSavedData(
--        final LevelStorageSource.LevelStorageAccess access, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType
-+        final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderLookup.Provider registryAccess, final SavedDataType<T> savedDataType // Paper - pass dimension
+-        final LevelStorageSource.LevelStorageAccess access, final HolderGetter.Provider registryAccess, final SavedDataType<T> savedDataType
++        final LevelStorageSource.LevelStorageAccess access, final ResourceKey<Level> dimension, final HolderGetter.Provider registryAccess, final SavedDataType<T> savedDataType // Paper - pass dimension
      ) {
 -        Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getLevelPath(LevelResource.DATA));
 +        Path dataLocation = savedDataType.id().withSuffix(".dat").resolveAgainst(access.getDimensionPath(dimension).resolve(LevelResource.DATA.id())); // Paper - use dimension scoped data (we 'demote' some data from global and add our own dimension scoped data)
  
          CompoundTag fileContents;
          try {
-@@ -393,7 +_,7 @@
+@@ -390,7 +_,7 @@
  
      public LevelStorageSource.LevelStorageAccess validateAndCreateAccess(final String levelId) throws IOException, ContentValidationException {
          Path levelPath = this.getLevelPath(levelId);
--        List<ForbiddenSymlinkInfo> validationResults = this.worldDirValidator.validateDirectory(levelPath, true);
-+        List<ForbiddenSymlinkInfo> validationResults = Boolean.getBoolean("paper.disableWorldSymlinkValidation") ? List.of() : this.worldDirValidator.validateDirectory(levelPath, true); // Paper - add skipping of symlinks scan
-         if (!validationResults.isEmpty()) {
-             throw new ContentValidationException(levelPath, validationResults);
-         } else {
+-        this.worldDirValidator.validateDirectory(levelPath, true);
++        if (!Boolean.getBoolean("paper.disableWorldSymlinkValidation")) this.worldDirValidator.validateDirectory(levelPath, true); // Paper - add skipping of symlinks scan
+         return new LevelStorageSource.LevelStorageAccess(levelId, levelPath);
+     }
+ 

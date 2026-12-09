@@ -1,28 +1,31 @@
 --- a/net/minecraft/server/network/LegacyQueryHandler.java
 +++ b/net/minecraft/server/network/LegacyQueryHandler.java
-@@ -34,26 +_,42 @@
+@@ -41,10 +_,16 @@
                  SocketAddress socket = ctx.channel().remoteAddress();
                  int length = in.readableBytes();
                  if (length == 0) {
 -                    LOGGER.debug("Ping: (<1.3.x) from {}", socket);
--                    String body = createVersion0Response(this.server);
--                    sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
 +                    LOGGER.debug("Ping: (<1.3.x) from {}", net.minecraft.server.MinecraftServer.getServer().logIPs() ? socket : "<ip address withheld>"); // Paper - Respect logIPs option
-+                    // Paper start - Call PaperServerListPingEvent
-+                    final String body = createVersion0Response(socket);
-+                    if (body == null) {
-+                        ctx.close();
-+                    } else {
-+                        sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
-+                    }
-+                    // Paper end - Call PaperServerListPingEvent
-                 } else {
-                     if (in.readUnsignedByte() != 1) {
-                         return;
+                     if (this.server.acceptsConnection(this.connection, UNKNOWN_SERVER_DETAILS)) {
+-                        String body = createVersion0Response(this.server);
+-                        sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
++                        // Paper start - Call PaperServerListPingEvent
++                        final String body = createVersion0Response(socket);
++                        if (body == null) {
++                            ctx.close();
++                        } else {
++                            sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
++                        }
++                        // Paper end - Call PaperServerListPingEvent
+                     } else {
+                         ctx.close();
                      }
+@@ -55,20 +_,30 @@
  
+                     ServerConnectionDetails connectionDetails;
                      if (in.isReadable()) {
--                        if (!readCustomPayloadPacket(in)) {
+-                        connectionDetails = readCustomPayloadPacket(in);
+-                        if (connectionDetails == null) {
 +                        // Paper start - Make legacy ping handler more reliable
 +                        // Only check the packet ID, the rest might not have arrived yet.
 +                        // Only checking the ID means losing the virtual host and real protocol version in the event, "downgrading" to 1.4-1.5 behavior
@@ -31,28 +34,31 @@
                              return;
                          }
  
--                        LOGGER.debug("Ping: (1.6) from {}", socket);
+-                        LOGGER.debug("Ping: (1.6) from {}, host: {}", socket, connectionDetails);
 +                        LOGGER.debug("Ping: (1.6) from {}", net.minecraft.server.MinecraftServer.getServer().logIPs() ? socket : "<ip address withheld>"); // Paper - Respect logIPs option
++                        connectionDetails = UNKNOWN_SERVER_DETAILS; // Paper - Make legacy ping handler more reliable
                      } else {
 -                        LOGGER.debug("Ping: (1.4-1.5.x) from {}", socket);
 +                        LOGGER.debug("Ping: (1.4-1.5.x) from {}", net.minecraft.server.MinecraftServer.getServer().logIPs() ? socket : "<ip address withheld>"); // Paper - Respect logIPs option
+                         connectionDetails = UNKNOWN_SERVER_DETAILS;
                      }
  
--                    String body = createVersion1Response(this.server);
--                    sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
-+                    // Paper start - Call PaperServerListPingEvent
-+                    String body = createVersion1Response(this.server, socket);
-+                    if (body == null) {
-+                        ctx.close();
-+                    } else {
-+                        sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
-+                    }
-+                    // Paper end - Call PaperServerListPingEvent
-                 }
- 
-                 in.release();
-@@ -95,20 +_,30 @@
-         return port <= 65535;
+                     if (this.server.acceptsConnection(this.connection, connectionDetails)) {
+-                        String body = createVersion1Response(this.server);
+-                        sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
++                        // Paper start - Call PaperServerListPingEvent
++                        String body = createVersion1Response(this.server, socket);
++                        if (body == null) {
++                            ctx.close();
++                        } else {
++                            sendFlushAndClose(ctx, createLegacyDisconnectPacket(ctx.alloc(), body));
++                        }
++                        // Paper end - Call PaperServerListPingEvent
+                     } else {
+                         ctx.close();
+                     }
+@@ -113,20 +_,30 @@
+         return port > 65535 ? null : ServerConnectionDetails.fromIntentPacket(host, port);
      }
  
 -    private static String createVersion0Response(final ServerInfo server) {

@@ -9,7 +9,6 @@ import java.util.Optional;
 import net.kyori.adventure.key.Key;
 import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
-import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
@@ -17,7 +16,9 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.item.equipment.EquipmentAsset;
 import net.minecraft.world.item.equipment.EquipmentAssets;
+import org.bukkit.Sound;
 import org.bukkit.craftbukkit.CraftEquipmentSlot;
+import org.bukkit.craftbukkit.CraftSound;
 import org.bukkit.craftbukkit.util.Handleable;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.EquipmentSlot;
@@ -38,8 +39,8 @@ public record PaperEquippable(
     }
 
     @Override
-    public Key equipSound() {
-        return PaperAdventure.asAdventure(this.impl.equipSound().value().location());
+    public @Nullable Sound equipSound() {
+        return this.impl.equipSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
@@ -89,8 +90,8 @@ public record PaperEquippable(
     }
 
     @Override
-    public Key shearSound() {
-        return PaperAdventure.asAdventure(this.impl.shearingSound().value().location());
+    public @Nullable Sound shearSound() {
+        return this.impl.shearingSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
@@ -112,7 +113,7 @@ public record PaperEquippable(
     static final class BuilderImpl implements Builder {
 
         private final net.minecraft.world.entity.EquipmentSlot equipmentSlot;
-        private Holder<SoundEvent> equipSound = SoundEvents.ARMOR_EQUIP_GENERIC;
+        private Optional<Holder<SoundEvent>> equipSound = Optional.of(SoundEvents.ARMOR_EQUIP_GENERIC);
         private Optional<ResourceKey<EquipmentAsset>> assetId = Optional.empty();
         private Optional<Identifier> cameraOverlay = Optional.empty();
         private Optional<HolderSet<net.minecraft.world.entity.EntityType<?>>> allowedEntities = Optional.empty();
@@ -121,15 +122,15 @@ public record PaperEquippable(
         private boolean damageOnHurt = true;
         private boolean equipOnInteract;
         private boolean canBeSheared = false;
-        private Holder<SoundEvent> shearSound = BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.SHEARS_SNIP);
+        private Optional<Holder<SoundEvent>> shearSound = Optional.of(SoundEvents.SHEARS_SNIP);
 
         BuilderImpl(final EquipmentSlot equipmentSlot) {
             this.equipmentSlot = CraftEquipmentSlot.getNMS(equipmentSlot);
         }
 
         @Override
-        public Builder equipSound(final Key sound) {
-            this.equipSound = PaperAdventure.resolveSound(sound);
+        public Builder equipSound(final @Nullable Sound sound) {
+            this.equipSound = Optional.ofNullable(sound).map(CraftSound::bukkitToMinecraftHolder);
             return this;
         }
 
@@ -142,7 +143,7 @@ public record PaperEquippable(
         }
 
         @Override
-        public Builder cameraOverlay(@Nullable final Key cameraOverlay) {
+        public Builder cameraOverlay(final @Nullable Key cameraOverlay) {
             this.cameraOverlay = Optional.ofNullable(cameraOverlay)
                 .map(PaperAdventure::asVanilla);
 
@@ -187,8 +188,8 @@ public record PaperEquippable(
         }
 
         @Override
-        public Builder shearSound(final Key shearSound) {
-            this.shearSound = PaperAdventure.resolveSound(shearSound);
+        public Builder shearSound(final @Nullable Sound shearSound) {
+            this.shearSound = Optional.ofNullable(shearSound).map(CraftSound::bukkitToMinecraftHolder);
             return this;
         }
 

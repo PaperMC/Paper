@@ -3,7 +3,6 @@ package org.bukkit.inventory.view;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.Merchant;
 import org.bukkit.inventory.MerchantInventory;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * An instance of {@link InventoryView} which provides extra methods related to
@@ -11,7 +10,6 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface MerchantView extends InventoryView {
 
-    @NotNull
     @Override
     MerchantInventory getTopInventory();
 
@@ -20,7 +18,6 @@ public interface MerchantView extends InventoryView {
      *
      * @return The merchant that this view uses
      */
-    @NotNull
     Merchant getMerchant();
 
     /**

@@ -1,7 +1,7 @@
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-@@ -37,7 +_,7 @@
-     private static final Component TIMEOUT_DISCONNECTION_MESSAGE = Component.translatable("disconnect.timeout");
+@@ -45,7 +_,7 @@
+     );
      static final Component DISCONNECT_UNEXPECTED_QUERY = Component.translatable("multiplayer.disconnect.unexpected_query_response");
      protected final MinecraftServer server;
 -    protected final Connection connection;
@@ -9,10 +9,10 @@
      private final boolean transferred;
      private long keepAliveTime;
      private boolean keepAlivePending;
-@@ -46,6 +_,16 @@
-     private boolean closed = false;
+@@ -55,6 +_,15 @@
      private int latency;
      private volatile boolean suspendFlushingOnServerThread = false;
+     private final ClientDebugInfo debugInfo;
 +    // CraftBukkit start
 +    public final org.bukkit.craftbukkit.CraftServer cserver;
 +    // CraftBukkit end
@@ -20,18 +20,16 @@
 +    private static final long KEEPALIVE_LIMIT = Long.getLong("paper.playerconnection.keepalive", 30) * 1000; // Paper - provide property to set keepalive limit
 +    protected static final net.minecraft.resources.Identifier MINECRAFT_BRAND = net.minecraft.resources.Identifier.withDefaultNamespace("brand"); // Paper - Brand support
 +    // Paper start - retain certain values
-+    public @Nullable String clientBrand;
 +    public final java.util.Set<String> pluginMessagerChannels;
 +    // Paper end - retain certain values
  
      public ServerCommonPacketListenerImpl(final MinecraftServer server, final Connection connection, final CommonListenerCookie cookie) {
          this.server = server;
-@@ -53,7 +_,18 @@
-         this.keepAliveTime = Util.getMillis();
+@@ -63,7 +_,17 @@
          this.latency = cookie.latency();
          this.transferred = cookie.transferred();
+         this.debugInfo = cookie.debugInfo();
 +        // Paper start
-+        this.clientBrand = cookie.clientBrand();
 +        this.cserver = server.server;
 +        this.pluginMessagerChannels = cookie.channels();
 +        // Paper end
@@ -45,7 +43,7 @@
  
      private void close() {
          if (!this.closed) {
-@@ -83,7 +_,7 @@
+@@ -94,7 +_,7 @@
              this.latency = (this.latency * 3 + time) / 4;
              this.keepAlivePending = false;
          } else if (!this.isSingleplayerOwner()) {
@@ -54,7 +52,7 @@
          }
      }
  
-@@ -91,14 +_,88 @@
+@@ -102,6 +_,11 @@
      public void handlePong(final ServerboundPongPacket serverboundPongPacket) {
      }
  
@@ -65,12 +63,16 @@
 +
      @Override
      public void handleCustomPayload(final ServerboundCustomPayloadPacket packet) {
+         PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
+@@ -114,12 +_,83 @@
+                 break;
+             default:
+         }
++
 +        // Paper start
 +        if (!(packet.payload() instanceof final net.minecraft.network.protocol.common.custom.DiscardedPayload discardedPayload)) {
 +            return;
 +        }
-+
-+        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
 +
 +        final net.minecraft.resources.Identifier identifier = packet.payload().type().id();
 +        final byte[] data = discardedPayload.data();
@@ -95,7 +97,10 @@
 +            }
 +
 +            if (identifier.equals(MINECRAFT_BRAND)) {
-+                this.clientBrand = new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256);
++                this.debugInfo.setBrand(new net.minecraft.network.FriendlyByteBuf(io.netty.buffer.Unpooled.wrappedBuffer(data)).readUtf(256));
++            }
++            if (identifier.equals(ModListPayload.TYPE.id())) {
++                this.debugInfo.appendModInfo(ModListPayload.STREAM_CODEC.decode(io.netty.buffer.Unpooled.wrappedBuffer(data)).entries());
 +            }
 +
 +            this.cserver.getMessenger().dispatchIncomingMessage(paperConnection(), identifier.toString(), data);
@@ -143,7 +148,7 @@
      }
  
      @Override
-@@ -106,21 +_,46 @@
+@@ -127,21 +_,46 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor());
          if (packet.action() == ServerboundResourcePackPacket.Action.DECLINED && this.server.isResourcePackRequired()) {
              LOGGER.info("Disconnecting {} due to resource pack {} rejection", this.playerProfile().name(), packet.id());
@@ -195,7 +200,7 @@
              } else if (this.checkIfClosed(now)) {
                  this.keepAlivePending = true;
                  this.keepAliveTime = now;
-@@ -135,7 +_,7 @@
+@@ -156,7 +_,7 @@
      private boolean checkIfClosed(final long now) {
          if (this.closed) {
              if (now - this.closedListenerTime >= 15000L) {
@@ -204,7 +209,7 @@
              }
  
              return false;
-@@ -158,6 +_,13 @@
+@@ -179,6 +_,13 @@
      }
  
      public void send(final Packet<?> packet, final @Nullable ChannelFutureListener listener) {
@@ -218,7 +223,7 @@
          if (packet.isTerminal()) {
              this.close();
          }
-@@ -174,15 +_,108 @@
+@@ -195,21 +_,120 @@
          }
      }
  
@@ -304,11 +309,22 @@
 +    private void disconnect0(final DisconnectionDetails details) {
          this.connection.send(new ClientboundDisconnectPacket(details.reason()), PacketSendListener.thenRun(() -> this.connection.disconnect(details)));
          this.connection.setReadOnly();
--        this.server.executeBlocking(this.connection::handleDisconnection);
--    }
 +        this.connection.handleConnectionDisconnectOnNextTick = true; // Paper - Force kill connection ticking. Let this close the connection
+     }
+ 
+     public void disconnectForShutdown() {
+-        this.connection.send(new ClientboundDisconnectPacket(SHUTDOWN_DISCONNECTION_DETAILS.reason()));
+-        this.connection.disconnectNonBlocking(SHUTDOWN_DISCONNECTION_DETAILS);
++        // Paper start - custom shutdown disconnect message
++        disconnectForShutdown(SHUTDOWN_DISCONNECTION_DETAILS);
 +    }
-+
++    public void disconnectForShutdown(final DisconnectionDetails disconnectionDetails) {
++        this.connection.send(new ClientboundDisconnectPacket(disconnectionDetails.reason()));
++        this.connection.disconnectNonBlocking(disconnectionDetails);
++        // Paper end - custom shutdown disconnect message
+         this.connection.handleDisconnectionOnShutdown();
+     }
+ 
 +    // Paper start - add proper async disconnect
 +    public final void disconnectAsync(Component component, io.papermc.paper.connection.DisconnectionReason reason) {
 +        this.disconnectAsync(new DisconnectionDetails(component, java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.empty(), java.util.Optional.of(reason)));
@@ -327,14 +343,15 @@
 +
 +    public abstract io.papermc.paper.connection.PaperCommonConnection<?> paperConnection();
 +    // Paper end - add proper async disconnect
- 
++
      protected boolean isSingleplayerOwner() {
          return this.server.isSingleplayerOwner(new NameAndId(this.playerProfile()));
-@@ -200,6 +_,6 @@
+     }
+@@ -230,6 +_,6 @@
      }
  
      protected CommonListenerCookie createCookie(final ClientInformation clientInformation) {
--        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred);
-+        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.clientBrand, this.pluginMessagerChannels); // Paper
+-        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo);
++        return new CommonListenerCookie(this.playerProfile(), this.latency, clientInformation, this.transferred, this.debugInfo, this.pluginMessagerChannels); // Paper
      }
  }

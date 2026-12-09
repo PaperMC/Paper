@@ -1,9 +1,14 @@
 package org.bukkit.craftbukkit.projectiles;
 
 import com.google.common.base.Preconditions;
+import java.util.List;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
 import net.minecraft.core.Position;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.dispenser.BlockSource;
+import net.minecraft.core.dispenser.DispenseBehavior;
+import net.minecraft.core.dispenser.ShootProjectileDispenseBehavior;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -17,6 +22,7 @@ import org.bukkit.entity.AbstractArrow;
 import org.bukkit.entity.Egg;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.Projectile;
 import org.bukkit.entity.Snowball;
@@ -40,19 +46,23 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
         return CraftBlock.at(this.dispenserBlock.getLevel(), this.dispenserBlock.getBlockPos());
     }
 
+    @SuppressWarnings("unchecked")
     @Override
-    public <T extends Projectile> T launchProjectile(Class<? extends T> projectile, Vector velocity, Consumer<? super T> function) {
+    public <T extends Projectile> T launchProjectile(final Class<? extends T> projectile, final Vector velocity, Consumer<? super T> function) {
         Preconditions.checkArgument(this.getBlock().getType() == Material.DISPENSER, "Block is no longer dispenser");
 
         // Copied from DispenserBlock#dispenseFrom
-        BlockSource source = new BlockSource((ServerLevel) this.dispenserBlock.getLevel(), this.dispenserBlock.getBlockPos(), this.dispenserBlock.getBlockState(), this.dispenserBlock);
-        // Copied from ProjectileDispenseBehavior
-        ServerLevel level = source.level();
-        Direction direction = source.state().getValue(DispenserBlock.FACING);
+        BlockSource source = new BlockSource((ServerLevel) this.dispenserBlock.getLevel(), this.dispenserBlock.getBlockPos(), this.dispenserBlock.getBlockState(), this.dispenserBlock, null);
+        // Copied from ShootProjectileDispenseBehavior#execute
+        // TODO - snapshot - this was renamed/refactor (ProjectileDispenseBehavior -> ShootProjectileDispenseBehavior) so maybe we need touch this...
+        final ServerLevel level = source.level();
+        final Direction direction = source.state().getValue(DispenserBlock.FACING);
         net.minecraft.world.item.Item item = null;
 
         if (Snowball.class.isAssignableFrom(projectile)) {
             item = Items.SNOWBALL;
+        } else if (IceBall.class.isAssignableFrom(projectile)) {
+            item = Items.ICE_BALL;
         } else if (Egg.class.isAssignableFrom(projectile)) {
             item = Items.EGG;
         } else if (ThrownExpBottle.class.isAssignableFrom(projectile)) {
@@ -83,12 +93,19 @@ public class CraftBlockProjectileSource implements BlockProjectileSource {
 
         Preconditions.checkArgument(item instanceof ProjectileItem, "Projectile '%s' not supported", projectile.getSimpleName());
 
-        ItemStack itemstack = new ItemStack(item);
-        ProjectileItem projectileItem = (ProjectileItem) item;
-        ProjectileItem.DispenseConfig dispenseConfig = projectileItem.createDispenseConfig();
+        final ItemStack itemstack = new ItemStack(item);
+        final ProjectileItem projectileItem = (ProjectileItem) item;
+        // Code based in OminousItemSpawner#spawnProjectile and ShootProjectileDispenseBehavior#execute
+        final Holder<List<DispenseBehavior>> holder = itemstack.get(DataComponents.DISPENSE_BEHAVIOR);
+        final List<DispenseBehavior> dispenseBehaviors = holder != null ? holder.value() : List.of();
+        final ShootProjectileDispenseBehavior dispenseConfig = dispenseBehaviors.stream()
+            .filter(ShootProjectileDispenseBehavior.class::isInstance)
+            .map(ShootProjectileDispenseBehavior.class::cast)
+            .findFirst()
+            .orElse(ShootProjectileDispenseBehavior.DEFAULT);
 
-        Position position = dispenseConfig.positionFunction().getDispensePosition(source, direction);
-        net.minecraft.world.entity.projectile.Projectile launch = projectileItem.asProjectile(level, position, itemstack, direction);
+        final Position position = DispenserBlock.getDispensePosition(source, dispenseConfig.scale(), dispenseConfig.offset());
+        final net.minecraft.world.entity.projectile.Projectile launch = projectileItem.asProjectile(level, position, itemstack, direction);
         launch.projectileSource = this;
         projectileItem.shoot(launch, direction.getStepX(), direction.getStepY(), direction.getStepZ(), dispenseConfig.power(), dispenseConfig.uncertainty());
 

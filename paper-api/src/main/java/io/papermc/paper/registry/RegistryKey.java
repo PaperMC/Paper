@@ -70,6 +70,10 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
      * ******************* */
     /**
      * Built-in registry for game events
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.GameEventKeys
      */
     RegistryKey<GameEvent> GAME_EVENT = create("game_event");
@@ -159,126 +163,226 @@ public sealed interface RegistryKey<T> extends Keyed permits RegistryKeyImpl {
     RegistryKey<Structure> STRUCTURE = create("worldgen/structure");
     /**
      * Data-driven registry for trim materials.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.TrimMaterialKeys
      */
     RegistryKey<TrimMaterial> TRIM_MATERIAL = create("trim_material");
     /**
      * Data-driven registry for trim patterns.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.TrimPatternKeys
      */
     RegistryKey<TrimPattern> TRIM_PATTERN = create("trim_pattern");
     /**
      * Data-driven registry for damage types.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.DamageTypeKeys
      */
     RegistryKey<DamageType> DAMAGE_TYPE = create("damage_type");
     /**
      * Data-driven registry for wolf variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.WolfVariantKeys
      */
     RegistryKey<Wolf.Variant> WOLF_VARIANT = create("wolf_variant");
     /**
      * Data-driven registry for wolf sound variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.WolfSoundVariantKeys
      */
     RegistryKey<Wolf.SoundVariant> WOLF_SOUND_VARIANT = create("wolf_sound_variant");
     /**
      * Data-driven registry for enchantments.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.EnchantmentKeys
      */
     RegistryKey<Enchantment> ENCHANTMENT = create("enchantment");
     /**
      * Data-driven registry for jukebox songs.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.JukeboxSongKeys
      */
     RegistryKey<JukeboxSong> JUKEBOX_SONG = create("jukebox_song");
     /**
      * Data-driven registry for banner patterns.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.BannerPatternKeys
      */
     RegistryKey<PatternType> BANNER_PATTERN = create("banner_pattern");
     /**
      * Data-driven registry for decorated pot patterns.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.DecoratedPotPatternKeys
      */
     RegistryKey<PotPatternType> DECORATED_POT_PATTERN = create("decorated_pot_pattern");
     /**
      * Data-driven registry for painting variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.PaintingVariantKeys
      */
     RegistryKey<Art> PAINTING_VARIANT = create("painting_variant");
     /**
      * Data-driven registry for instruments.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.InstrumentKeys
      */
     RegistryKey<MusicInstrument> INSTRUMENT = create("instrument");
     /**
      * Data-driven registry for cat variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.CatVariantKeys
      */
     RegistryKey<Cat.Type> CAT_VARIANT = create("cat_variant");
     /**
      * Data-driven registry for cat sound variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.CatSoundVariantKeys
      */
     RegistryKey<Cat.SoundVariant> CAT_SOUND_VARIANT = create("cat_sound_variant");
     /**
      * Data-driven registry for frog variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.FrogVariantKeys
      */
     RegistryKey<Frog.Variant> FROG_VARIANT = create("frog_variant");
     /**
      * Data-driven registry for chicken variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.ChickenVariantKeys
      */
     RegistryKey<Chicken.Variant> CHICKEN_VARIANT = create("chicken_variant");
     /**
      * Data-driven registry for chicken sound variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.ChickenSoundVariantKeys
      */
     RegistryKey<Chicken.SoundVariant> CHICKEN_SOUND_VARIANT = create("chicken_sound_variant");
     /**
      * Data-driven registry for cow variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.CowVariantKeys
      */
     RegistryKey<Cow.Variant> COW_VARIANT = create("cow_variant");
     /**
      * Data-driven registry for cow sound variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.CowSoundVariantKeys
      */
     RegistryKey<Cow.SoundVariant> COW_SOUND_VARIANT = create("cow_sound_variant");
     /**
      * Data-driven registry for pig variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.PigVariantKeys
      */
     RegistryKey<Pig.Variant> PIG_VARIANT = create("pig_variant");
     /**
      * Data-driven registry for pig sound variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.PigSoundVariantKeys
      */
     RegistryKey<Pig.SoundVariant> PIG_SOUND_VARIANT = create("pig_sound_variant");
     /**
      * Data-driven registry for zombie nautilus variants.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.ZombieNautilusVariantKeys
      */
     RegistryKey<ZombieNautilus.Variant> ZOMBIE_NAUTILUS_VARIANT = create("zombie_nautilus_variant");
     /**
      * Data-driven registry for sulfur cube archetypes.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.SulfurCubeArchetypeKeys
      */
     RegistryKey<SulfurCube.Archetype> SULFUR_CUBE_ARCHETYPE = create("sulfur_cube_archetype");
     /**
      * Data-driven registry for dialogs.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.DialogKeys
      */
     RegistryKey<Dialog> DIALOG = create("dialog");
     /**
      * Data-driven registry for world clocks.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.WorldClockKeys
      */
     RegistryKey<WorldClock> WORLD_CLOCK = create("world_clock");
     /**
      * Data-driven registry for timelines.
+     * <p>
+     * Supports the registry modification API via
+     * {@link io.papermc.paper.registry.event.RegistryEvents#entryAdd(RegistryKey)} and
+     * {@link io.papermc.paper.registry.event.RegistryEvents#compose(RegistryKey)}.
      * @see io.papermc.paper.registry.keys.TimelineKeys
      */
     RegistryKey<Timeline> TIMELINE = create("timeline");
