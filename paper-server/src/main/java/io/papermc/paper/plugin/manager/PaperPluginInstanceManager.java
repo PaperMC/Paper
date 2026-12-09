@@ -218,6 +218,16 @@ class PaperPluginInstanceManager {
         HandlerList.bakeAll();
     }
 
+    // Paper start - Unregister the classloader before closing it so that other plugins can no longer
+    // reach it through their classloader groups while it is being closed
+    static void unregisterAndCloseClassLoader(final PaperClassLoaderStorage storage, final ConfiguredPluginClassLoader classLoader) throws IOException {
+        // Remove from the classloader pool before closing it, so that other plugins can no longer
+        // reach the classloader through their groups while its underlying jar is being closed
+        storage.unregisterClassloader(classLoader);
+        classLoader.close();
+    }
+    // Paper end
+
     public synchronized void disablePlugin(@NotNull Plugin plugin) {
         if (!(plugin instanceof JavaPlugin javaPlugin)) {
             throw new IllegalArgumentException("Only expects java plugins.");
@@ -245,13 +255,10 @@ class PaperPluginInstanceManager {
             ClassLoader classLoader = plugin.getClass().getClassLoader();
             if (classLoader instanceof ConfiguredPluginClassLoader configuredPluginClassLoader) {
                 try {
-                    configuredPluginClassLoader.close();
+                    unregisterAndCloseClassLoader(PaperClassLoaderStorage.instance(), configuredPluginClassLoader);
                 } catch (IOException ex) {
                     this.server.getLogger().log(Level.WARNING, "Error closing the classloader for '" + pluginName + "'", ex); // Paper - log exception
                 }
-                // Remove from the classloader pool inorder to prevent plugins from trying
-                // to access classes
-                PaperClassLoaderStorage.instance().unregisterClassloader(configuredPluginClassLoader);
             }
 
         } catch (Throwable ex) {
