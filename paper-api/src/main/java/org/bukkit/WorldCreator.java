@@ -180,6 +180,9 @@ public class WorldCreator {
         generatorSettings = creator.generatorSettings();
         hardcore = creator.hardcore();
         bonusChest = creator.bonusChest();
+        spawnPositionOverride = creator.forcedSpawnPosition();
+        spawnYawOverride = creator.forcedSpawnYaw();
+        spawnPitchOverride = creator.forcedSpawnPitch();
 
         return this;
     }
