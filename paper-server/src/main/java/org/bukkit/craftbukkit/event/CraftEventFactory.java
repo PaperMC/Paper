@@ -1863,6 +1863,19 @@ public class CraftEventFactory {
         container.broadcastChanges();
     }
 
+    public static void callTradeResultUpdateEvent(final MerchantMenu menu, final net.minecraft.world.inventory.MerchantContainer container) {
+        if (!io.papermc.paper.event.inventory.TradeResultUpdateEvent.getHandlerList().hasListeners()) {
+            return;
+        }
+        final net.minecraft.world.item.trading.MerchantOffer offer = container.getActiveOffer();
+        final ItemStack result = container.getItem(2);
+        new io.papermc.paper.event.inventory.TradeResultUpdateEvent(
+            menu.getBukkitView(),
+            offer == null ? null : offer.asBukkit(),
+            result.isEmpty() ? null : CraftItemStack.asBukkitMirror(result)
+        ).callEvent();
+    }
+
     public static SpawnerSpawnEvent callSpawnerSpawnEvent(Entity spawnee, BlockPos pos) {
         org.bukkit.craftbukkit.entity.CraftEntity entity = spawnee.getBukkitEntity();
         BlockState state = CraftBlock.at(spawnee.level(), pos).getState();

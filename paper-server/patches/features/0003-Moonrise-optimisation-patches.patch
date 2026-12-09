@@ -22,10 +22,10 @@ See https://github.com/Tuinity/Moonrise
 
 diff --git a/ca/spottedleaf/moonrise/common/misc/NearbyPlayers.java b/ca/spottedleaf/moonrise/common/misc/NearbyPlayers.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..fff7a796a61542213bdaa417d44e25cd05f7e774
+index 0000000000000000000000000000000000000000..68b8f9130c621ae1bd08e143c80d9122bf6967ad
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/common/misc/NearbyPlayers.java
-@@ -0,0 +1,273 @@
+@@ -0,0 +1,274 @@
 +package ca.spottedleaf.moonrise.common.misc;
 +
 +import ca.spottedleaf.moonrise.common.PlatformHooks;
@@ -219,6 +219,7 @@ index 0000000000000000000000000000000000000000..fff7a796a61542213bdaa417d44e25cd
 +                final ReferenceList<ServerPlayer> players = (this.players[idx] = new ReferenceList<>(EMPTY_PLAYERS_ARRAY));
 +                this.nearbyPlayers.directByChunk[idx].put(this.chunkKey, players);
 +                players.add(player);
++
 +                return;
 +            }
 +
@@ -6105,10 +6106,10 @@ index 0000000000000000000000000000000000000000..003a857e70ead858e8437e3c1bfaf22f
 +}
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42513c0181
+index 0000000000000000000000000000000000000000..213f0627885828f717431c5e8fb54c23e45d32ba
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-@@ -0,0 +1,1104 @@
+@@ -0,0 +1,1096 @@
 +package ca.spottedleaf.moonrise.patches.chunk_system.player;
 +
 +import ca.spottedleaf.concurrentutil.util.ConcurrentUtil;
@@ -6639,12 +6640,6 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +            }
 +        };
 +
-+        private static boolean wantChunkLoaded(final int centerX, final int centerZ, final int chunkX, final int chunkZ,
-+                                               final int sendRadius) {
-+            // expect sendRadius to be = 1 + target viewable radius
-+            return ChunkTrackingView.isWithinDistance(centerX, centerZ, sendRadius, chunkX, chunkZ, true);
-+        }
-+
 +        private static int getClientViewDistance(final ServerPlayer player) {
 +            final Integer vd = player.requestedViewDistance();
 +            return vd == null ? -1 : Math.max(0, vd.intValue());
@@ -6667,7 +6662,7 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +                                               final int playerSendViewDistance, final int worldSendViewDistance) {
 +            return Math.min(
 +                loadViewDistance - 1,
-+                playerSendViewDistance < 0 ? (!PlatformHooks.get().configAutoConfigSendDistance() || clientViewDistance < 0 ? (worldSendViewDistance < 0 ? (loadViewDistance - 1) : worldSendViewDistance) : clientViewDistance + 1) : playerSendViewDistance
++                playerSendViewDistance < 0 ? (!PlatformHooks.get().configAutoConfigSendDistance() || clientViewDistance < 0 ? (worldSendViewDistance < 0 ? (loadViewDistance - 1) : worldSendViewDistance) : Math.max(2, clientViewDistance)) : playerSendViewDistance
 +            );
 +        }
 +
@@ -6737,12 +6732,14 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +            return configLimit;
 +        }
 +
++        private static boolean wantChunkSent(final int centerX, final int centerZ, final int chunkX, final int chunkZ,
++                                             final int sendRadius) {
++            // sendRadius is the view distance, includeNeighbors adds the extra ring as Vanilla does
++            return ChunkTrackingView.isWithinDistance(centerX, centerZ, sendRadius, chunkX, chunkZ, true);
++        }
++
 +        private boolean wantChunkSent(final int chunkX, final int chunkZ) {
-+            final int dx = this.lastChunkX - chunkX;
-+            final int dz = this.lastChunkZ - chunkZ;
-+            return (Math.max(Math.abs(dx), Math.abs(dz)) <= (this.lastSendDistance + 1)) && wantChunkLoaded(
-+                this.lastChunkX, this.lastChunkZ, chunkX, chunkZ, this.lastSendDistance
-+            );
++            return wantChunkSent(this.lastChunkX, this.lastChunkZ, chunkX, chunkZ, this.lastSendDistance);
 +        }
 +
 +        private boolean wantChunkTicked(final int chunkX, final int chunkZ) {
@@ -7114,14 +7111,10 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +                final int chunkZ = dz + currentChunkZ;
 +                final long chunk = CoordinateUtils.getChunkKey(chunkX, chunkZ);
 +                final int squareDistance = Math.max(Math.abs(dx), Math.abs(dz));
-+                final int manhattanDistance = Math.abs(dx) + Math.abs(dz);
++                //final int manhattanDistance = Math.abs(dx) + Math.abs(dz);
 +
-+                // since chunk sending is not by radius alone, we need an extra check here to account for
-+                // everything <= sendDistance
-+                // Note: Vanilla may want to send chunks outside the send view distance, so we do need
-+                // the dist <= view check
-+                final boolean sendChunk = (squareDistance <= (sendViewDistance + 1))
-+                    && wantChunkLoaded(currentChunkX, currentChunkZ, chunkX, chunkZ, sendViewDistance);
++                // wantChunkSent already limits the send area to sendViewDistance + 1 (Vanilla's outer ring)
++                final boolean sendChunk = wantChunkSent(currentChunkX, currentChunkZ, chunkX, chunkZ, sendViewDistance);
 +                final boolean sentChunk = sendChunk ? this.sentChunks.contains(chunk) : this.sentChunks.remove(chunk);
 +
 +                if (!sendChunk && sentChunk) {
@@ -10473,10 +10466,10 @@ index 0000000000000000000000000000000000000000..7f75cc224d1dea04405f19880b6a1b57
 +}
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/NewChunkHolder.java b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/NewChunkHolder.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..1dc745d058d605dde0d10dea82c31b3303d670be
+index 0000000000000000000000000000000000000000..fbd881c0c96c940223614c7e07847555ab7b63f7
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/NewChunkHolder.java
-@@ -0,0 +1,1992 @@
+@@ -0,0 +1,1997 @@
 +package ca.spottedleaf.moonrise.patches.chunk_system.scheduling;
 +
 +import ca.spottedleaf.concurrentutil.completable.CallbackCompletable;
@@ -10578,6 +10571,11 @@ index 0000000000000000000000000000000000000000..1dc745d058d605dde0d10dea82c31b33
 +                ret.setTransient(transientChunk);
 +
 +                ((ChunkSystemServerLevel)this.world).moonrise$getEntityLookup().entitySectionLoad(this.chunkX, this.chunkZ, ret);
++
++                if (transientChunk) {
++                    // no entity data load occurs for transient chunks, so we must check unload here
++                    this.checkUnload();
++                }
 +            } else {
 +                // transientChunk = false here
 +                ret = this.entityChunk;
@@ -27656,7 +27654,7 @@ index bf7132889c45e6cf5d8d0fc4d28c936c7ed8970e..08a958afee170691f24f0045ec8e8ee4
  
      @FunctionalInterface
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc568d5893d5 100644
+index bb3ad193e71ef1309f99e18a05734cff08a371b9..18bcdbbd30d700ed4c41258e420f33f3ac8efb67 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
 @@ -120,10 +120,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
@@ -28341,8 +28339,8 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
      private static void dropChunk(final ServerPlayer player, final ChunkPos pos) {
 -        player.connection.chunkSender.dropChunk(player, pos);
 +        // Paper - rewrite chunk system
-+    }
-+
+     }
+ 
 +    // Paper start - rewrite chunk system
 +    @Override
 +    public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
@@ -28369,8 +28367,8 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
 +            ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA
 +        );
 +        return null;
-     }
- 
++    }
++
 +    @Override
 +    public CompletableFuture<Void> synchronize(final boolean flush) {
 +        try {
@@ -28677,7 +28675,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
                  trackedEntity.updatePlayers(this.level.players());
                  if (entity instanceof ServerPlayer player) {
                      this.updatePlayerStatus(player, true);
-@@ -1253,12 +991,64 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1253,12 +991,81 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          if (trackedEntity != null) {
              trackedEntity.broadcastRemoved();
          }
@@ -28720,6 +28718,23 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
 +                    continue;
 +                }
 +                ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$tick(((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkData().nearbyPlayers);
++            }
++        } finally {
++            this.iteratingTrackerEntities = false;
++        }
++    }
++
++    private void newSendEntityChanges() {
++        this.iteratingTrackerEntities = true;
++        try {
++            final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
++            final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
++            for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
++                final Entity entity = trackerEntitiesRaw[i];
++                final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
++                if (tracker == null) {
++                    continue;
++                }
 +                if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
 +                    || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
 +                    tracker.serverEntity.sendChanges();
@@ -28744,7 +28759,20 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
  
          List<ServerPlayer> movedPlayers = new ArrayList<>();
          List<ServerPlayer> players = this.level.players();
-@@ -1356,17 +1146,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1286,6 +1093,12 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+     }
+ 
+     protected void sendEntityChanges() {
++        // Paper start - optimise entity tracker
++        if (true) {
++            this.newSendEntityChanges();
++            return;
++        }
++        // Paper end - optimise entity tracker
+         for (ChunkMap.TrackedEntity trackedEntity : this.entityMap.values()) {
+             trackedEntity.sendChanges();
+         }
+@@ -1356,17 +1169,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
      }
  
      public void waitForLightBeforeSending(final ChunkPos centerChunk, final int chunkRadius) {
@@ -28764,7 +28792,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
              LevelChunk chunk = chunkHolder.getChunkToSend();
              if (chunk != null) {
                  consumer.accept(chunk);
-@@ -1374,14 +1158,21 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1374,14 +1181,21 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
      }
  
@@ -28788,7 +28816,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
          }
  
          @Override
-@@ -1395,7 +1186,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1395,7 +1209,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
      }
  
@@ -28797,7 +28825,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
          public final ServerEntity serverEntity;
          private final Entity entity;
          private final int range;
-@@ -1403,6 +1194,89 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1403,6 +1217,89 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          private boolean sectionPosChanged;
          public final Set<ServerPlayerConnection> seenBy = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Paper - Perf: optimise map impl
  
@@ -28887,7 +28915,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
          public TrackedEntity(final Entity entity, final int range, final UpdateInterval updateInterval, final boolean trackDelta) {
              this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, updateInterval, trackDelta, this, this.seenBy); // Paper
              this.entity = entity;
-@@ -1514,17 +1388,24 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1514,17 +1411,24 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
  
          private int getEffectiveRange() {
@@ -30948,7 +30976,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
              "Server weather",
              () -> String.format(
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 4153242388682bafd2696f912238bfb093ca7079..b11d5001061e264863bb74143f2d45acd1d4206b 100644
+index e7f1976af555efdb8d2182c734c19bb47b02882c..31e6246b58fbf9ada0fee930addf8653fcc1a510 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -214,7 +214,7 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
@@ -32152,7 +32180,7 @@ index e3644ac93ffc2cfdc5e788456e9d54a9975272f3..6111ecdfaac7c003859040d49d91cc74
 +    // Paper end - block counting
  }
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index bef4dba70c6af66c076ca417f85cda7c304afdbf..288146a2c30cedd20973a8bca85b2d7f58aefef7 100644
+index 83ebbbff541c09f05a6a29081f413b3ba3318041..96ea45c5e5474adb5c16a86b349e5b3e3605fdab 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -166,7 +166,7 @@ public abstract class Entity
@@ -38885,7 +38913,7 @@ index f199990114d961178136f47d0474be7795639fee..abd453a0d0976f261b2a60516beead37
  
      public record StructureData(HolderGetter.Provider registryAccess, CompoundTag structuresTag) {
 diff --git a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
-index b27a0966b0a05275f5d35d51181637dc0cdd4f2c..60e8a70c6b6de4fe9ccdb03ca640dd01c76de05c 100644
+index 26143aa876bedd430cb8721da9f3dedd465065a6..a38149e5483cb2d01a66aaa9bfd95c74c9141067 100644
 --- a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 +++ b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 @@ -18,25 +18,39 @@ import net.minecraft.util.datafix.DataFixTypes;
