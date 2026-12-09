@@ -560,7 +560,19 @@ public class CraftScheduler implements BukkitScheduler {
             head = task.getNext();
             task.setNext(null);
         }
+        // Paper start - do not retain the last processed task as the queue head once the queue is drained
+        // The head doubles as the anchor new tasks are appended to (through tail), so it cannot simply be
+        // dropped; swap it for a fresh sentinel instead. If a task was appended concurrently, tail no longer
+        // points at lastTask and the old behavior is kept.
+        if (lastTask != this.head) {
+            final CraftTask newHead = new CraftTask();
+            if (this.tail.compareAndSet(lastTask, newHead)) {
+                this.head = newHead;
+                return;
+            }
+        }
         this.head = lastTask;
+        // Paper end
     }
 
     private boolean isReady(final int currentTick) {
