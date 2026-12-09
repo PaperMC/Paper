@@ -1864,7 +1864,7 @@ public class CraftEventFactory {
     }
 
     public static void callTradeResultUpdateEvent(final MerchantMenu menu, final net.minecraft.world.inventory.MerchantContainer container) {
-        if (io.papermc.paper.event.inventory.TradeResultUpdateEvent.getHandlerList().getRegisteredListeners().length == 0) {
+        if (!io.papermc.paper.event.inventory.TradeResultUpdateEvent.getHandlerList().hasListeners()) {
             return;
         }
         final net.minecraft.world.item.trading.MerchantOffer offer = container.getActiveOffer();
