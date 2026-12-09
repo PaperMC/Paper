@@ -75,6 +75,13 @@ public class CraftInventoryView<T extends AbstractContainerMenu, I extends Inven
     }
 
     @Override
+    public int countSlots() {
+        // The backing inventories may contain slots that are not part of this view
+        // (e.g. the player's equipment slots), so the menu's slot list is authoritative.
+        return this.container.slots.size();
+    }
+
+    @Override
     public net.kyori.adventure.text.Component title() {
         return io.papermc.paper.adventure.PaperAdventure.asAdventure(this.container.getTitle());
     }

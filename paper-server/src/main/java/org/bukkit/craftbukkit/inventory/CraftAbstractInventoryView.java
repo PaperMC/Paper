@@ -210,7 +210,7 @@ public abstract class CraftAbstractInventoryView implements InventoryView {
                 } else if (slot > 35) {
                     type = InventoryType.SlotType.QUICKBAR;
                 }
-            } else if (slot >= (this.countSlots() - (9 + 4 + 1))) { // Quickbar, Armor, Offhand
+            } else if (slot >= (this.countSlots() - 9)) { // Quickbar
                 type = InventoryType.SlotType.QUICKBAR;
             }
         }
