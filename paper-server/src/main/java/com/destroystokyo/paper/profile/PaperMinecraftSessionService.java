@@ -35,6 +35,11 @@ public class PaperMinecraftSessionService extends MinecraftServicesSessionServic
 
     @Override @Deprecated
     public @Nullable ProfileResult fetchProfile(final UUID profileId, final boolean requireSecure) {
-        return super.fetchProfile(profileId, requireSecure);
+        // Paper start - route id-only lookups through the event-firing overload
+        // The old session service implementation resolved ids through the GameProfile overload,
+        // so overriding that method was enough to fire the profile events. The new services
+        // implementation fetches by id directly, which silently bypassed the events.
+        return this.fetchProfile(new GameProfile(profileId, ""), requireSecure);
+        // Paper end - route id-only lookups through the event-firing overload
     }
 }
