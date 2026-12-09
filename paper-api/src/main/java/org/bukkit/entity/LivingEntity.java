@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import io.papermc.paper.world.damagesource.CombatEntry;
 import io.papermc.paper.world.damagesource.CombatTracker;
 import io.papermc.paper.world.damagesource.FallLocationType;
 import net.kyori.adventure.key.Key;
@@ -1548,6 +1549,23 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * @return the entity's combat tracker
      */
     @NotNull CombatTracker getCombatTracker();
+
+    /**
+     * Gets the damage source of the most recent combat entry recorded for this
+     * entity.
+     * <p>
+     * The combat history can be reset with
+     * {@link CombatTracker#resetCombatState()}.
+     *
+     * @return the most recent damage source, or {@code null} if no combat
+     * entry has been recorded
+     * @see CombatTracker#getCombatEntries()
+     */
+    @Nullable
+    default DamageSource getLastDamageSource() {
+        final List<CombatEntry> entries = this.getCombatTracker().getCombatEntries();
+        return entries.isEmpty() ? null : entries.get(entries.size() - 1).getDamageSource();
+    }
 
     /**
      * Sets the visual style of the waypoint icon using the specified {@link Key}.
