@@ -92,6 +92,33 @@ public interface AttributeInstance {
     void addTransientModifier(@NotNull AttributeModifier modifier);
     // Paper end
 
+    // Paper start - Add modifier if absent API
+    /**
+     * Adds a modifier to this instance if no modifier with the same key is
+     * already present.
+     *
+     * @param modifier to add
+     */
+    default void addModifierIfAbsent(@NotNull AttributeModifier modifier) {
+        if (this.getModifier(modifier.getKey()) == null) {
+            this.addModifier(modifier);
+        }
+    }
+
+    /**
+     * Adds a transient modifier to this instance if no modifier with the same
+     * key is already present.
+     * Transient modifiers are not persisted (saved with the NBT data).
+     *
+     * @param modifier to add
+     */
+    default void addTransientModifierIfAbsent(@NotNull AttributeModifier modifier) {
+        if (this.getModifier(modifier.getKey()) == null) {
+            this.addTransientModifier(modifier);
+        }
+    }
+    // Paper end
+
     /**
      * Remove a modifier from this instance.
      *
