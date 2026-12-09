@@ -1,14 +1,13 @@
 package io.papermc.paper.console;
 
 import com.mojang.brigadier.ImmutableStringReader;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.context.StringRange;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseBox;
 import net.minecraft.server.dedicated.DedicatedServer;
 import org.jline.reader.ParsedLine;
 import org.jline.reader.Parser;
@@ -24,16 +23,16 @@ public class BrigadierConsoleParser implements Parser {
 
     @Override
     public ParsedLine parse(final String line, final int cursor, final ParseContext context) throws SyntaxError {
-        final ParseResults<CommandSourceStack> results = this.server.getCommands().getDispatcher().parse(new StringReader(line), this.server.createCommandSourceStack());
-        final ImmutableStringReader reader = results.getReader();
+        final ParseBox.Result results = this.server.getCommands().parseBox().parse(new StringReader(line), net.minecraft.commands.ParseContext.of(this.server.createCommandSourceStack()));
+        final ImmutableStringReader reader = results.parseResults.getReader();
         final List<String> words = new ArrayList<>();
-        CommandContextBuilder<CommandSourceStack> currentContext = results.getContext();
+        CommandContextBuilder<net.minecraft.commands.ParseContext> currentContext = results.parseResults.getContext();
         int currentWordIdx = -1;
         int wordIdx = -1;
         int inWordCursor = -1;
         if (currentContext.getRange().getLength() > 0) {
             do {
-                for (final ParsedCommandNode<CommandSourceStack> node : currentContext.getNodes()) {
+                for (final ParsedCommandNode<net.minecraft.commands.ParseContext> node : currentContext.getNodes()) {
                     final StringRange nodeRange = node.getRange();
                     String current = nodeRange.get(reader);
                     words.add(current);

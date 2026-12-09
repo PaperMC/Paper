@@ -180,6 +180,13 @@ public final class EntityTypeTagKeys {
     public static final TagKey<EntityType> DISMOUNTS_UNDERWATER = create(key("dismounts_underwater"));
 
     /**
+     * {@code #minecraft:does_not_break_brittle_ice}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<EntityType> DOES_NOT_BREAK_BRITTLE_ICE = create(key("does_not_break_brittle_ice"));
+
+    /**
      * {@code #minecraft:fall_damage_immune}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -201,25 +208,11 @@ public final class EntityTypeTagKeys {
     public static final TagKey<EntityType> FREEZE_HURTS_EXTRA_TYPES = create(key("freeze_hurts_extra_types"));
 
     /**
-     * {@code #minecraft:freeze_immune_entity_types}
-     *
-     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
-     */
-    public static final TagKey<EntityType> FREEZE_IMMUNE_ENTITY_TYPES = create(key("freeze_immune_entity_types"));
-
-    /**
      * {@code #minecraft:frog_food}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<EntityType> FROG_FOOD = create(key("frog_food"));
-
-    /**
-     * {@code #minecraft:ignores_poison_and_regen}
-     *
-     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
-     */
-    public static final TagKey<EntityType> IGNORES_POISON_AND_REGEN = create(key("ignores_poison_and_regen"));
 
     /**
      * {@code #minecraft:illager}
@@ -236,6 +229,13 @@ public final class EntityTypeTagKeys {
     public static final TagKey<EntityType> ILLAGER_FRIENDS = create(key("illager_friends"));
 
     /**
+     * {@code #minecraft:immune_to_freezing}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<EntityType> IMMUNE_TO_FREEZING = create(key("immune_to_freezing"));
+
+    /**
      * {@code #minecraft:immune_to_infested}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -248,6 +248,34 @@ public final class EntityTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<EntityType> IMMUNE_TO_OOZING = create(key("immune_to_oozing"));
+
+    /**
+     * {@code #minecraft:immune_to_poison}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<EntityType> IMMUNE_TO_POISON = create(key("immune_to_poison"));
+
+    /**
+     * {@code #minecraft:immune_to_regeneration}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<EntityType> IMMUNE_TO_REGENERATION = create(key("immune_to_regeneration"));
+
+    /**
+     * {@code #minecraft:immune_to_weakness}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<EntityType> IMMUNE_TO_WEAKNESS = create(key("immune_to_weakness"));
+
+    /**
+     * {@code #minecraft:immune_to_wither}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<EntityType> IMMUNE_TO_WITHER = create(key("immune_to_wither"));
 
     /**
      * {@code #minecraft:impact_projectiles}

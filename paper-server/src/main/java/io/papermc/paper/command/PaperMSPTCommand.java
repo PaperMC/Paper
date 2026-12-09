@@ -35,7 +35,7 @@ public class PaperMSPTCommand {
         final PaperMSPTCommand command = new PaperMSPTCommand();
 
         return Commands.literal("mspt")
-            .requires(source -> source.getSender().hasPermission("bukkit.command.mspt"))
+            .requires(Commands.hasPermission("bukkit.command.mspt"))
             .executes(command::execute)
             .build();
     }

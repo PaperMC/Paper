@@ -3,8 +3,7 @@ package org.bukkit.inventory.view;
 import org.bukkit.inventory.BeaconInventory;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.potion.PotionEffectType;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An instance of {@link InventoryView} which provides extra methods related to
@@ -12,7 +11,6 @@ import org.jetbrains.annotations.Nullable;
  */
 public interface BeaconView extends InventoryView {
 
-    @NotNull
     @Override
     BeaconInventory getTopInventory();
 
@@ -36,8 +34,7 @@ public interface BeaconView extends InventoryView {
      *
      * @return The primary effect enabled on the beacon
      */
-    @Nullable
-    PotionEffectType getPrimaryEffect();
+    @Nullable PotionEffectType getPrimaryEffect();
 
     /**
      * Gets the secondary effect of the beacon.
@@ -48,8 +45,7 @@ public interface BeaconView extends InventoryView {
      *
      * @return The secondary effect enabled on the beacon
      */
-    @Nullable
-    PotionEffectType getSecondaryEffect();
+    @Nullable PotionEffectType getSecondaryEffect();
 
     /**
      * Sets the primary effect of the beacon, or null to clear
@@ -67,7 +63,7 @@ public interface BeaconView extends InventoryView {
      *
      * @param effect desired primary effect
      */
-    void setPrimaryEffect(@Nullable final PotionEffectType effect);
+    void setPrimaryEffect(@Nullable PotionEffectType effect);
 
     /**
      * Sets the secondary effect on this beacon, or null to clear. Note that
@@ -87,5 +83,5 @@ public interface BeaconView extends InventoryView {
      *
      * @param effect the desired secondary effect
      */
-    void setSecondaryEffect(@Nullable final PotionEffectType effect);
+    void setSecondaryEffect(@Nullable PotionEffectType effect);
 }

@@ -40,6 +40,13 @@ public final class BiomeTagKeys {
     public static final TagKey<Biome> ALLOWS_TROPICAL_FISH_SPAWNS_AT_ANY_HEIGHT = create(key("allows_tropical_fish_spawns_at_any_height"));
 
     /**
+     * {@code #minecraft:generated_in_below_zero_retrogen}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<Biome> GENERATED_IN_BELOW_ZERO_RETROGEN = create(key("generated_in_below_zero_retrogen"));
+
+    /**
      * {@code #minecraft:has_structure/abandoned_camp_bamboo_jungle}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -418,6 +425,13 @@ public final class BiomeTagKeys {
     public static final TagKey<Biome> IS_BEACH = create(key("is_beach"));
 
     /**
+     * {@code #minecraft:is_cave}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<Biome> IS_CAVE = create(key("is_cave"));
+
+    /**
      * {@code #minecraft:is_deep_ocean}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -556,6 +570,13 @@ public final class BiomeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<Biome> SPAWNS_COLD_VARIANT_FROGS = create(key("spawns_cold_variant_frogs"));
+
+    /**
+     * {@code #minecraft:spawns_cold_variants_underground}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<Biome> SPAWNS_COLD_VARIANTS_UNDERGROUND = create(key("spawns_cold_variants_underground"));
 
     /**
      * {@code #minecraft:spawns_coral_variant_zombie_nautilus}
