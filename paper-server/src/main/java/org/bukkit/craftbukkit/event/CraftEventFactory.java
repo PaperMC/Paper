@@ -2387,7 +2387,7 @@ public class CraftEventFactory {
     }
 
     public static boolean callJukeboxPlaylistAdvanceEvent(final JukeboxBlockEntity jukebox, final Container playlist, final int slot, final ItemStack nextDisc) {
-        if (JukeboxPlaylistAdvanceEvent.getHandlerList().getRegisteredListeners().length == 0) {
+        if (!JukeboxPlaylistAdvanceEvent.getHandlerList().hasListeners()) {
             return true; // No listeners, skip event creation
         }
         final JukeboxPlaylistAdvanceEvent event = new JukeboxPlaylistAdvanceEvent(
