@@ -3,7 +3,6 @@ package io.papermc.paper.command.brigadier;
 import io.papermc.paper.plugin.configuration.PluginMeta;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import org.bukkit.Bukkit;
 import org.bukkit.plugin.Plugin;
 import org.jspecify.annotations.NullMarked;
@@ -22,7 +21,7 @@ public record APICommandMeta(@Nullable PluginMeta pluginMeta, @Nullable String d
 
     @Nullable
     public Plugin plugin() {
-        return this.pluginMeta == null ? null : Objects.requireNonNull(Bukkit.getPluginManager().getPlugin(this.pluginMeta.getName()));
+        return this.pluginMeta == null ? null : Bukkit.getPluginManager().getPlugin(this.pluginMeta.getName());
     }
 
     public APICommandMeta withAliases(List<String> registeredAliases) {

@@ -14,6 +14,7 @@ import net.minecraft.world.phys.Vec2;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.command.Command;
 import org.bukkit.craftbukkit.command.VanillaCommandWrapper;
+import org.bukkit.plugin.Plugin;
 
 public final class PaperBrigadier {
 
@@ -38,6 +39,14 @@ public final class PaperBrigadier {
         if ((meta = node.apiCommandMeta) == null) {
             return new VanillaCommandWrapper(node);
         }
+
+        // Do not evaluate commands belonging to plugins that are no longer enabled, as their
+        // requirements may reference an unloaded class loader.
+        final Plugin plugin = meta.plugin();
+        if (meta.pluginMeta() != null && (plugin == null || !plugin.isEnabled())) {
+            return new VanillaCommandWrapper(node.getName(), meta.description(), node.getUsageText(), meta.aliases(), node, meta.helpCommandNamespace());
+        }
+
         CommandNode<CommandSourceStack> argumentCommandNode = node;
         if (argumentCommandNode.getRedirect() != null) {
             argumentCommandNode = argumentCommandNode.getRedirect();
@@ -51,7 +60,7 @@ public final class PaperBrigadier {
             return new VanillaCommandWrapper(node.getName(), meta.description(), usage, meta.aliases(), node, meta.helpCommandNamespace());
         }
 
-        return new PluginVanillaCommandWrapper(node.getName(), meta.description(), usage, meta.aliases(), node, meta.plugin());
+        return new PluginVanillaCommandWrapper(node.getName(), meta.description(), usage, meta.aliases(), node, plugin);
     }
 
     /*

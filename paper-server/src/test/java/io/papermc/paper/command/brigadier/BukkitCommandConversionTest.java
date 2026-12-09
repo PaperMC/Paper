@@ -1,9 +1,12 @@
 package io.papermc.paper.command.brigadier;
 
 import com.mojang.brigadier.CommandDispatcher;
+import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.brigadier.tree.LiteralCommandNode;
 import io.papermc.paper.command.brigadier.bukkit.BukkitBrigForwardingMap;
+import io.papermc.paper.plugin.configuration.PluginMeta;
 import java.util.List;
 import java.util.Map;
 import org.bukkit.Bukkit;
@@ -75,6 +78,22 @@ public class BukkitCommandConversionTest {
         commandMap.getKnownCommands().remove("test");
         Assertions.assertNull(commandMap.getCommand("test"));
         Assertions.assertNull(dispatcher.getRoot().getChild("test"));
+    }
+
+    @Test
+    public void testWrapNodeForDisabledPlugin() {
+        PluginMeta pluginMeta = Mockito.mock(PluginMeta.class);
+        Mockito.when(pluginMeta.getName()).thenReturn("NotLoadedPlugin");
+
+        APICommandMeta meta = new APICommandMeta(pluginMeta, "An example command.", List.of("disabled-example-alias"), null);
+        Assertions.assertNull(meta.plugin());
+
+        LiteralCommandNode<CommandSourceStack> node = LiteralArgumentBuilder.<CommandSourceStack>literal("disabled-example").build();
+        node.apiCommandMeta = meta;
+
+        Command command = Assertions.assertDoesNotThrow(() -> PaperBrigadier.wrapNode(node));
+        Assertions.assertEquals("disabled-example", command.getName());
+        Assertions.assertEquals(List.of("disabled-example-alias"), command.getAliases());
     }
 
     private static class ExampleCommand extends Command {
