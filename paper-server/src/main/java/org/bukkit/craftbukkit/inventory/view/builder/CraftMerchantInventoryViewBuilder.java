@@ -2,6 +2,7 @@ package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
 import io.papermc.paper.adventure.PaperAdventure;
+import java.util.Objects;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.npc.villager.AbstractVillager;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -60,8 +61,8 @@ public class CraftMerchantInventoryViewBuilder<V extends InventoryView> extends 
 
         container.checkReachable = super.checkReachable;
         container.validator = super.validator;
-        setDefaultTitle(merchant);
-        container.setTitle(super.title != null ? PaperAdventure.asVanilla(this.title) : super.defaultTitle);
+        this.setDefaultTitle(merchant);
+        container.setTitle(super.title != null ? PaperAdventure.asVanilla(this.title) : Objects.requireNonNullElse(super.defaultTitle, net.minecraft.network.chat.Component.empty()));
         return (V) container.getBukkitView();
     }
 

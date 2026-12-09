@@ -2,6 +2,7 @@ package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
 import io.papermc.paper.adventure.PaperAdventure;
+import java.util.Objects;
 import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import net.minecraft.server.level.ServerPlayer;
@@ -60,10 +61,10 @@ public abstract class CraftAbstractInventoryViewBuilder<V extends InventoryView,
         Preconditions.checkArgument(craftHuman.getHandle() instanceof ServerPlayer, "The given player must be an ServerPlayer");
         final ServerPlayer serverPlayer = (ServerPlayer) craftHuman.getHandle();
 
-        final AbstractContainerMenu container = buildContainer(serverPlayer);
+        final AbstractContainerMenu container = this.buildContainer(serverPlayer);
         container.checkReachable = this.checkReachable;
         container.validator = this.validator;
-        container.setTitle(this.title != null ? PaperAdventure.asVanilla(this.title) : this.defaultTitle);
+        container.setTitle(this.title != null ? PaperAdventure.asVanilla(this.title) : Objects.requireNonNullElse(this.defaultTitle, net.minecraft.network.chat.Component.empty()));
         return (V) container.getBukkitView();
     }
 
