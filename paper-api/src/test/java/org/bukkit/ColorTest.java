@@ -457,4 +457,16 @@ public class ColorTest {
     public void testInvalidG12() {
         assertThrows(IllegalArgumentException.class, () -> Color.WHITE.setGreen(0x100));
     }
+
+    // Vanilla keeps the average intensity fractional when mixing dyes; it must
+    // not be truncated by integer division before the channel scaling.
+    @Test
+    public void testMixColorsKeepsFractionalAverageIntensity() {
+        Color base = Color.fromRGB(4, 3, 0);
+        Color dye = Color.fromRGB(4, 3, 7);
+
+        // channel averages: (4, 3, 3); average intensity: (4 + 7) / 2 = 5.5;
+        // result intensity: 4 -> each channel scales by 5.5 / 4 = 1.375
+        assertThat(base.mixColors(dye), is(Color.fromRGB(5, 4, 4)));
+    }
 }

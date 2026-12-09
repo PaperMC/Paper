@@ -423,7 +423,7 @@ public final class Color implements ConfigurationSerializable, ARGBLike {
         final float averageRed = totalRed / (colors.length + 1);
         final float averageGreen = totalGreen / (colors.length + 1);
         final float averageBlue = totalBlue / (colors.length + 1);
-        final float averageMax = totalMax / (colors.length + 1);
+        final float averageMax = (float) totalMax / (colors.length + 1);
 
         final float maximumOfAverages = Math.max(Math.max(averageRed, averageGreen), averageBlue);
         final float gainFactor = averageMax / maximumOfAverages;
