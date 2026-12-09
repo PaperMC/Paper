@@ -1,0 +1,34 @@
+--- a/net/minecraft/util/FutureChain.java
++++ b/net/minecraft/util/FutureChain.java
+@@ -5,6 +_,7 @@
+ import java.util.concurrent.CompletableFuture;
+ import java.util.concurrent.CompletionException;
+ import java.util.concurrent.Executor;
++import java.util.concurrent.RejectedExecutionException;
+ import java.util.function.Consumer;
+ import org.slf4j.Logger;
+ 
+@@ -20,11 +_,22 @@
+ 
+     @Override
+     public <T> void append(final CompletableFuture<T> preparation, final Consumer<T> chainedTask) {
++        // Paper start - don't lose a chain link when the executor rejects the continuation
++        final Executor continuationExecutor = command -> {
++            try {
++                this.executor.execute(command);
++            } catch (final RejectedExecutionException ex) {
++                // The executor may be saturated, for example the async chat executor with a maximum size of 1.
++                // The chain is already running on that executor, so run the continuation on the submitting thread.
++                command.run();
++            }
++        };
+         this.head = this.head.<T, Object>thenCombine(preparation, (ignored, value) -> value).thenAcceptAsync(value -> {
+             if (!this.closed) {
+                 chainedTask.accept((T)value);
+             }
+-        }, this.executor).exceptionally(t -> {
++        }, continuationExecutor).exceptionally(t -> {
++            // Paper end
+             if (t instanceof CompletionException c) {
+                 t = c.getCause();
+             }
