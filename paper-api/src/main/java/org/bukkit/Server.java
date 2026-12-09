@@ -2513,6 +2513,35 @@ public interface Server extends PluginMessageRecipient, net.kyori.adventure.audi
 
     boolean reloadCommandAliases(); // Paper
 
+    // Paper start - expose ignore-vanilla-permissions
+    /**
+     * Gets whether vanilla permission checks are ignored when commands are
+     * dispatched.
+     * <p>
+     * When enabled, commands only check for Bukkit permissions and skip the
+     * vanilla permission level requirements. This mirrors the
+     * {@code ignore-vanilla-permissions} option in {@code commands.yml}.
+     *
+     * @return whether vanilla permission checks are ignored
+     */
+    boolean getIgnoreVanillaPermissions();
+
+    /**
+     * Sets whether vanilla permission checks are ignored when commands are
+     * dispatched.
+     * <p>
+     * When enabled, commands only check for Bukkit permissions and skip the
+     * vanilla permission level requirements. This mirrors the
+     * {@code ignore-vanilla-permissions} option in {@code commands.yml}.
+     * <p>
+     * This change is not persisted to {@code commands.yml}: reloading the
+     * server resets it to the configured value.
+     *
+     * @param ignoreVanillaPermissions whether vanilla permission checks are ignored
+     */
+    void setIgnoreVanillaPermissions(boolean ignoreVanillaPermissions);
+    // Paper end - expose ignore-vanilla-permissions
+
     // Paper start - allow preventing player name suggestions by default
     /**
      * Checks if player names should be suggested when a command returns {@code null} as

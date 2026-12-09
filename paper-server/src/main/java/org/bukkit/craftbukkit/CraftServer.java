@@ -2779,6 +2779,18 @@ public final class CraftServer implements Server {
         return true;
     }
 
+    // Paper start - expose ignore-vanilla-permissions
+    @Override
+    public boolean getIgnoreVanillaPermissions() {
+        return this.ignoreVanillaPermissions;
+    }
+
+    @Override
+    public void setIgnoreVanillaPermissions(boolean ignoreVanillaPermissions) {
+        this.ignoreVanillaPermissions = ignoreVanillaPermissions;
+    }
+    // Paper end - expose ignore-vanilla-permissions
+
     @Override
     public boolean suggestPlayerNamesWhenNullTabCompletions() {
         return GlobalConfiguration.get().commands.suggestPlayerNamesWhenNullTabCompletions;
