@@ -91,6 +91,47 @@ public class CraftConsoleCommandSender extends ServerCommandSender implements Co
         this.sendRawMessage(net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer.legacySection().serialize(message));
     }
 
+    // Paper start - render the bound chat type for chat messages
+    @Override
+    public void sendMessage(final net.kyori.adventure.text.Component message, final net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        this.sendChatType(message, boundChatType);
+    }
+
+    @Override
+    public void sendMessage(final net.kyori.adventure.chat.SignedMessage signedMessage, final net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        this.sendChatType(
+            signedMessage.unsignedContent() == null ? net.kyori.adventure.text.Component.text(signedMessage.message()) : signedMessage.unsignedContent(),
+            boundChatType
+        );
+    }
+
+    private void sendChatType(final net.kyori.adventure.text.Component message, final net.kyori.adventure.chat.ChatType.Bound boundChatType) {
+        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
+        if (server != null) {
+            final net.minecraft.core.Registry<net.minecraft.network.chat.ChatType> chatTypes = server.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.CHAT_TYPE);
+            final net.minecraft.network.chat.ChatType chatType = chatTypes.getValue(net.minecraft.resources.ResourceKey.create(
+                net.minecraft.core.registries.Registries.CHAT_TYPE,
+                io.papermc.paper.adventure.PaperAdventure.asVanilla(boundChatType.type().key())
+            ));
+            if (chatType != null) {
+                this.sendMessage(decorate(chatTypes.wrapAsHolder(chatType), boundChatType.name(), boundChatType.target(), message));
+                return;
+            }
+        }
+
+        this.sendMessage(message);
+    }
+
+    static net.kyori.adventure.text.Component decorate(final net.minecraft.core.Holder<net.minecraft.network.chat.ChatType> chatType, final net.kyori.adventure.text.Component name, final net.kyori.adventure.text.Component target, final net.kyori.adventure.text.Component message) {
+        final net.minecraft.network.chat.ChatType.Bound bound = new net.minecraft.network.chat.ChatType.Bound(
+            chatType,
+            io.papermc.paper.adventure.PaperAdventure.asVanilla(name),
+            java.util.Optional.ofNullable(target).map(io.papermc.paper.adventure.PaperAdventure::asVanilla)
+        );
+        return io.papermc.paper.adventure.PaperAdventure.asAdventure(bound.decorate(io.papermc.paper.adventure.PaperAdventure.asVanilla(message)));
+    }
+    // Paper end - render the bound chat type for chat messages
+
     @Override
     public boolean hasPermission(String name) {
         return io.papermc.paper.configuration.GlobalConfiguration.get().console.hasAllPermissions || super.hasPermission(name);
