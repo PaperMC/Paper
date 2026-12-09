@@ -1,8 +1,8 @@
 package org.bukkit.util;
 
+import org.bukkit.RegionAccessor;
 import org.bukkit.block.BlockState;
 import org.bukkit.block.data.BlockData;
-import org.bukkit.generator.LimitedRegion;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
@@ -58,5 +58,5 @@ public interface BlockTransformer {
      * @return the new block state
      */
     @NotNull
-    BlockState transform(@NotNull LimitedRegion region, int x, int y, int z, @NotNull BlockState current, @NotNull TransformationState state);
+    BlockState transform(@NotNull RegionAccessor region, int x, int y, int z, @NotNull BlockState current, @NotNull TransformationState state);
 }

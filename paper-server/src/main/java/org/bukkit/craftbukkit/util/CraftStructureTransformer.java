@@ -11,6 +11,7 @@ import net.minecraft.world.level.levelgen.structure.BoundingBox;
 import net.minecraft.world.level.levelgen.structure.Structure;
 import org.bukkit.Bukkit;
 import org.bukkit.block.BlockState;
+import org.bukkit.craftbukkit.CraftRegionAccessor;
 import org.bukkit.craftbukkit.block.CraftBlockState;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.generator.CraftLimitedRegion;
@@ -60,6 +61,7 @@ public class CraftStructureTransformer {
     }
 
     private CraftLimitedRegion limitedRegion;
+    private CraftRegionAccessor regionAccessor;
     private BlockTransformer[] blockTransformers;
     private EntityTransformer[] entityTransformers;
 
@@ -68,21 +70,30 @@ public class CraftStructureTransformer {
         Bukkit.getPluginManager().callEvent(event);
         this.blockTransformers = event.getBlockTransformers().values().toArray(BlockTransformer[]::new);
         this.entityTransformers = event.getEntityTransformers().values().toArray(EntityTransformer[]::new);
-        this.limitedRegion = new CraftLimitedRegion(level, center);
+        this.regionAccessor = this.createRegionAccessor(level, center);
     }
 
     public CraftStructureTransformer(WorldGenLevel level, ChunkPos center, Collection<BlockTransformer> blockTransformers, Collection<EntityTransformer> entityTransformers) {
         this.blockTransformers = blockTransformers.toArray(BlockTransformer[]::new);
         this.entityTransformers = entityTransformers.toArray(EntityTransformer[]::new);
-        this.limitedRegion = new CraftLimitedRegion(level, center);
+        this.regionAccessor = this.createRegionAccessor(level, center);
     }
+
+    // Paper start - structure generation can happen on a ServerLevel (e.g. /place structure); only wrap WorldGenRegion in a LimitedRegion
+    private CraftRegionAccessor createRegionAccessor(WorldGenLevel level, ChunkPos center) {
+        if (level instanceof final net.minecraft.server.level.WorldGenRegion worldGenRegion) {
+            return this.limitedRegion = new CraftLimitedRegion(worldGenRegion, center);
+        }
+        return (CraftRegionAccessor) level.getLevel().getWorld();
+    }
+    // Paper end - structure generation can happen on a ServerLevel (e.g. /place structure); only wrap WorldGenRegion in a LimitedRegion
 
     public boolean transformEntity(Entity entity) {
         EntityTransformer[] transformers = this.entityTransformers;
         if (transformers == null || transformers.length == 0) {
             return true;
         }
-        CraftLimitedRegion region = this.limitedRegion;
+        CraftRegionAccessor region = this.regionAccessor;
         if (region == null) {
             return true;
         }
@@ -99,11 +110,11 @@ public class CraftStructureTransformer {
     }
 
     public boolean canTransformBlocks() {
-        return this.blockTransformers != null && this.blockTransformers.length != 0 && this.limitedRegion != null;
+        return this.blockTransformers != null && this.blockTransformers.length != 0 && this.regionAccessor != null;
     }
 
     public CraftBlockState transformCraftState(CraftBlockState originalState) {
-        CraftLimitedRegion region = this.limitedRegion;
+        CraftRegionAccessor region = this.regionAccessor;
         if (region == null) {
             return originalState;
         }
@@ -119,9 +130,12 @@ public class CraftStructureTransformer {
     }
 
     public void discard() {
-        this.limitedRegion.saveEntities();
-        this.limitedRegion.breakLink();
+        if (this.limitedRegion != null) {
+            this.limitedRegion.saveEntities();
+            this.limitedRegion.breakLink();
+        }
         this.limitedRegion = null;
+        this.regionAccessor = null;
         this.blockTransformers = null;
         this.entityTransformers = null;
     }
