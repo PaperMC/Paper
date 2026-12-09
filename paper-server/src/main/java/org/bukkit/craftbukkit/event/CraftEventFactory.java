@@ -10,6 +10,7 @@ import io.papermc.paper.block.bed.BedEnterProblem;
 import io.papermc.paper.connection.HorriblePlayerLoginEventHack;
 import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.event.block.BlockLockCheckEvent;
+import io.papermc.paper.event.block.JukeboxPlaylistAdvanceEvent;
 import io.papermc.paper.event.block.PaperBlockDispenseEvent;
 import io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent;
 import io.papermc.paper.event.entity.EntityIgniteEvent;
@@ -78,6 +79,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
@@ -2382,6 +2384,20 @@ public class CraftEventFactory {
         final ItemTransportingEntityValidateTargetEvent event = new ItemTransportingEntityValidateTargetEvent(mob.getBukkitEntity(), CraftBlock.at(level, transportItemTarget));
         event.callEvent();
         return event.isAllowed();
+    }
+
+    public static boolean callJukeboxPlaylistAdvanceEvent(final JukeboxBlockEntity jukebox, final Container playlist, final int slot, final ItemStack nextDisc) {
+        if (JukeboxPlaylistAdvanceEvent.getHandlerList().getRegisteredListeners().length == 0) {
+            return true; // No listeners, skip event creation
+        }
+        final JukeboxPlaylistAdvanceEvent event = new JukeboxPlaylistAdvanceEvent(
+            CraftBlock.at(jukebox.getLevel(), jukebox.getBlockPos()),
+            new CraftInventory(playlist),
+            slot,
+            CraftItemStack.asBukkitMirror(nextDisc),
+            CraftItemStack.asBukkitMirror(jukebox.getTheItem())
+        );
+        return event.callEvent();
     }
 
     public static <T> GameRuleSetResult<T> handleGameRuleSet(GameRule<@NotNull T> rule, T value, ServerLevel level, @Nullable CommandSender sender) {
