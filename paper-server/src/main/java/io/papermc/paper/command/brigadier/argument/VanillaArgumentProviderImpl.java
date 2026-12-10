@@ -397,9 +397,9 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     }
 
     @Override
-    public ArgumentType<String> pattern(final String pattern, final Optional<Component> errorMessage) {
+    public ArgumentType<String> pattern(final Pattern pattern, final Optional<Component> errorMessage) {
         return this.wrap(new PatternStringArgument(
-            Pattern.compile(pattern),
+            pattern,
             errorMessage.map(PaperAdventure::asVanilla)
         ).toBrigadier());
     }

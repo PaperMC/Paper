@@ -20,6 +20,8 @@ import io.papermc.paper.registry.TypedKey;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -441,9 +443,10 @@ public final class ArgumentTypes {
      *
      * @param pattern a regex for valid input
      * @return argument
+     * @throws PatternSyntaxException if the pattern's expression syntax is invalid
      */
     public static ArgumentType<String> pattern(@RegExp String pattern) {
-        return provider().pattern(pattern, Optional.empty());
+        return provider().pattern(Pattern.compile(pattern), Optional.empty());
     }
 
     /**
@@ -456,10 +459,11 @@ public final class ArgumentTypes {
      * @param pattern a regex for valid input
      * @param errorMessage the message to display for invalid input
      * @return argument
+     * @throws PatternSyntaxException if the pattern's expression syntax is invalid
      * @implNote as of 26.4, the {@code errorMessage} parameter is not functional. It may however be fixed in the future
      */
     public static ArgumentType<String> pattern(@RegExp String pattern, @Nullable Component errorMessage) {
-        return provider().pattern(pattern, Optional.ofNullable(errorMessage));
+        return provider().pattern(Pattern.compile(pattern), Optional.ofNullable(errorMessage));
     }
 
     /**

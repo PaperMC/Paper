@@ -20,6 +20,7 @@ import io.papermc.paper.registry.TypedKey;
 import java.util.Optional;
 import java.util.ServiceLoader;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -35,7 +36,6 @@ import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
-import org.intellij.lang.annotations.RegExp;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -118,7 +118,7 @@ interface VanillaArgumentProvider {
 
     ArgumentType<StructureRotation> templateRotation();
 
-    ArgumentType<String> pattern(@RegExp String pattern, Optional<Component> errorMessage);
+    ArgumentType<String> pattern(Pattern pattern, Optional<Component> errorMessage);
 
     <T> ArgumentType<TypedKey<T>> resourceKey(RegistryKey<T> registryKey);
 
