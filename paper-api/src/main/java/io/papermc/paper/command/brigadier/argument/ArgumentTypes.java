@@ -460,7 +460,7 @@ public final class ArgumentTypes {
      * @param errorMessage the message to display for invalid input
      * @return argument
      * @throws PatternSyntaxException if the pattern's expression syntax is invalid
-     * @implNote as of 26.4, the {@code errorMessage} parameter is not functional. It may however be fixed in the future
+     * @apiNote as of 26.4, the {@code errorMessage} parameter is not functional. It may however be fixed in the future
      */
     public static ArgumentType<String> pattern(@RegExp String pattern, @Nullable Component errorMessage) {
         return provider().pattern(Pattern.compile(pattern), Optional.ofNullable(errorMessage));
