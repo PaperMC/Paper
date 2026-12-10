@@ -116,7 +116,7 @@ dependencies {
     implementation("ca.spottedleaf.leafpile:converter")
     implementation("ca.spottedleaf.leafpile:ioutil")
     implementation("org.jline:jline-terminal-ffm:4.7.1")
-    implementation(platform("io.papermc.pearl:pearl-bom:0.0.1-SNAPSHOT"))
+    implementation(platform("io.papermc.pearl:pearl-bom:0.0.1"))
     implementation("io.papermc.pearl:pearl-console-log4j")
     implementation("net.kyori:adventure-text-serializer-ansi")
 
