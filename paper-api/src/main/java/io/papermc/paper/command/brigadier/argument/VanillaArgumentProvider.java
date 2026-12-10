@@ -35,6 +35,7 @@ import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
+import org.intellij.lang.annotations.RegExp;
 import org.jetbrains.annotations.ApiStatus;
 
 @ApiStatus.Internal
@@ -116,6 +117,8 @@ interface VanillaArgumentProvider {
     ArgumentType<Mirror> templateMirror();
 
     ArgumentType<StructureRotation> templateRotation();
+
+    ArgumentType<String> pattern(@RegExp String pattern, Optional<Component> errorMessage);
 
     <T> ArgumentType<TypedKey<T>> resourceKey(RegistryKey<T> registryKey);
 

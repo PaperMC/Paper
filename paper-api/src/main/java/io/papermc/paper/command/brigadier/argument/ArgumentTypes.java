@@ -17,6 +17,7 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import io.papermc.paper.entity.LookAnchor;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.key.Key;
@@ -35,7 +36,9 @@ import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
+import org.intellij.lang.annotations.RegExp;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 import static io.papermc.paper.command.brigadier.argument.VanillaArgumentProvider.provider;
 
@@ -427,6 +430,36 @@ public final class ArgumentTypes {
      */
     public static ArgumentType<StructureRotation> templateRotation() {
         return provider().templateRotation();
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @return argument
+     */
+    public static ArgumentType<String> pattern(@RegExp String pattern) {
+        return provider().pattern(pattern, Optional.empty());
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @param errorMessage the message to display for invalid input
+     * @return argument
+     * @implNote as of 26.4, the {@code errorMessage} parameter is not functional. It may however be fixed in the future
+     */
+    public static ArgumentType<String> pattern(@RegExp String pattern, @Nullable Component errorMessage) {
+        return provider().pattern(pattern, Optional.ofNullable(errorMessage));
     }
 
     /**
