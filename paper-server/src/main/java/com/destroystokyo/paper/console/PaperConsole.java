@@ -1,58 +1,82 @@
 package com.destroystokyo.paper.console;
 
 import io.papermc.paper.configuration.GlobalConfiguration;
+import io.papermc.paper.console.BrigadierCommandHighlighter;
 import io.papermc.paper.console.BrigadierCompletionMatcher;
 import io.papermc.paper.console.BrigadierConsoleParser;
 import io.papermc.paper.util.PaperCacheDir;
+import io.papermc.pearl.console.ConsoleKeys;
+import io.papermc.pearl.console.ConsoleMode;
+import io.papermc.pearl.console.PearlConsole;
+import io.papermc.pearl.console.log4j.PearlConsoleAppender;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.logger.slf4j.ComponentLogger;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.util.StringUtil;
-import net.minecrell.terminalconsole.SimpleTerminalConsole;
+import org.bukkit.craftbukkit.Main;
 import org.bukkit.craftbukkit.command.ConsoleCommandCompleter;
 import org.jline.reader.LineReader;
 import org.jline.reader.LineReaderBuilder;
 
-public final class PaperConsole extends SimpleTerminalConsole {
+public final class PaperConsole {
 
     private static final ComponentLogger LOGGER = ComponentLogger.logger(PaperConsole.class);
 
     private final DedicatedServer server;
+    private final PearlConsole console;
 
     public PaperConsole(DedicatedServer server) {
         this.server = server;
+        final PearlConsole.Builder builder = PearlConsole.builder()
+            .logger(LOGGER)
+            .commands(this::runCommand)
+            .terminal(terminal -> terminal
+                .reader(this::buildReader)
+                .onInterrupt(line -> {
+                    if (line.isEmpty()) {
+                        this.server.halt(false);
+                    }
+                })
+                .onEndOfFile(() -> this.server.halt(false)));
+        if (!Main.useJline) {
+            builder.mode(ConsoleMode.PLAIN);
+        }
+        this.console = builder.build();
     }
 
-    @Override
-    protected LineReader buildReader(LineReaderBuilder builder) {
+    public void start() {
+        PearlConsoleAppender.attach(this.console);
+        this.console.run();
+    }
+
+    public void stopping() {
+        this.console.stopping();
+    }
+
+    private LineReader buildReader(LineReaderBuilder builder) {
         builder
                 .appName("Paper")
                 .variable(LineReader.HISTORY_FILE, PaperCacheDir.moveFromServerRootAndGet(".console_history", "console_history"))
                 .completer(new ConsoleCommandCompleter(this.server))
                 .option(LineReader.Option.COMPLETE_IN_WORD, true);
-        if (io.papermc.paper.configuration.GlobalConfiguration.get().console.enableBrigadierHighlighting) {
-            builder.highlighter(new io.papermc.paper.console.BrigadierCommandHighlighter(this.server));
+        if (GlobalConfiguration.get().console.enableBrigadierHighlighting) {
+            builder.highlighter(new BrigadierCommandHighlighter(this.server));
         }
         if (GlobalConfiguration.get().console.enableBrigadierCompletions) {
-            System.setProperty("org.jline.reader.support.parsedline", "true"); // to hide a warning message about the parser not supporting
             builder.parser(new BrigadierConsoleParser(this.server));
             builder.completionMatcher(new BrigadierCompletionMatcher());
         }
-        return super.buildReader(builder);
+        final LineReader reader = builder.build();
+        ConsoleKeys.bindKeypad(reader);
+        return reader;
     }
 
-    @Override
-    protected boolean isRunning() {
-        return !this.server.isStopped() && this.server.isRunning();
-    }
-
-    @Override
-    protected void runCommand(String command) {
+    private void runCommand(String command) {
         // terminals interpret pressing [enter] and pasting a multi-line string differently,
         // the latter makes the line reader read it as a single line - and we don't want that
         // https://github.com/PaperMC/Paper/issues/13006
-        command.lines()
+        command.trim().lines()
             .filter(line -> !line.isEmpty())
             .forEach(line -> {
                 for (char character : line.toCharArray()) {
@@ -70,11 +94,6 @@ public final class PaperConsole extends SimpleTerminalConsole {
 
                 this.server.handleConsoleInput(line);
             });
-    }
-
-    @Override
-    protected void shutdown() {
-        this.server.halt(false);
     }
 
 }
