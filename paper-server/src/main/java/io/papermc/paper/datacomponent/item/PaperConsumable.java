@@ -1,19 +1,21 @@
 package io.papermc.paper.datacomponent.item;
 
-import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.datacomponent.item.consumable.ConsumeEffect;
 import io.papermc.paper.datacomponent.item.consumable.ItemUseAnimation;
 import io.papermc.paper.datacomponent.item.consumable.PaperConsumableEffect;
 import io.papermc.paper.util.MCUtil;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
-import net.kyori.adventure.key.Key;
+import java.util.Optional;
 import net.minecraft.core.Holder;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import org.bukkit.Sound;
+import org.bukkit.craftbukkit.CraftSound;
 import org.bukkit.craftbukkit.util.Handleable;
 import org.checkerframework.checker.index.qual.NonNegative;
 import org.jetbrains.annotations.Unmodifiable;
+import org.jspecify.annotations.Nullable;
 
 import static io.papermc.paper.util.BoundChecker.requireNonNegative;
 
@@ -39,8 +41,8 @@ public record PaperConsumable(
     }
 
     @Override
-    public Key sound() {
-        return PaperAdventure.asAdventure(this.impl.sound().value().location());
+    public @Nullable Sound sound() {
+        return this.impl.sound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
@@ -69,7 +71,7 @@ public record PaperConsumable(
 
         private float consumeSeconds = net.minecraft.world.item.component.Consumable.DEFAULT_CONSUME_SECONDS;
         private net.minecraft.world.item.ItemUseAnimation consumeAnimation = net.minecraft.world.item.ItemUseAnimation.EAT;
-        private Holder<SoundEvent> eatSound = SoundEvents.GENERIC_EAT;
+        private Optional<Holder<SoundEvent>> sound = Optional.of(SoundEvents.GENERIC_EAT);
         private boolean hasConsumeParticles = true;
         private final List<net.minecraft.world.item.consume_effects.ConsumeEffect> effects = new ObjectArrayList<>();
 
@@ -86,8 +88,8 @@ public record PaperConsumable(
         }
 
         @Override
-        public Builder sound(final Key sound) {
-            this.eatSound = PaperAdventure.resolveSound(sound);
+        public Builder sound(final @Nullable Sound sound) {
+            this.sound = Optional.ofNullable(sound).map(CraftSound::bukkitToMinecraftHolder);
             return this;
         }
 
@@ -123,7 +125,7 @@ public record PaperConsumable(
                 new net.minecraft.world.item.component.Consumable(
                     this.consumeSeconds,
                     this.consumeAnimation,
-                    this.eatSound,
+                    this.sound,
                     this.hasConsumeParticles,
                     new ObjectArrayList<>(this.effects)
                 )

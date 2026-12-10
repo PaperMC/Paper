@@ -1,43 +1,43 @@
 --- a/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerLoginPacketListenerImpl.java
-@@ -45,9 +_,16 @@
+@@ -50,9 +_,16 @@
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
+-public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
 +// CraftBukkit start
 +import org.bukkit.craftbukkit.entity.CraftPlayer;
 +import org.bukkit.craftbukkit.util.Waitable;
 +import org.bukkit.event.player.AsyncPlayerPreLoginEvent;
 +import org.bukkit.event.player.PlayerPreLoginEvent;
 +
- public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener {
++public class ServerLoginPacketListenerImpl implements ServerLoginPacketListener, TickablePacketListener, net.minecraft.network.PacketProcessor.Handler { // Paper - mark as packet processor
      private static final AtomicInteger UNIQUE_THREAD_ID = new AtomicInteger(0);
      private static final Logger LOGGER = LogUtils.getLogger();
 +    private static final java.util.concurrent.ExecutorService authenticatorPool = java.util.concurrent.Executors.newThreadPerTaskExecutor(Thread.ofVirtual().name("User Authenticator #", 0).uncaughtExceptionHandler(new DefaultUncaughtExceptionHandler(LOGGER)).factory()); // Paper - Virtual authenticator threads
      private static final int MAX_TICKS_BEFORE_LOGIN = 600;
-     private final byte[] challenge;
-     private final MinecraftServer server;
-@@ -55,10 +_,14 @@
+     private static final String PROTOCOL_ERROR_MESSAGE = "Protocol error";
+     public static final boolean SHOULD_AUTHENTICATE = true;
+@@ -62,9 +_,13 @@
      private final ServerActivityMonitor serverActivityMonitor;
      public volatile ServerLoginPacketListenerImpl.State state = ServerLoginPacketListenerImpl.State.HELLO;
      private int tick;
 -    private @Nullable String requestedUsername;
 +    public @Nullable String requestedUsername; // Paper - public
-     public @Nullable GameProfile authenticatedProfile;
-     private final String serverId = "";
+     public @Nullable GameProfile resolvedUserProfile;
 -    private final boolean transferred;
 +    public final boolean transferred; // Paper
 +    public boolean iKnowThisMayNotBeTheBestIdeaButPleaseDisableUsernameValidation = false; // Paper - username validation overriding
 +    private int velocityLoginMessageId = -1; // Paper - Add Velocity IP Forwarding Support
 +    public java.util.@Nullable UUID requestedUuid; // Paper
 +    private final io.papermc.paper.connection.PaperPlayerLoginConnection paperLoginConnection; // Paper - Config API
- 
-     public ServerLoginPacketListenerImpl(final MinecraftServer minecraftserver, final Connection connection, final boolean transferred) {
-         this.server = minecraftserver;
-@@ -66,10 +_,19 @@
-         this.serverActivityMonitor = this.server.getServerActivityMonitor();
-         this.challenge = Ints.toByteArray(RandomSource.create().nextInt());
-         this.transferred = transferred;
+     private final OptionalInt requestedCompressionThreshold;
+     private @Nullable SessionKeyExchange sessionKeyExchange;
+     private @Nullable SessionKeys pendingSessionKeys;
+@@ -79,10 +_,19 @@
+         this.requestedCompressionThreshold = !connection.isMemoryConnection() && compressionThreshold >= 0
+             ? OptionalInt.of(compressionThreshold)
+             : OptionalInt.empty();
 +        this.paperLoginConnection = new io.papermc.paper.connection.PaperPlayerLoginConnection(this); // Paper
      }
  
@@ -52,10 +52,10 @@
 +        // Paper end - login cookie API
 +
          if (this.state == ServerLoginPacketListenerImpl.State.VERIFYING) {
-             this.verifyLoginAndFinishConnectionSetup(Objects.requireNonNull(this.authenticatedProfile));
+             this.verifyLoginAndFinishConnectionSetup(Objects.requireNonNull(this.resolvedUserProfile));
          }
-@@ -79,16 +_,39 @@
-             this.finishLoginAndWaitForClient(this.authenticatedProfile);
+@@ -92,16 +_,39 @@
+             this.finishLoginAndWaitForClient(this.resolvedUserProfile);
          }
  
 +    // Paper start - login cookie API
@@ -85,7 +85,7 @@
 +    public void disconnectAsync(Component reason) {
 +        try {
 +            LOGGER.info("Disconnecting {}: {}", this.getUserName(), reason.getString());
-+            this.connection.send(new ClientboundLoginDisconnectPacket(reason), PacketSendListener.thenRun(() -> this.connection.disconnect(reason)));
++            this.connection.send(new ClientboundLoginDisconnectPacket(reason), net.minecraft.network.PacketSendListener.thenRun(() -> this.connection.disconnect(reason)));
 +            this.connection.handleConnectionDisconnectOnNextTick = true;
 +        } catch (Exception var3) {
 +            LOGGER.error("Error whilst disconnecting player", (Throwable)var3);
@@ -95,7 +95,7 @@
      public void disconnect(final Component component) {
          try {
              LOGGER.info("Disconnecting {}: {}", this.getUserName(), component.getString());
-@@ -116,7 +_,14 @@
+@@ -129,7 +_,14 @@
      @Override
      public void handleHello(final ServerboundHelloPacket packet) {
          Validate.validState(this.state == ServerLoginPacketListenerImpl.State.HELLO, "Unexpected hello packet");
@@ -111,11 +111,11 @@
          this.requestedUsername = packet.name();
          GameProfile singleplayerProfile = this.server.getSingleplayerProfile();
          if (singleplayerProfile != null && this.requestedUsername.equalsIgnoreCase(singleplayerProfile.name())) {
-@@ -126,7 +_,30 @@
-                 this.state = ServerLoginPacketListenerImpl.State.KEY;
-                 this.connection.send(new ClientboundHelloPacket("", this.server.getKeyPair().getPublic().getEncoded(), this.challenge, true));
+@@ -145,7 +_,30 @@
+                 this.connection
+                     .send(new ClientboundKeyPacket(commonInfo.salt(), "server", this.sessionKeyExchange.publicKey(), commonInfo.authenticationRequested()));
              } else {
--                this.startClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername));
+-                this.startOfflineClientVerification(UUIDUtil.createOfflineProfile(this.requestedUsername));
 +                // Paper start - Add Velocity IP Forwarding Support
 +                if (io.papermc.paper.configuration.GlobalConfiguration.get().proxies.velocity.enabled) {
 +                    this.velocityLoginMessageId = java.util.concurrent.ThreadLocalRandom.current().nextInt();
@@ -129,11 +129,11 @@
 +                // Paper start - Virtual authenticator threads
 +                authenticatorPool.execute(() -> {
 +                    try {
-+                        GameProfile gameprofile = ServerLoginPacketListenerImpl.this.createOfflineProfile(ServerLoginPacketListenerImpl.this.requestedUsername); // Spigot
++                        GameProfile gameprofile = ServerLoginPacketListenerImpl.this.createOfflineProfile(this.requestedUsername);
 +
 +                        gameprofile = ServerLoginPacketListenerImpl.this.callPlayerPreLoginEvents(gameprofile); // Paper - Add more fields to AsyncPlayerPreLoginEvent
 +                        ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameprofile.name(), gameprofile.id());
-+                        ServerLoginPacketListenerImpl.this.startClientVerification(gameprofile);
++                        this.startOfflineClientVerification(gameprofile);
 +                    } catch (Exception ex) {
 +                        ServerLoginPacketListenerImpl.this.disconnect("Failed to verify username!");
 +                        ServerLoginPacketListenerImpl.this.server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + ServerLoginPacketListenerImpl.this.requestedUsername, ex);
@@ -143,7 +143,7 @@
              }
          }
      }
-@@ -138,19 +_,23 @@
+@@ -157,15 +_,15 @@
  
      private void verifyLoginAndFinishConnectionSetup(final GameProfile profile) {
          PlayerList playerList = this.server.getPlayerList();
@@ -153,21 +153,8 @@
 -            this.disconnect(error);
 +            this.disconnectAsync(error); // Paper
          } else {
-             if (this.server.getCompressionThreshold() >= 0 && !this.connection.isMemoryConnection()) {
--                this.connection
--                    .send(
--                        new ClientboundLoginCompressionPacket(this.server.getCompressionThreshold()),
--                        PacketSendListener.thenRun(() -> this.connection.setupCompression(this.server.getCompressionThreshold(), true))
--                    );
-+                // Paper start - Keep compression packet write and setup in the same Netty task
-+                final int compressionThreshold = this.server.getCompressionThreshold();
-+                this.connection.sendPacketAndScheduleNettyTask(
-+                    new ClientboundLoginCompressionPacket(compressionThreshold), true,
-+                    () -> {
-+                        this.connection.setupCompression(compressionThreshold, true);
-+                    }
-+                );
-+                // Paper end - Keep compression packet write and setup in the same Netty task
+             if (this.requestedCompressionThreshold.isPresent()) {
+                 this.connection.send(new ClientboundSetupCompressionPacket(this.requestedCompressionThreshold.getAsInt()));
              }
  
 -            boolean waitForDisconnection = playerList.disconnectAllPlayersWithProfile(profile.id());
@@ -175,16 +162,16 @@
              if (waitForDisconnection) {
                  this.state = ServerLoginPacketListenerImpl.State.WAITING_FOR_DUPE_DISCONNECT;
              } else {
-@@ -162,6 +_,7 @@
-     private void finishLoginAndWaitForClient(final GameProfile gameProfile) {
+@@ -178,6 +_,7 @@
+         byte optionsToEnable = this.loginFinishedPacketEnableOptions();
          this.state = ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING;
-         this.connection.send(new ClientboundLoginFinishedPacket(gameProfile, this.server.getConnection().getSessionId()));
+         this.connection.send(new ClientboundLoginFinishedPacket(gameProfile, this.server.getConnection().getSessionId(), optionsToEnable));
 +        this.server.services().paper().filledProfileCache().add(gameProfile); // Paper - update profile cache
      }
  
-     @Override
-@@ -185,7 +_,8 @@
-             throw new IllegalStateException("Protocol error", e);
+     private @ConnectionOptionsPacket.Flags byte loginFinishedPacketEnableOptions() {
+@@ -207,7 +_,8 @@
+             this.sessionKeyExchange = null;
          }
  
 -        Thread thread = new Thread("User Authenticator #" + UNIQUE_THREAD_ID.incrementAndGet()) {
@@ -192,9 +179,9 @@
 +        authenticatorPool.execute(new Runnable() {
              @Override
              public void run() {
-                 String name = Objects.requireNonNull(ServerLoginPacketListenerImpl.this.requestedUsername, "Player name not initialized");
-@@ -197,12 +_,18 @@
-                         .hasJoinedServer(name, digest, this.getAddress());
+                 try {
+@@ -217,12 +_,18 @@
+                         .hasJoinedServer(clientName, sessionKeys.computeKeysAuthenticationDigest(), this.getAddress());
                      if (result != null) {
                          GameProfile profile = result.profile();
 +                        // CraftBukkit start - fire PlayerPreLoginEvent
@@ -205,20 +192,20 @@
 +                        // CraftBukkit end
                          ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", profile.name(), profile.id());
                          ServerLoginPacketListenerImpl.this.serverActivityMonitor.reportLoginActivity();
-                         ServerLoginPacketListenerImpl.this.startClientVerification(profile);
+                         ServerLoginPacketListenerImpl.this.applyConnectionEncryption(profile, sessionKeys);
                      } else if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
                          ServerLoginPacketListenerImpl.LOGGER.warn("Failed to verify username but will let them in anyway!");
--                        ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(name));
-+                        ServerLoginPacketListenerImpl.this.startClientVerification(ServerLoginPacketListenerImpl.this.createOfflineProfile(name)); // Spigot
+-                        ServerLoginPacketListenerImpl.this.applyConnectionEncryption(UUIDUtil.createOfflineProfile(clientName), sessionKeys);
++                        ServerLoginPacketListenerImpl.this.applyConnectionEncryption(ServerLoginPacketListenerImpl.this.createOfflineProfile(clientName), sessionKeys); // Spigot
                      } else {
                          ServerLoginPacketListenerImpl.this.disconnect(Component.translatable("multiplayer.disconnect.unverified_username"));
-                         ServerLoginPacketListenerImpl.LOGGER.error("Username '{}' tried to join with an invalid session", name);
-@@ -210,11 +_,16 @@
+                         ServerLoginPacketListenerImpl.LOGGER.error("Username '{}' tried to join with an invalid session", clientName);
+@@ -230,11 +_,16 @@
                  } catch (AuthenticationUnavailableException ignored) {
                      if (ServerLoginPacketListenerImpl.this.server.isSingleplayer()) {
                          ServerLoginPacketListenerImpl.LOGGER.warn("Authentication servers are down but will let them in anyway!");
--                        ServerLoginPacketListenerImpl.this.startClientVerification(UUIDUtil.createOfflineProfile(name));
-+                        ServerLoginPacketListenerImpl.this.startClientVerification(ServerLoginPacketListenerImpl.this.createOfflineProfile(name)); // Spigot
+-                        ServerLoginPacketListenerImpl.this.applyConnectionEncryption(UUIDUtil.createOfflineProfile(clientName), sessionKeys);
++                        ServerLoginPacketListenerImpl.this.applyConnectionEncryption(ServerLoginPacketListenerImpl.this.createOfflineProfile(clientName), sessionKeys); // Spigot
                      } else {
 -                        ServerLoginPacketListenerImpl.this.disconnect(Component.translatable("multiplayer.disconnect.authservers_down"));
 +                        ServerLoginPacketListenerImpl.this.disconnect(io.papermc.paper.adventure.PaperAdventure.asVanilla(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.authenticationServersDown)); // Paper - Configurable kick message
@@ -227,12 +214,12 @@
 +                    // CraftBukkit start - catch all exceptions
 +                } catch (Exception ex) {
 +                    ServerLoginPacketListenerImpl.this.disconnect("Failed to verify username!");
-+                    ServerLoginPacketListenerImpl.LOGGER.warn("Exception verifying {}", name, ex);
++                    ServerLoginPacketListenerImpl.LOGGER.warn("Exception verifying {}", clientName, ex);
 +                    // CraftBukkit end
                  }
              }
  
-@@ -224,18 +_,123 @@
+@@ -244,10 +_,60 @@
                      ? inetSocketAddress.getAddress()
                      : null;
              }
@@ -295,6 +282,10 @@
 +    }
 +    // CraftBukkit end
  
+     private void applyConnectionEncryption(final GameProfile authenticatedGameProfile, final SessionKeys secretKey) {
+         this.resolvedUserProfile = authenticatedGameProfile;
+@@ -291,12 +_,69 @@
+ 
      @Override
      public void handleCustomQueryPacket(final ServerboundCustomQueryAnswerPacket packet) {
 +        // Paper start - Add Velocity IP Forwarding Support
@@ -333,19 +324,19 @@
 +            }
 +            this.connection.address = new java.net.InetSocketAddress(com.destroystokyo.paper.proxy.VelocityProxy.readAddress(buf), port);
 +
-+            this.authenticatedProfile = com.destroystokyo.paper.proxy.VelocityProxy.createProfile(buf);
++            this.resolvedUserProfile = com.destroystokyo.paper.proxy.VelocityProxy.createProfile(buf);
 +
 +            //TODO Update handling for lazy sessions, might not even have to do anything?
 +
 +            // Proceed with login
 +            authenticatorPool.execute(() -> {
 +                try {
-+                    final GameProfile gameprofile = this.callPlayerPreLoginEvents(this.authenticatedProfile);
++                    final GameProfile gameprofile = this.callPlayerPreLoginEvents(this.resolvedUserProfile);
 +                    ServerLoginPacketListenerImpl.LOGGER.info("UUID of player {} is {}", gameprofile.name(), gameprofile.id());
-+                    ServerLoginPacketListenerImpl.this.startClientVerification(gameprofile);
++                    ServerLoginPacketListenerImpl.this.startOfflineClientVerification(gameprofile);
 +                } catch (Exception ex) {
 +                    disconnect("Failed to verify username!");
-+                    server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + this.authenticatedProfile.name(), ex);
++                    server.server.getLogger().log(java.util.logging.Level.WARNING, "Exception verifying " + this.resolvedUserProfile.name(), ex);
 +                }
 +            });
 +            return;
@@ -353,14 +344,18 @@
 +        // Paper end - Add Velocity IP Forwarding Support
          this.disconnect(ServerCommonPacketListenerImpl.DISCONNECT_UNEXPECTED_QUERY);
      }
++
++    private final java.util.concurrent.atomic.AtomicBoolean hasAppliedCompression = new java.util.concurrent.atomic.AtomicBoolean(false); // Paper - only configure compression once but prior to main thread handoff
  
      @Override
      public void handleLoginAcknowledgement(final ServerboundLoginAcknowledgedPacket packet) {
+-        this.applyConnectionOptions(this.loginFinishedPacketEnableOptions());
++        if (!hasAppliedCompression.getAndSet(true)) this.applyConnectionOptions(this.loginFinishedPacketEnableOptions()); // Paper - only configure compression once but prior to main thread handoff
 +        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor()); // CraftBukkit
          Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet");
          this.connection.setupOutboundProtocol(ConfigurationProtocols.CLIENTBOUND);
-         CommonListenerCookie cookie = CommonListenerCookie.createInitial(Objects.requireNonNull(this.authenticatedProfile), this.transferred);
-@@ -252,8 +_,31 @@
+         CommonListenerCookie cookie = CommonListenerCookie.createInitial(Objects.requireNonNull(this.resolvedUserProfile), this.transferred);
+@@ -313,8 +_,38 @@
  
      @Override
      public void handleCookieResponse(final ServerboundCookieResponsePacket packet) {
@@ -389,6 +384,13 @@
 +        return new GameProfile(uuid, s, new com.mojang.authlib.properties.PropertyMap(props.build()));
 +    }
 +    // Spigot end
++
++    // Paper start - mark as packet processor
++    @Override
++    public void onPacketError(final net.minecraft.network.protocol.Packet<?> packet, final Exception e) throws net.minecraft.ReportedException {
++        this.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
++    }
++    // Paper end - mark as packet processor
  
      public enum State {
          HELLO,

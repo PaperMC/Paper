@@ -3128,7 +3128,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
         if (this.getHandle().connection == null) {
             return null;
         }
-        return this.getHandle().connection.clientBrand;
+        return this.getHandle().connection.debugInfo().getBrand();
     }
 
     // Paper start

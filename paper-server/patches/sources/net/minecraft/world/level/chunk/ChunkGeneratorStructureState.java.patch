@@ -4,7 +4,7 @@
      private boolean hasGeneratedPositions;
      private final ChunkPos origin;
      private final List<Holder<StructureSet>> possibleStructureSets;
-+    public final org.spigotmc.SpigotWorldConfig config; // Paper - Add missing structure set seed configs
++    public final io.papermc.paper.configuration.WorldConfiguration config; // Paper - Add missing structure set seed configs
  
      public static ChunkGeneratorStructureState createForFlat(
          final RandomState randomState,
@@ -12,7 +12,7 @@
          final ChunkPos origin,
          final BiomeSource biomeSource,
          final Stream<Holder<StructureSet>> structureOverrides
-+        , org.spigotmc.SpigotWorldConfig config // Spigot
++        , io.papermc.paper.configuration.WorldConfiguration config // Spigot
      ) {
          List<Holder<StructureSet>> structures = structureOverrides.filter(structureSet -> hasBiomesForStructureSet(structureSet.value(), biomeSource)).toList();
 -        return new ChunkGeneratorStructureState(randomState, biomeSource, levelSeed, origin, 0L, structures);
@@ -20,11 +20,11 @@
      }
  
      public static ChunkGeneratorStructureState createForNormal(
-@@ -60,12 +_,64 @@
+@@ -60,12 +_,47 @@
          final ChunkPos origin,
          final BiomeSource biomeSource,
          final HolderLookup<StructureSet> allStructures
-+        , org.spigotmc.SpigotWorldConfig config // Spigot
++        , io.papermc.paper.configuration.WorldConfiguration config // Spigot
      ) {
          List<Holder<StructureSet>> structures = allStructures.listElements()
              .filter(structureSet -> hasBiomesForStructureSet(structureSet.value(), biomeSource))
@@ -44,37 +44,20 @@
 +    // Paper end - Add missing structure set seed configs
 +
 +    // Spigot start
-+    private static List<Holder<StructureSet>> injectSpigot(List<Holder<StructureSet>> structures, org.spigotmc.SpigotWorldConfig config) {
++    private static List<Holder<StructureSet>> injectSpigot(List<Holder<StructureSet>> structures, io.papermc.paper.configuration.WorldConfiguration config) {
 +        return structures.stream().map((structureSet) -> {
 +            StructureSet structureset = structureSet.value();
 +            final Holder<StructureSet> newHolder; // Paper - Add missing structure set seed configs
-+            net.minecraft.resources.Identifier id = structureSet.unwrapKey().orElseThrow().identifier();
-+            if (structureset.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement randomConfig && id.getNamespace().equals(net.minecraft.resources.Identifier.DEFAULT_NAMESPACE)) { // Paper - Add missing structure set seed configs; check namespace cause datapacks could add structure sets with the same path
-+                String name = id.getPath();
-+                int seed = switch (name) {
-+                    case "villages" -> config.villageSeed;
-+                    case "desert_pyramids" -> config.desertSeed;
-+                    case "igloos" -> config.iglooSeed;
-+                    case "jungle_temples" -> config.jungleSeed;
-+                    case "swamp_huts" -> config.swampSeed;
-+                    case "ocean_monuments" -> config.monumentSeed;
-+                    case "shipwrecks" -> config.shipwreckSeed;
-+                    case "ocean_ruins" -> config.oceanSeed;
-+                    case "pillager_outposts" -> config.outpostSeed;
-+                    case "end_cities" -> config.endCitySeed;
-+                    case "nether_complexes" -> config.netherSeed;
-+                    case "woodland_mansions" -> config.mansionSeed;
-+                    case "nether_fossils" -> config.fossilSeed;
-+                    case "ruined_portals" -> config.portalSeed;
-+                    case "ancient_cities" -> config.ancientCitySeed;
-+                    case "trail_ruins" -> config.trailRuinsSeed;
-+                    case "trial_chambers" -> config.trialChambersSeed;
-+                    case "abandoned_camp" -> config.abandonedCampSeed;
-+                    default -> randomConfig.salt;
-+                };
++            // Paper start - Configurable structure set seeds; only replace the placement of structure sets that have a seed configured
++            final net.minecraft.resources.ResourceKey<StructureSet> key = structureSet.unwrapKey().orElse(null);
++            final Integer seed = key != null && structureset.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement ? config.structureSeeds.intSeed(key) : null;
++            if (seed != null && structureset.placement() instanceof net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement randomConfig) {
++                // mineshafts and buried treasure keep their placement salt, the seed overrides the salt of their frequency check instead, see isStructureChunk
++                final int salt = key == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.MINESHAFTS || key == net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.BURIED_TREASURES ? randomConfig.salt : seed;
++                // Paper end - Configurable structure set seeds
 +
 +                // Paper start - Add missing structure set seed configs
-+                structureset = new StructureSet(structureset.structures(), new KeyedRandomSpreadStructurePlacement(structureSet.unwrapKey().orElseThrow(), randomConfig.locateOffset, randomConfig.frequencyReductionMethod, randomConfig.frequency, seed, randomConfig.exclusionZone, randomConfig.spacing(), randomConfig.separation(), randomConfig.spreadType()));
++                structureset = new StructureSet(structureset.structures(), new KeyedRandomSpreadStructurePlacement(key, randomConfig.locateOffset, randomConfig.frequencyReductionMethod, randomConfig.frequency, salt, randomConfig.exclusionZone, randomConfig.spacing(), randomConfig.separation(), randomConfig.spreadType())); // Paper - Configurable structure set seeds
 +                newHolder = Holder.direct(structureset); // I really wish we didn't have to do this here
 +            } else {
 +                newHolder = structureSet;
@@ -91,7 +74,7 @@
          final ChunkPos origin,
          final long concentricRingsSeed,
          final List<Holder<StructureSet>> possibleStructureSets
-+        , final org.spigotmc.SpigotWorldConfig config // Paper - Add missing structure set seed configs
++        , final io.papermc.paper.configuration.WorldConfiguration config // Paper - Add missing structure set seed configs
      ) {
          this.randomState = randomState;
          this.levelSeed = levelSeed;
@@ -103,13 +86,14 @@
      }
  
      public List<Holder<StructureSet>> possibleStructureSets() {
-@@ -127,7 +_,13 @@
+@@ -127,7 +_,14 @@
          int spread = placement.spread();
          HolderSet<Biome> preferredBiomes = placement.preferredBiomes();
          RandomSource random = RandomSource.create();
 +        // Paper start - Add missing structure set seed configs
-+        if (this.config.strongholdSeed != null && structureSet.is(net.minecraft.world.level.levelgen.structure.BuiltinStructureSets.STRONGHOLDS)) {
-+            random.setSeed(this.config.strongholdSeed);
++        final java.util.OptionalLong configuredSeed = structureSet.unwrapKey().map(this.config.structureSeeds::seed).orElse(java.util.OptionalLong.empty()); // Paper - Configurable structure set seeds
++        if (configuredSeed.isPresent()) {
++            random.setSeed(configuredSeed.getAsLong());
 +        } else {
 +        // Paper end - Add missing structure set seed configs
          random.setSeed(this.concentricRingsSeed);

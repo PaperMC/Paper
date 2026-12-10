@@ -37,6 +37,7 @@ import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.entity.monster.illager.AbstractIllager;
 import net.minecraft.world.entity.monster.illager.SpellcasterIllager;
 import net.minecraft.world.entity.monster.piglin.AbstractPiglin;
+import net.minecraft.world.entity.monster.zombie.RangedZombie;
 import net.minecraft.world.entity.monster.zombie.ZombifiedPiglin;
 import org.apache.commons.lang3.math.NumberUtils;
 import org.bukkit.NamespacedKey;
@@ -80,6 +81,7 @@ import org.bukkit.entity.Evoker;
 import org.bukkit.entity.Fish;
 import org.bukkit.entity.Fox;
 import org.bukkit.entity.Frog;
+import org.bukkit.entity.Frostbite;
 import org.bukkit.entity.Ghast;
 import org.bukkit.entity.Giant;
 import org.bukkit.entity.GlowSquid;
@@ -271,6 +273,8 @@ public final class MobGoalNames { // todo sync with MobGoalHelper ideally this s
         map.put(net.minecraft.world.entity.monster.skeleton.Parched.class, Parched.class);
         map.put(net.minecraft.world.entity.monster.cubemob.SulfurCube.class, SulfurCube.class);
         map.put(net.minecraft.world.entity.monster.cubemob.AbstractCubeMob.class, AbstractCubeMob.class);
+        map.put(RangedZombie.class, Zombie.class); // close enough
+        map.put(net.minecraft.world.entity.monster.zombie.Frostbite.class, Frostbite.class);
         //</editor-fold>
     });
 

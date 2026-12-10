@@ -68,7 +68,7 @@ public final class PaperConsole extends SimpleTerminalConsole {
                     }
                 }
 
-                this.server.handleConsoleInput(line, this.server.createCommandSourceStack());
+                this.server.handleConsoleInput(line);
             });
     }
 

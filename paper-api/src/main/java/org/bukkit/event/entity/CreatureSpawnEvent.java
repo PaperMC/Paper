@@ -194,7 +194,7 @@ public class CreatureSpawnEvent extends EntitySpawnEvent {
          */
         SPELL,
         /**
-         * When an entity is shaking in Powder Snow and a new entity spawns.
+         * When an entity is frozen (for example: shaking in Powder Snow or freezing effect) and a new entity spawns.
          */
         FROZEN,
         /**

@@ -1,0 +1,24 @@
+--- a/net/minecraft/core/dispenser/FillBottleDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/FillBottleDispenseBehavior.java
+@@ -43,11 +_,20 @@
+         BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+         BlockState state = level.getBlockState(target);
+         if (state.is(BlockTags.BEEHIVES, s -> s.getBlock() instanceof BeehiveBlock) && state.getValueOrElse(BeehiveBlock.HONEY_LEVEL, 0) >= 5) {
++            // Paper start - Call BlockDispenseEvent
++            DispenseResult result = org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(source, target, dispensed, this);
++            if (result != null) return result;
++            // Paper end - Call BlockDispenseEvent
+             ((BeehiveBlock)state.getBlock()).releaseBeesAndResetHoneyLevel(level, state, target, null, BeehiveBlockEntity.BeeReleaseStatus.BEE_RELEASED);
+             return this.takeLiquid(source, dispensed, new ItemStack(Items.HONEY_BOTTLE));
+         } else {
+             return level.getFluidState(target).is(FluidTags.WATER)
+-                ? this.takeLiquid(source, dispensed, PotionContents.createItemStack(Items.POTION, Potions.WATER))
++                // Paper start - Call BlockDispenseEvent
++                ? java.util.Objects.requireNonNullElseGet(
++                    org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(source, target, dispensed, this),
++                    () -> this.takeLiquid(source, dispensed, PotionContents.createItemStack(Items.POTION, Potions.WATER))
++                )
++                // Paper end - Call BlockDispenseEvent
+                 : DispenseBehavior.DispenseResult.failure();
+         }
+     }
