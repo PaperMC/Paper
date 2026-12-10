@@ -87,9 +87,12 @@ public interface CraftRecipe extends Recipe {
         }
 
         if (ingredient.stackPredicate != null) {
-            net.minecraft.world.item.ItemStack stack = ingredient.itemStacks().iterator().next();
+            List<org.bukkit.inventory.ItemStack> choices = new ArrayList<>(ingredient.itemStacks().size());
+            for (net.minecraft.world.item.ItemStack i : ingredient.itemStacks()) {
+                choices.add(CraftItemStack.asBukkitCopy(i));
+            }
             Predicate<org.bukkit.inventory.ItemStack> predicate = bukkitStack -> ingredient.stackPredicate.test(CraftItemStack.asNMSCopy(bukkitStack));
-            return RecipeChoice.predicateChoice(predicate, CraftItemStack.asBukkitCopy(stack));
+            return RecipeChoice.predicateChoice(predicate, choices);
         }
 
         if (ingredient.isExact()) {
