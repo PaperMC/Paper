@@ -9,8 +9,11 @@
      private @Nullable RconThread rconThread;
      public DedicatedServerSettings settings;
      private @Nullable MinecraftServerGui gui;
-@@ -93,6 +_,7 @@
+@@ -91,8 +_,10 @@
+     public ServerLinks serverLinks;
+     private final Map<String, String> codeOfConductTexts;
      private final @Nullable ManagementServer jsonRpcServer;
++    private com.destroystokyo.paper.console.@Nullable PaperConsole paperConsole; // Paper - Use pearl
  
      public DedicatedServer(
 +        joptsimple.OptionSet options, net.minecraft.server.WorldLoader.DataLoadContext worldLoader, // CraftBukkit - Signature changed
@@ -35,13 +38,14 @@
          this.serverTextFilter = ServerTextFilter.createFromConfig(settings.getProperties());
          this.jsonRpcServer = jsonRpcServer;
          this.serverLinks = createServerLinks(settings);
-@@ -171,6 +_,10 @@
+@@ -171,6 +_,11 @@
          Thread consoleThread = new Thread("Server console handler") {
              @Override
              public void run() {
-+                if (!org.bukkit.craftbukkit.Main.useConsole) return; // CraftBukkit
-+                // Paper start - Use TerminalConsoleAppender
-+                new com.destroystokyo.paper.console.PaperConsole(DedicatedServer.this).start();
++                // Paper start - Use pearl
++                final com.destroystokyo.paper.console.PaperConsole console = DedicatedServer.this.paperConsole;
++                if (console == null) return; // no console with -noconsole
++                console.start();
 +                /*
                  BufferedReader reader = new BufferedReader(new InputStreamReader(System.in, StandardCharsets.UTF_8));
  
@@ -51,7 +55,7 @@
                      DedicatedServer.LOGGER.error("Exception handling console input", e);
                  }
 +                */
-+                // Paper end - Use TerminalConsoleAppender
++                // Paper end - Use pearl
              }
          };
 +        // CraftBukkit start - TODO: handle command-line logging arguments
@@ -89,7 +93,7 @@
          LOGGER.info("Loading properties");
          DedicatedServerProperties properties = this.settings.getProperties();
          if (this.isSingleplayer()) {
-@@ -201,8 +_,43 @@
+@@ -201,8 +_,44 @@
              this.setLocalIp(properties.serverIp);
          }
  
@@ -109,6 +113,7 @@
 +        this.getPlayerList().loadAndSaveFiles(); // Must be after convertNames
 +        // Paper end - fix converting txt to json file
 +        org.spigotmc.WatchdogThread.doStart(io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.timeoutSeconds, io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.restartOnCrash); // Paper - start watchdog thread
++        if (org.bukkit.craftbukkit.Main.useConsole) this.paperConsole = new com.destroystokyo.paper.console.PaperConsole(this); // Paper - Use pearl
 +        consoleThread.start(); // Paper - Enhance console tab completions for brigadier commands; start console thread after MinecraftServer.console & PaperConfig are initialized
 +        io.papermc.paper.command.PaperCommands.registerCommands(this); // Paper - setup /paper command
 +        this.server.spark.registerCommandBeforePlugins(this.server); // Paper - spark
@@ -321,7 +326,7 @@
      }
  
      @Override
-@@ -726,21 +_,60 @@
+@@ -726,21 +_,61 @@
  
      @Override
      public String getPluginNames() {
@@ -380,6 +385,7 @@
  
      @Override
      protected void stopServer() {
++        if (this.paperConsole != null) this.paperConsole.stopping(); // Paper - Use pearl; erase the prompt before the shutdown log
          this.notificationManager().serverShuttingDown();
          super.stopServer();
 -        Util.shutdownExecutors();
