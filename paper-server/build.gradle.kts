@@ -120,7 +120,7 @@ dependencies {
     implementation("io.papermc.pearl:pearl-console-log4j")
     implementation("net.kyori:adventure-text-serializer-ansi")
 
-    implementation("com.velocitypowered:velocity-native:4.3.2-SNAPSHOT") {
+    implementation("io.papermc.crumple:crumple:1.0.0-SNAPSHOT") {
         isTransitive = false
     }
     implementation("io.netty:netty-codec-haproxy:4.2.19.Final") // Add support for proxy protocol
