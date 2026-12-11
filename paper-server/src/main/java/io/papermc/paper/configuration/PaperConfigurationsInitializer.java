@@ -36,6 +36,7 @@ public final class PaperConfigurationsInitializer {
     private static final Logger LOGGER = LogUtils.getClassLogger();
 
     private static final String BACKUP_DIR ="legacy-backup";
+    private static final int LEGACY_MERGE_VERSION = 32;
 
     private static final String MOVED_NOTICE = """
         The global and world default configuration files have moved to %s
@@ -85,14 +86,17 @@ public final class PaperConfigurationsInitializer {
 
         // Migration only comes later, so we need to manually look into legacy files that haven't been converted yet
         final Path legacyBukkitConfigPath = ((File) options.valueOf("bukkit-settings")).toPath();
-        if (needsConverting(legacyBukkitConfigPath)) {
+        final Path legacySpigotConfigPath = ((File) options.valueOf("spigot-settings")).toPath();
+        final boolean hasLegacyBukkitConfig = Files.isRegularFile(legacyBukkitConfigPath);
+        final boolean hasLegacySpigotConfig = Files.isRegularFile(legacySpigotConfigPath);
+        final boolean legacyMerged = (hasLegacyBukkitConfig || hasLegacySpigotConfig) && legacyConfigsMerged(configDirPath);
+        if (hasLegacyBukkitConfig && !legacyMerged) {
             final YamlConfiguration bukkit = loadLegacyConfigFile(legacyBukkitConfigPath);
             configuration.misc.worldContainer = bukkit.getString("settings.world-container", configuration.misc.worldContainer);
             configuration.misc.updateFolder = bukkit.getString("settings.update-folder", configuration.misc.updateFolder);
         }
 
-        final Path legacySpigotConfigPath = ((File) options.valueOf("spigot-settings")).toPath();
-        if (needsConverting(legacySpigotConfigPath)) {
+        if (hasLegacySpigotConfig && !legacyMerged) {
             final YamlConfiguration spigot = loadLegacyConfigFile(legacySpigotConfigPath);
             if (spigot.contains("advancements.disabled")) {
                 configuration.advancements.disabled = Set.copyOf(spigot.getStringList("advancements.disabled"));
@@ -136,8 +140,11 @@ public final class PaperConfigurationsInitializer {
         return PaperConfigurations.setup(configDirPath);
     }
 
-    private static void convertLegacy(final Path legacyPaperConfig, final Path configDir, final Path legacySpigotConfig, final Path legacyBukkitConfig, final Path levelFolder) throws Exception {
-        if (needsConverting(legacyPaperConfig)) {
+   private static void convertLegacy(final Path legacyPaperConfig, final Path configDir, final Path legacySpigotConfig, final Path legacyBukkitConfig, final Path levelFolder) throws Exception {
+        final boolean paperConverted = Files.exists(configDir.resolve(GLOBAL_CONFIG_FILE_NAME));
+        final boolean legacyMerged = (Files.isRegularFile(legacyBukkitConfig) || Files.isRegularFile(legacySpigotConfig))
+            && legacyConfigsMerged(configDir);
+        if (shouldConvert(legacyPaperConfig, paperConverted, configDir)) {
             final String legacyFileName = legacyPaperConfig.getFileName().toString();
             try {
                 final Path legacyConfigBackup = makeConfigFileBackup(legacyPaperConfig, configDir);
@@ -146,7 +153,7 @@ public final class PaperConfigurationsInitializer {
                 throw new RuntimeException("Could not convert '" + legacyFileName + "' to the new configuration format", ex);
             }
         }
-        if (needsConverting(legacyBukkitConfig)) {
+        if (shouldConvert(legacyBukkitConfig, legacyMerged, configDir)) {
             try {
                 final Path legacyConfigBackup = makeConfigFileBackup(legacyBukkitConfig, configDir);
                 convertLegacyBukkitConfig(legacyConfigBackup, configDir);
@@ -154,7 +161,7 @@ public final class PaperConfigurationsInitializer {
                 throw new RuntimeException("Could not convert '" + legacyBukkitConfig.getFileName() + "' to the new configuration format", ex);
             }
         }
-        if (needsConverting(legacySpigotConfig)) {
+        if (shouldConvert(legacySpigotConfig, legacyMerged, configDir)) {
             final String legacyFileName = legacySpigotConfig.getFileName().toString();
             try {
                 final Path legacyConfigBackup = makeConfigFileBackup(legacySpigotConfig, configDir);
@@ -426,8 +433,23 @@ public final class PaperConfigurationsInitializer {
         }
     }
 
-    private static boolean needsConverting(final Path legacyConfig) {
-        return Files.exists(legacyConfig) && Files.isRegularFile(legacyConfig);
+    private static boolean shouldConvert(final Path legacyConfig, final boolean alreadyConverted, final Path configDir) {
+        if (!Files.isRegularFile(legacyConfig)) {
+            return false;
+        }
+        if (alreadyConverted) {
+            LOGGER.warn("Not importing '{}', as it was already imported into the Paper configuration files in '{}'. Make any changes there and remove the file.", legacyConfig.toAbsolutePath(), configDir.toAbsolutePath());
+            return false;
+        }
+        return true;
+    }
+
+    private static boolean legacyConfigsMerged(final Path configDir) throws ConfigurateException {
+        final Path globalConfigFile = configDir.resolve(GLOBAL_CONFIG_FILE_NAME);
+        if (Files.notExists(globalConfigFile)) {
+            return false;
+        }
+        return ConfigurationLoaders.naturallySortedWithoutHeader(globalConfigFile).load().node(Configuration.VERSION_FIELD).getInt(0) >= LEGACY_MERGE_VERSION;
     }
 
     private static YamlConfiguration loadLegacyConfigFile(final Path configFile) throws IOException {
