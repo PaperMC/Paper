@@ -2,6 +2,7 @@ import io.papermc.fill.model.BuildChannel
 import io.papermc.paperweight.attribute.DevBundleOutput
 import io.papermc.paperweight.util.*
 import java.time.Instant
+import xyz.jpenilla.runpaper.task.RunServer
 
 plugins {
     `java-library`
@@ -10,6 +11,7 @@ plugins {
     id("io.papermc.paperweight.core")
     id("io.papermc.paperweight.paper-checkstyle")
     id("io.papermc.fill.gradle") version "1.0.14"
+    id("xyz.jpenilla.run-paper") version "3.2.0-SNAPSHOT" apply false
 }
 
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
@@ -242,14 +244,12 @@ sourceSets {
 
 fun TaskContainer.registerRunTask(
     name: String,
-    block: JavaExec.() -> Unit
-): TaskProvider<JavaExec> = register<JavaExec>(name) {
+    block: RunServer.() -> Unit
+): TaskProvider<RunServer> = register<RunServer>(name) {
     group = "runs"
+    version.set(paperweight.minecraftVersion)
     mainClass.set("org.bukkit.craftbukkit.Main")
-    standardInput = System.`in`
-    workingDir = rootProject.layout.projectDirectory
-        .dir(providers.gradleProperty("paper.runWorkDir").getOrElse("run"))
-        .asFile
+    runDirectory.set(rootProject.layout.projectDirectory.dir(providers.gradleProperty("paper.runWorkDir").getOrElse("run")))
     javaLauncher.set(project.javaToolchains.launcherFor {
         languageVersion.set(JavaLanguageVersion.of(25))
         @Suppress("UnstableApiUsage")
@@ -258,16 +258,12 @@ fun TaskContainer.registerRunTask(
     jvmArgs("-XX:+AllowEnhancedClassRedefinition", "--enable-native-access=ALL-UNNAMED")
 
     if (rootProject.childProjects["test-plugin"] != null) {
-        val testPluginJar = rootProject.project(":test-plugin").tasks.jar.flatMap { it.archiveFile }
-        inputs.file(testPluginJar)
-        args("-add-plugin=${testPluginJar.get().asFile.absolutePath}")
+        pluginJars(rootProject.project(":test-plugin").tasks.jar.flatMap { it.archiveFile })
     }
 
-    args("--nogui")
     systemProperty("net.kyori.adventure.text.warnWhenLegacyFormattingDetected", true)
-    if (providers.gradleProperty("paper.runDisableWatchdog").getOrElse("false") == "true") {
-        systemProperty("disable.watchdog", true)
-    }
+    // RunServer disables the watchdog by default, but Paper only does when asked
+    systemProperty("disable.watchdog", providers.gradleProperty("paper.runDisableWatchdog").getOrElse("false") == "true")
     systemProperty("io.papermc.paper.suppress.sout.nags", true)
     systemProperty("paper.alwaysPrintWarningState", true)
     systemProperty("paper.maxChatCommandInputSize", 32767)
@@ -279,32 +275,28 @@ fun TaskContainer.registerRunTask(
     minHeapSize = "${memoryGb}G"
     maxHeapSize = "${memoryGb}G"
 
-    doFirst {
-        workingDir.mkdirs()
-    }
-
     block(this)
 }
 
 tasks.registerRunTask("runServer") {
     description = "Spin up a test server from the Mojang mapped server jar"
-    classpath(tasks.jar)
-    classpath(configurations.runtimeClasspath)
+    runClasspath.from(tasks.jar)
+    runClasspath.from(configurations.runtimeClasspath)
 }
 
 tasks.registerRunTask("runDevServer") {
     description = "Spin up a test server without assembling a jar"
-    classpath(sourceSets.main.map { it.runtimeClasspath })
+    runClasspath.from(sourceSets.main.map { it.runtimeClasspath })
 }
 
 tasks.registerRunTask("runBundler") {
     description = "Spin up a test server from the Mojang mapped bundler jar"
-    classpath(tasks.createBundlerJar.flatMap { it.outputZip })
+    runClasspath.from(tasks.createBundlerJar.flatMap { it.outputZip })
     mainClass.set(null as String?)
 }
 tasks.registerRunTask("runPaperclip") {
     description = "Spin up a test server from the Mojang mapped Paperclip jar"
-    classpath(tasks.createPaperclipJar.flatMap { it.outputZip })
+    runClasspath.from(tasks.createPaperclipJar.flatMap { it.outputZip })
     mainClass.set(null as String?)
 }
 
