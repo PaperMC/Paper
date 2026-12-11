@@ -19369,6 +19369,119 @@ index 0000000000000000000000000000000000000000..44831fc18efb7534dc6e4822f3c9b5cd
 +) {
 +
 +}
+diff --git a/ca/spottedleaf/moonrise/patches/collisions/shape/ShapeInterner.java b/ca/spottedleaf/moonrise/patches/collisions/shape/ShapeInterner.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..19acd487c16252a5fe7cf964193d7d5747593a65
+--- /dev/null
++++ b/ca/spottedleaf/moonrise/patches/collisions/shape/ShapeInterner.java
+@@ -0,0 +1,107 @@
++package ca.spottedleaf.moonrise.patches.collisions.shape;
++
++import it.unimi.dsi.fastutil.Hash;
++import it.unimi.dsi.fastutil.HashCommon;
++import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
++import net.minecraft.world.phys.shapes.ArrayVoxelShape;
++import net.minecraft.world.phys.shapes.CubeVoxelShape;
++import net.minecraft.world.phys.shapes.Shapes;
++import net.minecraft.world.phys.shapes.VoxelShape;
++import java.util.Arrays;
++
++/**
++ * Deduplicates block state shapes. Shapes are only considered equal if they are of the same class and have
++ * identical coordinates and voxel data, as the behavior of shape operations (such as collide) depends on the
++ * coordinate grid and not just on the geometry.
++ */
++public final class ShapeInterner {
++
++    private static final Hash.Strategy<VoxelShape> STRUCTURAL_STRATEGY = new Hash.Strategy<>() {
++        @Override
++        public int hashCode(final VoxelShape shape) {
++            if (shape == null) {
++                return 0;
++            }
++
++            final CachedShapeData data = ((CollisionVoxelShape)shape).moonrise$getCachedVoxelData();
++            final CollisionVoxelShape collisionShape = (CollisionVoxelShape)shape;
++
++            int hash = shape.getClass().hashCode();
++            hash = 31 * hash + data.sizeX();
++            hash = 31 * hash + data.sizeY();
++            hash = 31 * hash + data.sizeZ();
++            hash = 31 * hash + Arrays.hashCode(data.voxelSet());
++            hash = 31 * hash + hashCoords(collisionShape.moonrise$rootCoordinatesX(), collisionShape.moonrise$offsetX());
++            hash = 31 * hash + hashCoords(collisionShape.moonrise$rootCoordinatesY(), collisionShape.moonrise$offsetY());
++            hash = 31 * hash + hashCoords(collisionShape.moonrise$rootCoordinatesZ(), collisionShape.moonrise$offsetZ());
++
++            return HashCommon.mix(hash);
++        }
++
++        @Override
++        public boolean equals(final VoxelShape a, final VoxelShape b) {
++            if (a == b) {
++                return true;
++            }
++            if (a == null || b == null || a.getClass() != b.getClass()) {
++                return false;
++            }
++
++            final CachedShapeData dataA = ((CollisionVoxelShape)a).moonrise$getCachedVoxelData();
++            final CachedShapeData dataB = ((CollisionVoxelShape)b).moonrise$getCachedVoxelData();
++            final CollisionVoxelShape shapeA = (CollisionVoxelShape)a;
++            final CollisionVoxelShape shapeB = (CollisionVoxelShape)b;
++
++            return dataA.sizeX() == dataB.sizeX() && dataA.sizeY() == dataB.sizeY() && dataA.sizeZ() == dataB.sizeZ()
++                    && Arrays.equals(dataA.voxelSet(), dataB.voxelSet())
++                    && coordsEqual(shapeA.moonrise$rootCoordinatesX(), shapeA.moonrise$offsetX(), shapeB.moonrise$rootCoordinatesX(), shapeB.moonrise$offsetX())
++                    && coordsEqual(shapeA.moonrise$rootCoordinatesY(), shapeA.moonrise$offsetY(), shapeB.moonrise$rootCoordinatesY(), shapeB.moonrise$offsetY())
++                    && coordsEqual(shapeA.moonrise$rootCoordinatesZ(), shapeA.moonrise$offsetZ(), shapeB.moonrise$rootCoordinatesZ(), shapeB.moonrise$offsetZ());
++        }
++    };
++
++    // canonical instances are added first so that they are always the instance returned
++    private static final ObjectOpenCustomHashSet<VoxelShape> SHAPES = new ObjectOpenCustomHashSet<>(STRUCTURAL_STRATEGY);
++    static {
++        SHAPES.add(Shapes.empty());
++        SHAPES.add(Shapes.block());
++    }
++
++    private static int hashCoords(final double[] coords, final double offset) {
++        int hash = 1;
++        for (final double coord : coords) {
++            hash = 31 * hash + Long.hashCode(Double.doubleToLongBits(coord + offset));
++        }
++        return hash;
++    }
++
++    // compares the effective coordinates (coord + offset), as that is what all shape operations use
++    private static boolean coordsEqual(final double[] coordsA, final double offsetA, final double[] coordsB, final double offsetB) {
++        if (coordsA.length != coordsB.length) {
++            return false;
++        }
++        for (int i = 0; i < coordsA.length; ++i) {
++            if (Double.doubleToLongBits(coordsA[i] + offsetA) != Double.doubleToLongBits(coordsB[i] + offsetB)) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    /**
++     * Returns a shared shape structurally identical to the specified shape, or the specified shape if it
++     * may not be interned.
++     */
++    public static VoxelShape intern(final VoxelShape shape) {
++        // do not intern shape types we do not know, as they may carry extra state or behavior
++        if (shape == null || (shape.getClass() != ArrayVoxelShape.class && shape.getClass() != CubeVoxelShape.class)) {
++            return shape;
++        }
++
++        synchronized (SHAPES) {
++            return SHAPES.addOrGet(shape);
++        }
++    }
++
++    private ShapeInterner() {}
++}
 diff --git a/ca/spottedleaf/moonrise/patches/collisions/util/CollisionDirection.java b/ca/spottedleaf/moonrise/patches/collisions/util/CollisionDirection.java
 new file mode 100644
 index 0000000000000000000000000000000000000000..f62359e5d6aa9a9cdb015441dbdb6182dc302f02
@@ -30172,7 +30285,7 @@ index 60b0c05791bc470916d2c10e52253e24150033f4..31bdc4af8b4e3312015f02d6b8e00199
          List<Entity> passengers = this.entity.getPassengers();
          if (!passengers.equals(this.lastPassengers)) {
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 1bde4122fdcfe44d6f913cd06e71389945441fe3..23659c689369fd6c4095406108539bb0d871d93e 100644
+index e24de8f105c9889b440c7ba482a0708ee22bb2a8..73b11ae5a52e760041ebe317470459b5b1dd848c 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -183,7 +183,7 @@ import net.minecraft.world.waypoints.WaypointTransmitter;
@@ -35281,7 +35394,7 @@ index edebec99f51dd9c693b78b841bc6216696034d8b..b929c801f269b8b9d9e4c9745bdb917b
  
      public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
 diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
-index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..3aa41f1c54094e4c7a4f6e47c834ad94288a9207 100644
+index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..6f6e734f85459915f970652e56e6f2cf98a06904 100644
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
 @@ -444,7 +444,7 @@ public abstract class BlockBehaviour implements FeatureElement {
@@ -35392,7 +35505,23 @@ index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..3aa41f1c54094e4c7a4f6e47c834ad94
              BlockBehaviour.Properties properties = owner.properties;
              this.lightEmission = properties.lightEmission.applyAsInt(this.asState());
              this.useShapeForLightOcclusion = owner.useShapeForLightOcclusion(this.asState());
-@@ -562,16 +652,84 @@ public abstract class BlockBehaviour implements FeatureElement {
+@@ -546,7 +636,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+             this.shapeExceedsCube = this.cache == null || this.cache.largeCollisionShape; // Paper - moved from actual method to here
+ 
+             this.legacySolid = this.calculateSolid();
+-            this.occlusionShape = this.canOcclude ? this.owner.getOcclusionShape(this.asState()) : Shapes.empty();
++            this.occlusionShape = this.canOcclude ? ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.owner.getOcclusionShape(this.asState())) : Shapes.empty(); // Paper - optimise collisions
+             this.solidRender = Block.isShapeFullBlock(this.occlusionShape);
+             if (this.occlusionShape.isEmpty()) {
+                 this.occlusionShapesByFace = EMPTY_OCCLUSION_SHAPES;
+@@ -556,22 +646,90 @@ public abstract class BlockBehaviour implements FeatureElement {
+                 this.occlusionShapesByFace = new VoxelShape[DIRECTIONS.length];
+ 
+                 for (Direction direction : DIRECTIONS) {
+-                    this.occlusionShapesByFace[direction.ordinal()] = this.occlusionShape.getFaceShape(direction);
++                    this.occlusionShapesByFace[direction.ordinal()] = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.occlusionShape.getFaceShape(direction)); // Paper - optimise collisions
+                 }
+             }
  
              this.propagatesSkylightDown = this.owner.propagatesSkylightDown(this.asState());
              this.lightDampening = this.owner.getLightDampening(this.asState());
@@ -35479,6 +35608,15 @@ index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..3aa41f1c54094e4c7a4f6e47c834ad94
  
          @Deprecated
          public boolean isSolid() {
+@@ -1006,7 +1164,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+ 
+             private Cache(final BlockState state) {
+                 Block block = state.getBlock();
+-                this.collisionShape = block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
++                this.collisionShape = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())); // Paper - optimise collisions
+                 if (!this.collisionShape.isEmpty() && state.hasOffsetFunction()) {
+                     throw new IllegalStateException(
+                         String.format(
 diff --git a/net/minecraft/world/level/block/state/StateDefinition.java b/net/minecraft/world/level/block/state/StateDefinition.java
 index 06b0422598aff301cba47fb3cb493bbc2765c263..de7cebfce0615cbb9b5ba87e5b72cecf7706c44f 100644
 --- a/net/minecraft/world/level/block/state/StateDefinition.java
