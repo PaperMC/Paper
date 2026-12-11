@@ -2,6 +2,12 @@ pluginManagement {
     repositories {
         gradlePluginPortal()
         maven("https://repo.papermc.io/repository/maven-public/")
+        maven("https://repo.jpenilla.xyz/snapshots/") {
+            mavenContent {
+                snapshotsOnly()
+                includeGroupAndSubgroups("xyz.jpenilla")
+            }
+        }
     }
 }
 
