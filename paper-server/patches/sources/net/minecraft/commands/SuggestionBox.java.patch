@@ -43,7 +43,7 @@
              return !CommandBox.canNodeRun(node, this.noPermissionSource);
          }
      };
-@@ -90,28 +_,89 @@
+@@ -90,28 +_,95 @@
          super(dispatcher);
      }
  
@@ -65,11 +65,18 @@
  
 -    public ClientboundCommandsPacket toPacket(final ServerPlayer player) {
 +    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final ServerPlayer player) { // Paper - Perf: Async command map building
++    // Paper start - Console command view
++        return this.buildUsableCommandRoot(new ServerPlayerSuggestionContext(player), io.papermc.paper.configuration.GlobalConfiguration.get().commands.sendNamespacedCommands);
++    }
++
++    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final SuggestionContext commandFilter, final boolean includeNamespaced) {
++    // Paper end - Console command view
          Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
          RootCommandNode<SuggestionContext> root = new RootCommandNode<>();
          playerCommands.put(this.dispatcher.getRoot(), root);
-         fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
+-        fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
 -        return new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR);
++        fillUsableCommands(this.dispatcher.getRoot(), root, commandFilter, playerCommands, includeNamespaced); // Paper - Console command view
 +    // Paper start - Perf: Async command map building
 +        return root;
 +    }
@@ -79,7 +86,8 @@
      }
  
      private static <S> void fillUsableCommands(
-         final CommandNode<S> source, final CommandNode<S> target, final S commandFilter, final Map<CommandNode<S>, CommandNode<S>> converted
+-        final CommandNode<S> source, final CommandNode<S> target, final S commandFilter, final Map<CommandNode<S>, CommandNode<S>> converted
++        final CommandNode<S> source, final CommandNode<S> target, final S commandFilter, final Map<CommandNode<S>, CommandNode<S>> converted, final boolean includeNamespaced // Paper - Console command view
      ) {
          for (CommandNode<S> child : source.getChildren()) {
 +            // Paper start - Brigadier API
@@ -87,7 +95,7 @@
 +                child = child.clientNode;
 +            }
 +            // Paper end - Brigadier API
-+            if (!io.papermc.paper.configuration.GlobalConfiguration.get().commands.sendNamespacedCommands && child.getName().contains(":")) continue; // Spigot
++            if (!includeNamespaced && child.getName().contains(":")) continue; // Spigot // Paper - Console command view
              if (child.canUse(commandFilter)) {
                  ArgumentBuilder<S, ?> builder = child.createBuilder();
 +                // Paper start
@@ -136,3 +144,12 @@
                  if (builder.getRedirect() != null) {
                      builder.redirect(converted.get(builder.getRedirect()));
                  }
+@@ -120,7 +_,7 @@
+                 converted.put(child, node);
+                 target.addChild(node);
+                 if (!child.getChildren().isEmpty()) {
+-                    fillUsableCommands(child, node, commandFilter, converted);
++                    fillUsableCommands(child, node, commandFilter, converted, includeNamespaced); // Paper - Console command view
+                 }
+             }
+         }

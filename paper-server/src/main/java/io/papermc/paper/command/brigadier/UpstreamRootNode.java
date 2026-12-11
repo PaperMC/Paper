@@ -18,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
 import net.minecraft.commands.CommandBox;
 import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.permissions.PermissionSetSupplier;
 
 @SuppressWarnings({"rawtypes", "unchecked"})
@@ -57,6 +58,7 @@ public class UpstreamRootNode extends RootCommandNode<CommandSourceStack> {
                 downstreamNode.converter().removeNodeMapping(node);
             }
         }
+        invalidateConsoleCommandTree();
     }
 
     @Override
@@ -69,6 +71,7 @@ public class UpstreamRootNode extends RootCommandNode<CommandSourceStack> {
                 downstreamNode.converter().removeSubtreeMapping(existing);
             }
         }
+        invalidateConsoleCommandTree();
     }
 
     @Override
@@ -77,6 +80,15 @@ public class UpstreamRootNode extends RootCommandNode<CommandSourceStack> {
         for (final DownstreamRootNode downstreamNode : this.downstreamNodes) {
             downstreamNode.downstreamNode().clearAll();
             downstreamNode.converter().clearAndReset(this.sourceOfTruth, downstreamNode.downstreamNode());
+        }
+        invalidateConsoleCommandTree();
+    }
+
+    private static void invalidateConsoleCommandTree() {
+        // Commands can be registered before the server exists (plugin bootstrap)
+        final MinecraftServer server = MinecraftServer.getServer();
+        if (server != null) {
+            server.invalidateConsoleCommandTree();
         }
     }
 
