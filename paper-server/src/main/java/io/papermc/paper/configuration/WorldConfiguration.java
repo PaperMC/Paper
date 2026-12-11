@@ -4,6 +4,7 @@ import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
 import com.mojang.logging.LogUtils;
 import io.papermc.paper.FeatureHooks;
+import io.papermc.paper.configuration.constraint.Constraints;
 import io.papermc.paper.configuration.legacy.MaxEntityCollisionsInitializer;
 import io.papermc.paper.configuration.legacy.RequiresSpigotInitialization;
 import io.papermc.paper.configuration.mapping.MergeMap;
@@ -464,7 +465,10 @@ public class WorldConfiguration extends ConfigurationPart {
 
     public class Maps extends ConfigurationPart {
         public int itemFrameCursorLimit = 128;
-        public int itemFrameCursorUpdateInterval = 10;
+        @Constraints.Min(1)
+        public IntOr.Disabled itemFrameMapUpdateInterval = new IntOr.Disabled(OptionalInt.of(10));
+        @Constraints.Min(1)
+        public IntOr.Disabled itemFrameMapCursorUpdateInterval = new IntOr.Disabled(OptionalInt.of(50));
     }
 
     public Fixes fixes;
