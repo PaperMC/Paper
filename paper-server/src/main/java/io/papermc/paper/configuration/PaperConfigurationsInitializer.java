@@ -50,10 +50,11 @@ public final class PaperConfigurationsInitializer {
 
     /**
      * Returns the global config to read {@link LoadEarly} fields from, at any point during startup.
-     * <p>
-     * Until {@code DedicatedServer#initServer} fully loads the {@link GlobalConfiguration}, this returns the
+     *
+     * <p>Until {@code DedicatedServer#initServer} fully loads the {@link GlobalConfiguration}, this returns the
      * instance created by {@link #load(OptionSet)}, which only has its {@link LoadEarly} fields populated.
-     * Every other field holds its default or is {@code null}. The full load then populates this same instance.
+     * Every other field holds its default or is {@code null}. The full load creates a separate instance,
+     * which this returns from then on.</p>
      *
      * @return global config with at least its early fields loaded
      */

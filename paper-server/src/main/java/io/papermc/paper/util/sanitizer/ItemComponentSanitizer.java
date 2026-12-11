@@ -6,36 +6,42 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.Removed;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.LodestoneTracker;
+import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
 public final class ItemComponentSanitizer {
 
-    /*
-     * This returns for types, that when configured to be serialized, should instead return these objects.
-     * This is possibly because dropping the patched type may introduce visual changes.
+    /**
+     * Returns the sanitizers for types that, when configured to be obfuscated, should be replaced by these objects
+     * rather than dropped. This is because dropping the patched type may introduce visual changes.
+     *
+     * @param registries registries to pick the dummy enchantment from
+     * @return sanitizers by data component type
      */
-    static final Map<DataComponentType<?>, UnaryOperator<?>> SANITIZATION_OVERRIDES = Util.make(ImmutableMap.<DataComponentType<?>, UnaryOperator<?>>builder(), (map) -> {
-            put(map, DataComponents.LODESTONE_TRACKER, empty(new LodestoneTracker(Optional.empty(), false))); // We need it to be present to keep the glint
-            put(map, DataComponents.POTION_CONTENTS, ItemComponentSanitizer::sanitizePotionContents); // Custom situational serialization
+    static Map<DataComponentType<?>, UnaryOperator<?>> sanitizationOverrides(final HolderLookup.Provider registries) {
+        final ImmutableMap.Builder<DataComponentType<?>, UnaryOperator<?>> map = ImmutableMap.builder();
+        put(map, DataComponents.LODESTONE_TRACKER, empty(new LodestoneTracker(Optional.empty(), false))); // We need it to be present to keep the glint
+        put(map, DataComponents.POTION_CONTENTS, ItemComponentSanitizer::sanitizePotionContents); // Custom situational serialization
 
-            if (MinecraftServer.getServer().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).size() > 0) {
-                put(map, DataComponents.ENCHANTMENTS, empty(dummyEnchantments())); // We need to keep it present to keep the glint
-                put(map, DataComponents.STORED_ENCHANTMENTS, empty(dummyEnchantments())); // We need to keep it present to keep the glint
-            }
+        final HolderLookup.RegistryLookup<Enchantment> enchantments = registries.lookupOrThrow(Registries.ENCHANTMENT);
+        if (enchantments.listElements().findAny().isPresent()) {
+            put(map, DataComponents.ENCHANTMENTS, empty(dummyEnchantments(enchantments))); // We need to keep it present to keep the glint
+            put(map, DataComponents.STORED_ENCHANTMENTS, empty(dummyEnchantments(enchantments))); // We need to keep it present to keep the glint
         }
-    ).build();
+        return map.build();
+    }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
     private static <T> void put(final ImmutableMap.Builder map, final DataComponentType<T> type, final UnaryOperator<T> object) {
@@ -58,9 +64,9 @@ public final class ItemComponentSanitizer {
     }
 
     // We cant use the empty map from enchantments because we want to keep the glow
-    private static ItemEnchantments dummyEnchantments() {
+    private static ItemEnchantments dummyEnchantments(final HolderLookup.RegistryLookup<Enchantment> enchantments) {
         final ItemEnchantments.Mutable obj = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
-        obj.set(MinecraftServer.getServer().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getRandom(RandomSource.create()).orElseThrow(), 1);
+        obj.set(Util.getRandom(enchantments.listElements().toList(), RandomSource.create()), 1);
         return obj.toImmutable();
     }
 

@@ -3,6 +3,8 @@ package io.papermc.paper.configuration;
 import com.google.common.collect.Table;
 import com.mojang.logging.LogUtils;
 import io.leangen.geantyref.TypeToken;
+import io.papermc.paper.configuration.docs.ConfigDocsExporter;
+import io.papermc.paper.configuration.docs.DocsHints;
 import io.papermc.paper.configuration.mapping.Definition;
 import io.papermc.paper.configuration.mapping.FieldProcessor;
 import io.papermc.paper.configuration.mapping.InnerClassFieldDiscoverer;
@@ -64,12 +66,14 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.level.levelgen.feature.Feature;
@@ -83,6 +87,7 @@ import org.slf4j.Logger;
 import org.spongepowered.configurate.BasicConfigurationNode;
 import org.spongepowered.configurate.ConfigurateException;
 import org.spongepowered.configurate.ConfigurationNode;
+import org.spongepowered.configurate.CommentedConfigurationNode;
 import org.spongepowered.configurate.ConfigurationOptions;
 import org.spongepowered.configurate.NodePath;
 import org.spongepowered.configurate.objectmapping.FieldDiscoverer;
@@ -192,9 +197,9 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
     }
 
     @Override
-    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder() {
-        // populate the instance the early load created, so it isn't replaced
-        return globalObjectMapperFactoryBuilder(super.createGlobalObjectMapperFactoryBuilder(), PaperConfigurationsInitializer.earlyGlobalConfig());
+    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder(final ContextMap contextMap) {
+        // a new instance, independent of the early global config
+        return super.createGlobalObjectMapperFactoryBuilder(contextMap).addDiscoverer(InnerClassFieldDiscoverer.globalConfig(defaultFieldProcessors()));
     }
 
     private static ObjectMapper.Factory.Builder globalObjectMapperFactoryBuilder(final ObjectMapper.Factory.Builder builder, final GlobalConfiguration instance) {
@@ -247,7 +252,11 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
 
     @Override
     protected ObjectMapper.Factory.Builder createWorldObjectMapperFactoryBuilder(final ContextMap contextMap) {
-        return super.createWorldObjectMapperFactoryBuilder(contextMap)
+        return worldObjectMapperFactoryBuilder(super.createWorldObjectMapperFactoryBuilder(contextMap), contextMap);
+    }
+
+    private static ObjectMapper.Factory.Builder worldObjectMapperFactoryBuilder(final ObjectMapper.Factory.Builder builder, final ContextMap contextMap) {
+        return builder
             .addNodeResolver(new NestedSetting.Factory())
             .addDiscoverer(InnerClassFieldDiscoverer.worldConfig(createWorldConfigInstance(contextMap), defaultFieldProcessors()));
     }
@@ -419,14 +428,15 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
     }
 
     private static ContextMap createWorldContextMap(ServerLevel level) {
-        return createWorldContextMap(level.getServer().storageSource.getDimensionPath(level.dimension()), level.dimension().identifier(), level.registryAccess(), level.getGameRules());
+        return createWorldContextMap(level.getServer(), level.dimension(), level.getGameRules());
     }
 
-    public static ContextMap createWorldContextMap(final Path dir, final Identifier worldKey, final RegistryAccess registryAccess, final GameRules gameRules) {
+    public static ContextMap createWorldContextMap(final MinecraftServer server, final ResourceKey<Level> dimension, final GameRules gameRules) {
         return ContextMap.builder()
-            .put(WORLD_DIRECTORY, dir)
-            .put(WORLD_KEY, worldKey)
-            .put(REGISTRY_ACCESS, registryAccess)
+            .put(SERVER, server)
+            .put(WORLD_DIRECTORY, server.storageSource.getDimensionPath(dimension))
+            .put(WORLD_KEY, dimension.identifier())
+            .put(REGISTRY_ACCESS, server.registryAccess())
             .put(GAME_RULES, gameRules)
             .build();
     }
@@ -462,7 +472,7 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
     @VisibleForTesting
     static GlobalConfiguration createGlobalForTesting(final RegistryAccess registryAccess) throws SerializationException {
         final GlobalConfiguration instance = new GlobalConfiguration();
-        final ObjectMapper.Factory factory = globalObjectMapperFactoryBuilder(defaultObjectMapperFactoryBuilder(), instance).build();
+        final ObjectMapper.Factory factory = globalObjectMapperFactoryBuilder(addLoadProcessors(defaultObjectMapperFactoryBuilder(), ContextMap.builder().put(REGISTRY_ACCESS, registryAccess).build()), instance).build();
         final ConfigurationOptions options = applyObjectMapperFactory(defaultGlobalOptions(defaultOptions(ConfigurationOptions.defaults()), registryAccess), PaperConfigurations::isConfigPart, factory);
         BasicConfigurationNode.root(options).require(GlobalConfiguration.class); // populates the instance passed to the factory
         return instance;
@@ -471,6 +481,35 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
     @VisibleForTesting
     public static WorldConfiguration createWorldDefaultsForTesting() {
         return new WorldConfiguration(Configurations.WORLD_DEFAULTS_KEY);
+    }
+
+    /**
+     * Writes the configuration docs for the global and world-defaults configurations, in the {@link ConfigDocsExporter docs format},
+     * without loading existing configuration files.
+     *
+     * @param registryAccess registry access
+     * @param directory directory to write the docs to
+     */
+    public void exportDocs(final RegistryAccess registryAccess, final Path directory) throws IOException {
+        final GlobalConfiguration global = new GlobalConfiguration();
+        final ContextMap globalContext = ContextMap.builder().put(REGISTRY_ACCESS, registryAccess).build();
+        final ObjectMapper.Factory globalFactory = globalObjectMapperFactoryBuilder(addLoadProcessors(DocsHints.addProcessors(defaultObjectMapperFactoryBuilder()), globalContext), global).build();
+        final ConfigurationOptions globalOptions = this.createGlobalLoaderBuilder(globalContext).defaultOptions();
+        final CommentedConfigurationNode globalNode = CommentedConfigurationNode.root(applyObjectMapperFactory(globalOptions, PaperConfigurations::isConfigPart, globalFactory));
+        final GlobalConfiguration globalConfig = globalNode.require(GlobalConfiguration.class);
+        globalNode.set(GlobalConfiguration.class, globalConfig);
+        GlobalConfiguration.applyVanillaValues(globalConfig);
+        final CommentedConfigurationNode globalVanillaNode = globalNode.copy().set(GlobalConfiguration.class, globalConfig);
+        ConfigDocsExporter.export(globalNode, globalVanillaNode, this.globalConfigVersion(), directory.resolve(this.globalConfigFileName));
+
+        final ContextMap worldContext = this.createDefaultContextMap(registryAccess).build();
+        final ConfigurationOptions worldOptions = this.createWorldConfigLoaderBuilder(worldContext).defaultOptions();
+        final CommentedConfigurationNode worldNode = CommentedConfigurationNode.root(applyObjectMapperFactory(worldOptions, this::isConfigType, worldObjectMapperFactoryBuilder(addLoadProcessors(DocsHints.addProcessors(defaultObjectMapperFactoryBuilder()), worldContext), worldContext).build()));
+        final WorldConfiguration worldConfig = worldNode.require(WorldConfiguration.class);
+        worldNode.set(WorldConfiguration.class, worldConfig);
+        WorldConfiguration.applyVanillaValues(worldConfig);
+        final CommentedConfigurationNode worldVanillaNode = worldNode.copy().set(WorldConfiguration.class, worldConfig);
+        ConfigDocsExporter.export(worldNode, worldVanillaNode, this.worldConfigVersion(), directory.resolve(this.defaultWorldConfigFileName));
     }
 
     // Symlinks are not correctly checked in createDirectories
