@@ -4,6 +4,7 @@ import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.Table;
 import com.mojang.logging.LogUtils;
 import io.papermc.paper.FeatureHooks;
+import io.papermc.paper.configuration.constraint.Constraints;
 import io.papermc.paper.configuration.mapping.MergeMap;
 import io.papermc.paper.configuration.serializer.NbtPathSerializer;
 import io.papermc.paper.configuration.serializer.collection.map.ThrowExceptions;
@@ -80,7 +81,7 @@ import org.spongepowered.configurate.serialize.SerializationException;
 @SuppressWarnings({"FieldCanBeLocal", "FieldMayBeFinal", "NotNullFieldNotInitialized", "InnerClassMayBeStatic"})
 public class WorldConfiguration extends ConfigurationPart {
     private static final Logger LOGGER = LogUtils.getClassLogger();
-    static final int CURRENT_VERSION = 32; // (when you change the version, change the comment, so it conflicts on rebases): merge configs
+    static final int CURRENT_VERSION = 33; // (when you change the version, change the comment, so it conflicts on rebases): split item frame map update interval
 
     private final transient Identifier worldKey;
 
@@ -984,10 +985,12 @@ public class WorldConfiguration extends ConfigurationPart {
     public class Maps extends ConfigurationPart {
         @Comment("The number of cursors (markers) allowed per map. A large number of cursors may be used to lag clients.")
         public int itemFrameCursorLimit = 128;
-        @Comment("""
-            The interval in ticks at which cursors on maps in item frames are updated. Setting this to a number less than
-            1 will disable updates altogether.""")
-        public int itemFrameCursorUpdateInterval = 10;
+        @Comment("How often maps in item frames are updated and their pixels sent to players who only see them in item frames. Measured in ticks. When disabled, item frames no longer update their maps, so new frame markers are not added, and those players only get the map's pixels once, when they start tracking the frame.")
+        @Constraints.Min(1)
+        public IntOr.Disabled itemFrameMapUpdateInterval = new IntOr.Disabled(OptionalInt.of(10));
+        @Comment("How often players who only see a map in item frames are sent its markers. Measured in ticks. When disabled, those players only get the markers once, when they start tracking the frame.")
+        @Constraints.Min(1)
+        public IntOr.Disabled itemFrameMapCursorUpdateInterval = new IntOr.Disabled(OptionalInt.of(50));
     }
 
     public Fixes fixes;
