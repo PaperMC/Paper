@@ -34,6 +34,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
 import org.bukkit.Bukkit;
 import org.bukkit.Chunk;
+import org.bukkit.Fluid;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
@@ -45,6 +46,7 @@ import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
 import org.bukkit.block.PistonMoveReaction;
 import org.bukkit.block.data.BlockData;
+import org.bukkit.craftbukkit.CraftFluid;
 import org.bukkit.craftbukkit.CraftFluidCollisionMode;
 import org.bukkit.craftbukkit.CraftSoundGroup;
 import org.bukkit.craftbukkit.CraftWorld;
@@ -437,6 +439,12 @@ public class CraftBlock implements Block {
     @Override
     public boolean isReplaceable() {
         return this.getBlockState().canBeReplaced();
+    }
+
+    @Override
+    public boolean isFluidReplaceable(final Fluid fluid) {
+        Preconditions.checkArgument(fluid != null, "Fluid cannot be null");
+        return this.getBlockState().canBeReplaced(CraftFluid.bukkitToMinecraft(fluid));
     }
 
     @Override
