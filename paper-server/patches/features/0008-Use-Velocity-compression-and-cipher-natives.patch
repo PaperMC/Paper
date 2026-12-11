@@ -5,7 +5,7 @@ Subject: [PATCH] Use Velocity compression and cipher natives
 
 
 diff --git a/net/minecraft/network/CipherDecoder.java b/net/minecraft/network/CipherDecoder.java
-index e134f0e82d16528da8a6a4af976f98514e5cecc5..034480cac0482355e0be4240214422476bd880ff 100644
+index e134f0e82d16528da8a6a4af976f98514e5cecc5..ef5d9594570913d1887d46352088c3a2fc799f15 100644
 --- a/net/minecraft/network/CipherDecoder.java
 +++ b/net/minecraft/network/CipherDecoder.java
 @@ -7,14 +7,30 @@ import java.util.List;
@@ -13,11 +13,11 @@ index e134f0e82d16528da8a6a4af976f98514e5cecc5..034480cac0482355e0be424021442247
  
  public class CipherDecoder extends MessageToMessageDecoder<ByteBuf> {
 -    private final CipherBase cipher;
-+    private final com.velocitypowered.natives.encryption.VelocityCipher cipher; // Paper - Use Velocity cipher
++    private final io.papermc.crumple.encryption.CrumpleCipher cipher; // Paper - Use Velocity cipher
  
 -    public CipherDecoder(final Cipher cipher) {
 -        this.cipher = new CipherBase(cipher);
-+    public CipherDecoder(final com.velocitypowered.natives.encryption.VelocityCipher cipher) { // Paper - Use Velocity cipher
++    public CipherDecoder(final io.papermc.crumple.encryption.CrumpleCipher cipher) { // Paper - Use Velocity cipher
 +        this.cipher = cipher; // Paper - Use Velocity cipher
      }
  
@@ -25,7 +25,7 @@ index e134f0e82d16528da8a6a4af976f98514e5cecc5..034480cac0482355e0be424021442247
      protected void decode(final ChannelHandlerContext ctx, final ByteBuf msg, final List<Object> out) throws Exception {
 -        out.add(this.cipher.decipher(ctx, msg));
 +        // Paper start - Use Velocity cipher
-+        final ByteBuf compatible = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(ctx.alloc(), this.cipher, msg);
++        final ByteBuf compatible = io.papermc.crumple.CrumpleBuffers.ensureCompatible(ctx.alloc(), this.cipher, msg);
 +        try {
 +            this.cipher.process(compatible);
 +            out.add(compatible);
@@ -44,7 +44,7 @@ index e134f0e82d16528da8a6a4af976f98514e5cecc5..034480cac0482355e0be424021442247
 +    // Paper end - Use Velocity cipher
  }
 diff --git a/net/minecraft/network/CipherEncoder.java b/net/minecraft/network/CipherEncoder.java
-index 0003a548fe4a48ecfe3534f3de309a920568b773..fae764ffd6858c920cafd2fba4444793b4a83536 100644
+index 0003a548fe4a48ecfe3534f3de309a920568b773..686af0d4077f5f8b618a24019daa7c177a111844 100644
 --- a/net/minecraft/network/CipherEncoder.java
 +++ b/net/minecraft/network/CipherEncoder.java
 @@ -5,15 +5,31 @@ import io.netty.channel.ChannelHandlerContext;
@@ -54,11 +54,11 @@ index 0003a548fe4a48ecfe3534f3de309a920568b773..fae764ffd6858c920cafd2fba4444793
 -public class CipherEncoder extends MessageToByteEncoder<ByteBuf> {
 -    private final CipherBase cipher;
 +public class CipherEncoder extends io.netty.handler.codec.MessageToMessageEncoder<ByteBuf> { // Paper - Use Velocity cipher; change superclass
-+    private final com.velocitypowered.natives.encryption.VelocityCipher cipher; // Paper - Use Velocity cipher
++    private final io.papermc.crumple.encryption.CrumpleCipher cipher; // Paper - Use Velocity cipher
  
 -    public CipherEncoder(final Cipher cipher) {
 -        this.cipher = new CipherBase(cipher);
-+    public CipherEncoder(final com.velocitypowered.natives.encryption.VelocityCipher cipher) { // Paper - Use Velocity cipher
++    public CipherEncoder(final io.papermc.crumple.encryption.CrumpleCipher cipher) { // Paper - Use Velocity cipher
 +        this.cipher = cipher; // Paper - Use Velocity cipher
      }
  
@@ -67,7 +67,7 @@ index 0003a548fe4a48ecfe3534f3de309a920568b773..fae764ffd6858c920cafd2fba4444793
 -    protected void encode(final ChannelHandlerContext ctx, final ByteBuf msg, final ByteBuf out) throws Exception {
 -        this.cipher.encipher(msg, out);
 +    protected void encode(final ChannelHandlerContext ctx, final ByteBuf msg, final java.util.List<Object> out) throws Exception {
-+        final ByteBuf compatible = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(ctx.alloc(), this.cipher, msg);
++        final ByteBuf compatible = io.papermc.crumple.CrumpleBuffers.ensureCompatible(ctx.alloc(), this.cipher, msg);
 +        try {
 +            this.cipher.process(compatible);
 +            out.add(compatible);
@@ -86,14 +86,14 @@ index 0003a548fe4a48ecfe3534f3de309a920568b773..fae764ffd6858c920cafd2fba4444793
 +    // Paper end - Use Velocity cipher
  }
 diff --git a/net/minecraft/network/CompressionDecoder.java b/net/minecraft/network/CompressionDecoder.java
-index 8497561d90bf6165d1e56a044b3b409c234e1ef8..ddd5daf92d03dd343e6164d55fff638509175e6d 100644
+index 8497561d90bf6165d1e56a044b3b409c234e1ef8..0bd507dcb829b5d38af2f8146fe9f62f83f144aa 100644
 --- a/net/minecraft/network/CompressionDecoder.java
 +++ b/net/minecraft/network/CompressionDecoder.java
 @@ -12,14 +12,22 @@ import java.util.zip.Inflater;
  public class CompressionDecoder extends ByteToMessageDecoder {
      public static final int MAXIMUM_COMPRESSED_LENGTH = 2097152;
      public static final int MAXIMUM_UNCOMPRESSED_LENGTH = 8388608;
-+    private com.velocitypowered.natives.compression.VelocityCompressor compressor; // Paper - Use Velocity cipher
++    private io.papermc.crumple.compression.CrumpleCompressor compressor; // Paper - Use Velocity cipher
      private Inflater inflater;
      private int threshold;
      private boolean validateDecompressed;
@@ -103,7 +103,7 @@ index 8497561d90bf6165d1e56a044b3b409c234e1ef8..ddd5daf92d03dd343e6164d55fff6385
      public CompressionDecoder(final int threshold, final boolean validateDecompressed) {
 +        this(null, threshold, validateDecompressed);
 +    }
-+    public CompressionDecoder(final com.velocitypowered.natives.compression.VelocityCompressor compressor, final int threshold, final boolean validateDecompressed) {
++    public CompressionDecoder(final io.papermc.crumple.compression.CrumpleCompressor compressor, final int threshold, final boolean validateDecompressed) {
          this.threshold = threshold;
          this.validateDecompressed = validateDecompressed;
 -        this.inflater = new Inflater();
@@ -126,8 +126,8 @@ index 8497561d90bf6165d1e56a044b3b409c234e1ef8..ddd5daf92d03dd343e6164d55fff6385
 +            } // Paper - use velocity compression
 +
 +            // Paper start - Use Velocity cipher
-+            final ByteBuf compatibleIn = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(ctx.alloc(), this.compressor, in);
-+            final ByteBuf uncompressed = com.velocitypowered.natives.util.MoreByteBufUtils.preferredBuffer(ctx.alloc(), this.compressor, uncompressedLength);
++            final ByteBuf compatibleIn = io.papermc.crumple.CrumpleBuffers.ensureCompatible(ctx.alloc(), this.compressor, in);
++            final ByteBuf uncompressed = io.papermc.crumple.CrumpleBuffers.preferredBuffer(ctx.alloc(), this.compressor, uncompressedLength);
 +            try {
 +                this.compressor.inflate(compatibleIn, uncompressed, uncompressedLength);
 +                out.add(uncompressed);
@@ -159,7 +159,7 @@ index 8497561d90bf6165d1e56a044b3b409c234e1ef8..ddd5daf92d03dd343e6164d55fff6385
  
 -    public void setThreshold(final int threshold, final boolean validateDecompressed) {
 +    // Paper start - Use Velocity cipher
-+    public void setThreshold(final com.velocitypowered.natives.compression.VelocityCompressor compressor, final int threshold, final boolean validateDecompressed) {
++    public void setThreshold(final io.papermc.crumple.compression.CrumpleCompressor compressor, final int threshold, final boolean validateDecompressed) {
 +        if (this.compressor == null && compressor != null) { // Only re-configure once. Re-reconfiguring would require closing the native compressor.
 +            this.compressor = compressor;
 +            this.inflater = null;
@@ -169,7 +169,7 @@ index 8497561d90bf6165d1e56a044b3b409c234e1ef8..ddd5daf92d03dd343e6164d55fff6385
          this.validateDecompressed = validateDecompressed;
      }
 diff --git a/net/minecraft/network/CompressionEncoder.java b/net/minecraft/network/CompressionEncoder.java
-index 595db570b0ade9cad7de77d2ab7b10d9e68699df..ac095f59d9f17d8239d6493d1c1e3942139b039f 100644
+index 595db570b0ade9cad7de77d2ab7b10d9e68699df..da023f712aa14ae6e71c34bf9dde143d843570d6 100644
 --- a/net/minecraft/network/CompressionEncoder.java
 +++ b/net/minecraft/network/CompressionEncoder.java
 @@ -6,17 +6,30 @@ import io.netty.handler.codec.MessageToByteEncoder;
@@ -180,14 +180,14 @@ index 595db570b0ade9cad7de77d2ab7b10d9e68699df..ac095f59d9f17d8239d6493d1c1e3942
 -    private final Deflater deflater;
 +    private final byte @org.jspecify.annotations.Nullable [] encodeBuf; // Paper - Use Velocity cipher
 +    private final @org.jspecify.annotations.Nullable Deflater deflater; // Paper - Use Velocity cipher
-+    private final com.velocitypowered.natives.compression.@org.jspecify.annotations.Nullable VelocityCompressor compressor; // Paper - Use Velocity cipher
++    private final io.papermc.crumple.compression.@org.jspecify.annotations.Nullable CrumpleCompressor compressor; // Paper - Use Velocity cipher
      private int threshold;
  
 +    // Paper start - Use Velocity cipher
      public CompressionEncoder(final int threshold) {
 +        this(null, threshold);
 +    }
-+    public CompressionEncoder(final com.velocitypowered.natives.compression.@org.jspecify.annotations.Nullable VelocityCompressor compressor, final int threshold) {
++    public CompressionEncoder(final io.papermc.crumple.compression.@org.jspecify.annotations.Nullable CrumpleCompressor compressor, final int threshold) {
          this.threshold = threshold;
 -        this.deflater = new Deflater();
 +        if (compressor == null) {
@@ -224,7 +224,7 @@ index 595db570b0ade9cad7de77d2ab7b10d9e68699df..ac095f59d9f17d8239d6493d1c1e3942
 +            }
 +
 +            VarInt.write(out, uncompressedLength);
-+            final ByteBuf compatibleIn = com.velocitypowered.natives.util.MoreByteBufUtils.ensureCompatible(ctx.alloc(), this.compressor, uncompressed);
++            final ByteBuf compatibleIn = io.papermc.crumple.CrumpleBuffers.ensureCompatible(ctx.alloc(), this.compressor, uncompressed);
 +            try {
 +                this.compressor.deflate(compatibleIn, out);
 +            } finally {
@@ -252,7 +252,7 @@ index 595db570b0ade9cad7de77d2ab7b10d9e68699df..ac095f59d9f17d8239d6493d1c1e3942
 +            // - Uncompressed
 +            //    This is fairly obvious - we will then have one more than the uncompressed size.
 +            final int initialBufferSize = msg.readableBytes() + 1;
-+            return com.velocitypowered.natives.util.MoreByteBufUtils.preferredBuffer(ctx.alloc(), this.compressor, initialBufferSize);
++            return io.papermc.crumple.CrumpleBuffers.preferredBuffer(ctx.alloc(), this.compressor, initialBufferSize);
 +        }
 +
 +        return super.allocateBuffer(ctx, msg, preferDirect);
@@ -267,7 +267,7 @@ index 595db570b0ade9cad7de77d2ab7b10d9e68699df..ac095f59d9f17d8239d6493d1c1e3942
 +    // Paper end - Use Velocity cipher
  }
 diff --git a/net/minecraft/network/Connection.java b/net/minecraft/network/Connection.java
-index a6ea313bf3811997c6635406d7cc64b1cad25e9d..7eab7415ef613bb1863a43f343a594f1d5f73f6a 100644
+index a6ea313bf3811997c6635406d7cc64b1cad25e9d..b34cebdafbbe6ce5aae956b036ac30a6f24dff1b 100644
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
 @@ -773,18 +773,27 @@ public class Connection extends SimpleChannelInboundHandler<Packet<?>> {
@@ -294,8 +294,8 @@ index a6ea313bf3811997c6635406d7cc64b1cad25e9d..7eab7415ef613bb1863a43f343a594f1
 +    ) throws net.minecraft.util.crypto.CryptException {
 +        if (!this.encrypted) {
 +            try {
-+                final com.velocitypowered.natives.encryption.VelocityCipher decryptionCipher = com.velocitypowered.natives.util.Natives.cipher.get().forDecryption(inboundKey, inboundIv.getIV());
-+                final com.velocitypowered.natives.encryption.VelocityCipher encryptionCipher = com.velocitypowered.natives.util.Natives.cipher.get().forEncryption(outboundKey, outboundIv.getIV());
++                final io.papermc.crumple.encryption.CrumpleCipher decryptionCipher = io.papermc.crumple.Crumple.cipher().factory().forDecryption(inboundKey, inboundIv.getIV());
++                final io.papermc.crumple.encryption.CrumpleCipher encryptionCipher = io.papermc.crumple.Crumple.cipher().factory().forEncryption(outboundKey, outboundIv.getIV());
 +
 +                this.encrypted = true;
 +                this.channel.pipeline().addBefore(HandlerNames.SPLITTER, HandlerNames.DECRYPT, new CipherDecoder(decryptionCipher));
@@ -316,7 +316,7 @@ index a6ea313bf3811997c6635406d7cc64b1cad25e9d..7eab7415ef613bb1863a43f343a594f1
 -            this.setupInboundCompression(threshold, validateDecompressed);
 -            this.setupOutboundCompression(threshold);
 +            // Paper start - Use Velocity compression
-+            final com.velocitypowered.natives.compression.VelocityCompressor compressor = com.velocitypowered.natives.util.Natives.compress.get().create(io.papermc.paper.configuration.GlobalConfiguration.get().misc.compressionLevel.or(-1));
++            final io.papermc.crumple.compression.CrumpleCompressor compressor = io.papermc.crumple.Crumple.compress().factory().create(io.papermc.paper.configuration.GlobalConfiguration.get().misc.compressionLevel.or(-1));
 +            this.setupInboundCompression(compressor, threshold, validateDecompressed);
 +            this.setupOutboundCompression(compressor, threshold);
 +            // Paper end - Use Velocity compression
@@ -331,7 +331,7 @@ index a6ea313bf3811997c6635406d7cc64b1cad25e9d..7eab7415ef613bb1863a43f343a594f1
 +        this.setupInboundCompression(null, threshold, validateDecompressed);
 +    }
 +
-+    private void setupInboundCompression(final com.velocitypowered.natives.compression.@Nullable VelocityCompressor compressor, final int threshold, final boolean validateDecompressed) {
++    private void setupInboundCompression(final io.papermc.crumple.compression.@Nullable CrumpleCompressor compressor, final int threshold, final boolean validateDecompressed) {
 +        // Paper end - Use Velocity compression
          if (this.channel.pipeline().get(HandlerNames.DECOMPRESS) instanceof CompressionDecoder compressionDecoder) {
 -            compressionDecoder.setThreshold(threshold, validateDecompressed);
@@ -347,7 +347,7 @@ index a6ea313bf3811997c6635406d7cc64b1cad25e9d..7eab7415ef613bb1863a43f343a594f1
 +        this.setupOutboundCompression(null, threshold);
 +    }
 +
-+    private void setupOutboundCompression(final com.velocitypowered.natives.compression.@Nullable VelocityCompressor compressor, final int threshold) {
++    private void setupOutboundCompression(final io.papermc.crumple.compression.@Nullable CrumpleCompressor compressor, final int threshold) {
 +        // Paper end - Use Velocity compression
          if (this.channel.pipeline().get(HandlerNames.COMPRESS) instanceof CompressionEncoder compressionEncoder) {
              compressionEncoder.setThreshold(threshold);
@@ -357,8 +357,27 @@ index a6ea313bf3811997c6635406d7cc64b1cad25e9d..7eab7415ef613bb1863a43f343a594f1
          }
      }
  
+diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
+index c5718a87ea53be98b2cae5e2d77d96067f277311..d9f29366bfafb5c77469ef65ab5e15fa32f7d631 100644
+--- a/net/minecraft/server/dedicated/DedicatedServer.java
++++ b/net/minecraft/server/dedicated/DedicatedServer.java
+@@ -285,6 +285,14 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+         }
+         // Paper end - Unix domain socket support
+ 
++        // Paper start - Use Velocity compression and cipher natives; load crumple before the first connection
++        final String nativesDisabled = System.getProperty("paper.natives-disabled", System.getProperty("velocity.natives-disabled"));
++        final String nativesTmpDir = System.getProperty("paper.natives-tmpdir", System.getProperty("velocity.natives-tmpdir"));
++        io.papermc.crumple.Crumple.load(io.papermc.crumple.CrumpleOptions.defaults()
++            .withNativesEnabled(!Boolean.parseBoolean(nativesDisabled))
++            .withTemporaryDirectory(nativesTmpDir == null ? null : java.nio.file.Path.of(nativesTmpDir)));
++        // Paper end - Use Velocity compression and cipher natives
++
+         LOGGER.info("Starting Minecraft server on {}:{}", this.getLocalIp().isEmpty() ? "*" : this.getLocalIp(), this.getPort());
+ 
+         try {
 diff --git a/net/minecraft/server/network/ServerConnectionListener.java b/net/minecraft/server/network/ServerConnectionListener.java
-index 1d099ecebf2c3d589f0a856a6a769ec259990857..4334279a9323c544b245eddca4e50507d937a212 100644
+index 1d099ecebf2c3d589f0a856a6a769ec259990857..7cfeca72564c3f571d34736cbbbfbc7468e1bd61 100644
 --- a/net/minecraft/server/network/ServerConnectionListener.java
 +++ b/net/minecraft/server/network/ServerConnectionListener.java
 @@ -71,6 +71,10 @@ public class ServerConnectionListener {
@@ -366,8 +385,8 @@ index 1d099ecebf2c3d589f0a856a6a769ec259990857..4334279a9323c544b245eddca4e50507
              }
              // Paper end - Warn people with console access that HAProxy is in use.
 +            // Paper start - Use Velocity cipher
-+            ServerConnectionListener.LOGGER.info("Paper: Using " + com.velocitypowered.natives.util.Natives.compress.getLoadedVariant() + " compression from Velocity.");
-+            ServerConnectionListener.LOGGER.info("Paper: Using " + com.velocitypowered.natives.util.Natives.cipher.getLoadedVariant() + " cipher from Velocity.");
++            ServerConnectionListener.LOGGER.info("Paper: Using " + io.papermc.crumple.Crumple.compress().name() + " compression from crumple.");
++            ServerConnectionListener.LOGGER.info("Paper: Using " + io.papermc.crumple.Crumple.cipher().name() + " cipher from crumple.");
 +            // Paper end - Use Velocity cipher
              this.channels
                  .add(
