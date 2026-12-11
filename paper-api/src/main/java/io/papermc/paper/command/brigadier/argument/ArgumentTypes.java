@@ -460,7 +460,8 @@ public final class ArgumentTypes {
      * @param errorMessage the message to display for invalid input
      * @return argument
      * @throws PatternSyntaxException if the pattern's expression syntax is invalid
-     * @apiNote as of 26.4, the {@code errorMessage} parameter is not functional. It may however be fixed in the future
+     * @apiNote the {@code errorMessage} is only displayed if the pattern does not match at all. If the pattern matches
+     *     initially, but only later input becomes invalid, a generic "expected whitespace" error message will be displayed
      */
     public static ArgumentType<String> pattern(@RegExp String pattern, @Nullable Component errorMessage) {
         return provider().pattern(Pattern.compile(pattern), Optional.ofNullable(errorMessage));
