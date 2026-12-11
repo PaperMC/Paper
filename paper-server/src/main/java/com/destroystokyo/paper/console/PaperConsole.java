@@ -4,6 +4,7 @@ import io.papermc.paper.configuration.GlobalConfiguration;
 import io.papermc.paper.console.BrigadierCommandHighlighter;
 import io.papermc.paper.console.BrigadierCompletionMatcher;
 import io.papermc.paper.console.BrigadierConsoleParser;
+import io.papermc.paper.console.ConsoleCommandView;
 import io.papermc.paper.util.PaperCacheDir;
 import io.papermc.pearl.console.ConsoleKeys;
 import io.papermc.pearl.console.ConsoleMode;
@@ -25,9 +26,15 @@ public final class PaperConsole {
 
     private final DedicatedServer server;
     private final PearlConsole console;
+    private final ConsoleCommandView commandView;
 
     public PaperConsole(DedicatedServer server) {
         this.server = server;
+        this.commandView = new ConsoleCommandView(server);
+        if (Main.useJline) {
+            // only kept up to date when it can be used (highlighting/completion)
+            server.consoleCommandView = this.commandView;
+        }
         final PearlConsole.Builder builder = PearlConsole.builder()
             .logger(LOGGER)
             .commands(this::runCommand)
@@ -58,13 +65,13 @@ public final class PaperConsole {
         builder
                 .appName("Paper")
                 .variable(LineReader.HISTORY_FILE, PaperCacheDir.moveFromServerRootAndGet(".console_history", "console_history"))
-                .completer(new ConsoleCommandCompleter(this.server))
+                .completer(new ConsoleCommandCompleter(this.server, this.commandView))
                 .option(LineReader.Option.COMPLETE_IN_WORD, true);
         if (GlobalConfiguration.get().console.enableBrigadierHighlighting) {
-            builder.highlighter(new BrigadierCommandHighlighter(this.server));
+            builder.highlighter(new BrigadierCommandHighlighter(this.commandView));
         }
         if (GlobalConfiguration.get().console.enableBrigadierCompletions) {
-            builder.parser(new BrigadierConsoleParser(this.server));
+            builder.parser(new BrigadierConsoleParser(this.commandView));
             builder.completionMatcher(new BrigadierCompletionMatcher());
         }
         final LineReader reader = builder.build();

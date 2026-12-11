@@ -5,10 +5,10 @@ Subject: [PATCH] Incremental chunk and player saving
 
 
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index dab8e62fdf7225780570c03643c295ba37acb215..a408f40ad1551030fb341b9b569c3cc505e2cc16 100644
+index eca178f54d61854252e818c312d771f9176ff496..abe630530efd272460b7cc4280c2cbadd76247b9 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -935,7 +935,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -936,7 +936,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
      }
      public boolean saveAllChunks(final boolean silent, final boolean flush, final boolean force, final boolean close) {
          // Paper end - add close param
@@ -17,7 +17,7 @@ index dab8e62fdf7225780570c03643c295ba37acb215..a408f40ad1551030fb341b9b569c3cc5
          boolean result = false;
  
          for (ServerLevel level : this.getAllLevels()) {
-@@ -947,6 +947,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -948,6 +948,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              result = true;
          }
  
@@ -31,7 +31,7 @@ index dab8e62fdf7225780570c03643c295ba37acb215..a408f40ad1551030fb341b9b569c3cc5
          GameProfile singleplayerProfile = this.getSingleplayerProfile();
          this.storageSource.saveDataTag(this.worldData, singleplayerProfile == null ? null : singleplayerProfile.id());
          if (flush) {
-@@ -954,14 +961,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -955,14 +962,13 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          } else {
              this.savedDataStorage.scheduleSave();
          }
@@ -48,7 +48,7 @@ index dab8e62fdf7225780570c03643c295ba37acb215..a408f40ad1551030fb341b9b569c3cc5
              boolean result = this.saveAllChunks(silent, flush, force);
              this.warnOnLowDiskSpace();
              return result;
-@@ -1607,9 +1613,31 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1608,9 +1614,31 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          }
  
          this.ticksUntilAutosave--;
@@ -83,7 +83,7 @@ index dab8e62fdf7225780570c03643c295ba37acb215..a408f40ad1551030fb341b9b569c3cc5
          ProfilerFiller profiler = Profiler.get();
          this.server.spark.executeMainThreadTasks(); // Paper - spark
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 820a58022cd4308559bd5cf82cb659c1536eb530..c20ae8d73b0faafaa15c6ffe4b7a3313c4aa219a 100644
+index f9f360def5b1d1b82d2ad7ea218cd870309503c0..0ddfb127b30ba9ac5170536161ba3d7f850a64a1 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -1471,6 +1471,15 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
@@ -103,7 +103,7 @@ index 820a58022cd4308559bd5cf82cb659c1536eb530..c20ae8d73b0faafaa15c6ffe4b7a3313
      public void save(final @Nullable ProgressListener progressListener, final boolean flush, final boolean noSave) {
          // Paper start - add close param
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index b11d5001061e264863bb74143f2d45acd1d4206b..93241a0bd6e682b66787db13836514a40d80b025 100644
+index d630684d7302717251b591764396bc4b5b3b7c87..0dc40496b0471410588c57752b5ad8b8c936aec0 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -216,6 +216,7 @@ import org.slf4j.Logger;
@@ -115,10 +115,10 @@ index b11d5001061e264863bb74143f2d45acd1d4206b..93241a0bd6e682b66787db13836514a4
      private static final int NEUTRAL_MOB_DEATH_NOTIFICATION_RADII_Y = 10;
      private static final int FLY_STAT_RECORDING_SPEED = 25;
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index dc1bb71fc7fb177e21b03daa1da01998fb44bd6d..84150e6611cca061fc169d9b9e472a4e96b66789 100644
+index 26cf2ac6b7632aeae0c0567a7db8386797995159..792e95543a9522bc6c6755e7293f903ed94a6ddf 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
-@@ -416,6 +416,7 @@ public abstract class PlayerList {
+@@ -417,6 +417,7 @@ public abstract class PlayerList {
  
      protected void save(final ServerPlayer player) {
          if (!player.getBukkitEntity().isPersistent()) return; // CraftBukkit
@@ -126,7 +126,7 @@ index dc1bb71fc7fb177e21b03daa1da01998fb44bd6d..84150e6611cca061fc169d9b9e472a4e
          this.playerIo.save(player);
          ServerStatsCounter stats = player.getStats(); // CraftBukkit
          if (stats != null) {
-@@ -954,10 +955,24 @@ public abstract class PlayerList {
+@@ -956,10 +957,24 @@ public abstract class PlayerList {
      }
  
      public void saveAll() {
