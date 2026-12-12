@@ -70,21 +70,29 @@
      }
  
      private void wakeUp() {
-@@ -707,7 +_,13 @@
+@@ -707,12 +_,20 @@
      }
  
      @Override
--    protected void dropAllDeathLoot(final ServerLevel level, final DamageSource source) {
 +    // Paper start - Fix MC-153010 (dropCustomDeathLoot is only called when shouldDropLoot = true)
 +    protected boolean guaranteedToDropUndamaged(final net.minecraft.world.entity.EquipmentSlot slot) {
 +        return slot == EquipmentSlot.MAINHAND;
 +    }
 +
-+    protected void dropAllDeathLootDisabled(final ServerLevel level, final DamageSource source) {
-+        // Paper end
++    @Override
+     protected void dropAllDeathLoot(final ServerLevel level, final DamageSource source) {
++        // Babies skip the normal equipment drop in Mob.dropCustomDeathLoot.
          ItemStack itemStack = this.getItemBySlot(EquipmentSlot.MAINHAND);
-         if (!itemStack.isEmpty()) {
+-        if (!itemStack.isEmpty()) {
++        if (this.isBaby() && level.getGameRules().get(GameRules.MOB_DROPS) && !itemStack.isEmpty()) {
              this.spawnAtLocation(level, itemStack);
+-            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
++            this.postDeathEventTasks.add(() -> this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY));
+         }
++        // Paper end
+ 
+         super.dropAllDeathLoot(level, source);
+     }
 @@ -887,6 +_,19 @@
                      offspring.addTrustedEntity(partnerLoveCause);
                  }
