@@ -32,7 +32,7 @@
                      ItemStack.CODEC.encodeStart(registryOps, itemStack).getOrThrow(DecoderException::new);
                  }
  
-@@ -371,10 +_,166 @@
+@@ -371,10 +_,177 @@
              return InteractionResult.PASS;
          } else {
              Item item = this.getItem();
@@ -49,11 +49,18 @@
 +                    serverLevel.captureTreeGeneration = true;
 +                }
 +            }
++            List<net.minecraft.world.entity.item.ItemEntity> previousCapturedDrops = serverLevel.captureDrops; // Paper - Don't leak drops of reverted block changes
++            serverLevel.captureDrops = new java.util.ArrayList<>(); // Paper - Don't leak drops of reverted block changes
++            List<net.minecraft.world.entity.item.ItemEntity> capturedDrops; // Paper - Don't leak drops of reverted block changes
 +            InteractionResult interactionResult;
 +            try {
 +                interactionResult = item.useOn(context);
 +            } finally {
 +                serverLevel.captureBlockStates = false;
++                // Paper start - Don't leak drops of reverted block changes
++                capturedDrops = serverLevel.captureDrops;
++                serverLevel.captureDrops = previousCapturedDrops;
++                // Paper end - Don't leak drops of reverted block changes
 +            }
 +            DataComponentPatch newPatch = this.components.asPatch();
 +            int newCount = this.getCount();
@@ -88,6 +95,7 @@
 +                        snapshot.place(snapshot.getFlags());
 +                        serverLevel.checkCapturedTreeStateForObserverNotify(clickedPos, snapshot); // Paper - notify observers even if grow failed
 +                    }
++                    capturedDrops.forEach(serverLevel::addFreshEntity); // Paper - Don't leak drops of reverted block changes
 +                    player.awardStat(Stats.ITEM_USED.get(item)); // SPIGOT-7236 - award stat
 +                }
 +
@@ -128,6 +136,7 @@
 +                    for (java.util.Map.Entry<BlockPos, net.minecraft.world.level.block.entity.BlockEntity> e : serverLevel.capturedTileEntities.entrySet()) {
 +                        serverLevel.setBlockEntity(e.getValue());
 +                    }
++                    capturedDrops.forEach(serverLevel::addFreshEntity); // Paper - Don't leak drops of reverted block changes
 +
 +                    for (org.bukkit.block.BlockState blockstate : blocks) {
 +                        int updateFlags = ((org.bukkit.craftbukkit.block.CraftBlockState) blockstate).getFlags();
@@ -194,6 +203,8 @@
 +
 +                    player.awardStat(Stats.ITEM_USED.get(item));
 +                }
++            } else {
++                capturedDrops.forEach(serverLevel::addFreshEntity); // Paper - Don't leak drops of reverted block changes
              }
 +            serverLevel.capturedTileEntities.clear();
 +            serverLevel.capturedBlockStates.clear();
