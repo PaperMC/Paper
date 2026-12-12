@@ -1911,7 +1911,9 @@ public final class CraftServer implements Server {
         if (result == null) {
             result = this.offlinePlayers.get(id);
             if (result == null) {
-                result = new CraftOfflinePlayer(this, new NameAndId(id, ""));
+                NameAndId nameAndId = this.getServer().services().nameToIdCache().get(id).orElse(new NameAndId(id, ""));
+
+                result = new CraftOfflinePlayer(this, nameAndId);
                 this.offlinePlayers.put(id, result);
             }
         } else {
