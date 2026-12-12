@@ -7,7 +7,6 @@ import java.util.logging.Logger;
 import joptsimple.OptionParser;
 import joptsimple.OptionSet;
 import joptsimple.util.PathConverter;
-import org.jline.utils.ShutdownHooks;
 
 import static java.util.Arrays.asList;
 
@@ -115,6 +114,13 @@ public class Main {
 
                 this.accepts("initSettings", "Only create configuration files and then exit"); // SPIGOT-5761: Add initSettings option
 
+                // Paper start - export-config-docs option
+                this.accepts("export-config-docs", "Write the Paper configuration docs to the given directory, then exit")
+                        .withRequiredArg()
+                        .ofType(File.class)
+                        .describedAs("Directory");
+                // Paper end - export-config-docs option
+
                 this.acceptsAll(asList("S", "spigot-settings"), "File for spigot settings")
                         .withRequiredArg()
                         .ofType(File.class)
@@ -194,19 +200,17 @@ public class Main {
 
             try {
                 if (options.has("nojline")) {
-                    System.setProperty(net.minecrell.terminalconsole.TerminalConsoleAppender.JLINE_OVERRIDE_PROPERTY, "false");
                     useJline = false;
                 }
 
                 if (options.has("noconsole")) {
                     Main.useConsole = false;
                     useJline = false; // Paper
-                    System.setProperty(net.minecrell.terminalconsole.TerminalConsoleAppender.JLINE_OVERRIDE_PROPERTY, "false"); // Paper
                 }
 
                 System.setProperty("library.jansi.version", "Paper"); // Paper - set meaningless jansi version to prevent git builds from crashing on Windows
                 System.setProperty("jdk.console", "java.base"); // Paper - revert default console provider back to java.base so we can have our own jline
-                System.setProperty(ShutdownHooks.PROP_DISABLE_SHUTDOWN_HOOK, "true"); // LoggerShutdown runs JLine's shutdown tasks after the logs are flushed
+                io.papermc.pearl.console.log4j.ConsoleShutdown.disableDefaultHooks(); // Paper's shutdown hooks stop logging and restore the terminal once the server has stopped
 
                 io.papermc.paper.PaperBootstrap.boot(options);
             } catch (Throwable t) {

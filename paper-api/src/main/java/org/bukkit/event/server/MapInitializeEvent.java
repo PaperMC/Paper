@@ -6,7 +6,15 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 
 /**
- * Called when a map is initialized.
+ * Called when a map is initialized: when it is created, and each time it is
+ * read from disk.
+ * <p>
+ * Maps that are no longer used may be unloaded, so a map can be initialized
+ * more than once. Its previous {@link MapView} is then no longer used. Plugins
+ * that customize maps should apply their changes, such as renderers, again in
+ * this event.
+ *
+ * @see org.bukkit.map.MapRenderer#allowsMapUnload()
  */
 public class MapInitializeEvent extends ServerEvent {
 

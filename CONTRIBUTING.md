@@ -451,10 +451,31 @@ int maxPlayers = level.paperConfig().misc.maxNumOfPlayers;
 ```
 
 #### Documentation
-When adding or removing a config option, you should open a pull request in our [documentation repository](https://github.com/PaperMC/docs)
-to keep it in sync and accurate. If you're unsure whether your original change will be accepted, then it's fine to wait with making the documentation
-pull request until a maintainer has reviewed your changes. Once everything is done, the documentation pull request will be merged at the same time
-that your original pull request is.
+Every setting needs a `@Comment`, unless the comment of its section describes it, like for the entries of a map.
+A section only needs a comment if it needs explaining on its own. Comments are written into the generated config
+files, and the [global](https://docs.papermc.io/paper/reference/global-configuration) and
+[world](https://docs.papermc.io/paper/reference/world-configuration) configuration reference pages are generated
+from them, so changing a comment is enough to update those pages. How they are generated, and how to preview your
+changes locally, is described in the [documentation contributing guide](https://github.com/PaperMC/docs/blob/main/CONTRIBUTING.md#paper-configuration-reference).
+
+Comments are Markdown, written to be readable without being rendered:
+- A single newline only wraps a line, and a blank line starts a new paragraph. Text after a list
+  needs a blank line before it.
+- Use backticks for literal values, ids, commands and setting names, like `` `default` `` or `` `minecraft:elytra` ``.
+- Use bold only for **Note**: labels and real emphasis.
+- Use `- ` for bullet lists and `1.`, `2.`, … for numbered lists.
+- Write links as plain absolute URLs, not `[text](url)`, since the config files show them as raw text.
+
+If your change affects other documentation pages, like guides that mention the setting, open a pull request in
+our [documentation repository](https://github.com/PaperMC/docs) too.
+
+On the reference pages, the comment of a setting is only shown when it's clicked. Annotate a setting or section
+with `@DocsCallout` to always show its comment as a callout instead, for things readers shouldn't miss. Use
+`@DocsCallout(DocsCallout.Severity.WARNING)` for a warning, and `@DocsCallout(DocsCallout.Severity.DANGER)` for
+risks like those of `unsupported-settings`. The annotation only affects the external docs.
+
+Settings that change Vanilla behavior by default should have their Vanilla values added to
+`GlobalConfiguration.applyVanillaValues` / `WorldConfiguration.applyVanillaValues`.
 
 ## Testing API changes
 
