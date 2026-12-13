@@ -141,6 +141,8 @@ public class MobGoalHelper {
         map.put(net.minecraft.world.entity.monster.skeleton.Parched.class, Parched.class);
         map.put(net.minecraft.world.entity.monster.cubemob.SulfurCube.class, SulfurCube.class);
         map.put(net.minecraft.world.entity.monster.cubemob.AbstractCubeMob.class, AbstractCubeMob.class);
+        map.put(net.minecraft.world.entity.monster.zombie.RangedZombie.class, Zombie.class);
+        map.put(net.minecraft.world.entity.monster.zombie.Frostbite.class, Frostbite.class);
         // End generate - MobGoalHelper#BUKKIT_BRIDGE
         //</editor-fold>
     });

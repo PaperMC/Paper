@@ -1,5 +1,7 @@
 package io.papermc.paper.world;
 
+import io.papermc.paper.registry.RegistryElement;
+import io.papermc.paper.registry.data.TimelineRegistryEntry;
 import java.util.OptionalInt;
 import org.bukkit.Keyed;
 import org.jetbrains.annotations.ApiStatus;
@@ -10,7 +12,7 @@ import org.jetbrains.annotations.ApiStatus;
  * @see Timelines
  */
 @ApiStatus.NonExtendable
-public interface Timeline extends Keyed {
+public interface Timeline extends RegistryElement.Modifiable<Timeline, TimelineRegistryEntry, TimelineRegistryEntry.Builder>, Keyed {
 
     /**
      * Gets the clock that drives this timeline.

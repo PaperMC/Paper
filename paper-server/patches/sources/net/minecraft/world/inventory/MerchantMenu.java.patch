@@ -1,9 +1,9 @@
 --- a/net/minecraft/world/inventory/MerchantMenu.java
 +++ b/net/minecraft/world/inventory/MerchantMenu.java
-@@ -31,6 +_,18 @@
-     private int merchantLevel;
+@@ -32,6 +_,18 @@
      private boolean showProgressBar;
      private boolean canRestock;
+     private Runnable onTradesChanged = () -> {};
 +    // CraftBukkit start
 +    private org.bukkit.craftbukkit.inventory.view.@org.jspecify.annotations.Nullable CraftMerchantView view = null;
 +    private final Inventory inventory;
@@ -19,15 +19,20 @@
  
      public MerchantMenu(final int containerId, final Inventory inventory) {
          this(containerId, inventory, new ClientSideMerchant(inventory.player));
-@@ -43,6 +_,7 @@
-         this.addSlot(new Slot(this.tradeContainer, 0, 136, 37));
-         this.addSlot(new Slot(this.tradeContainer, 1, 162, 37));
+@@ -40,10 +_,11 @@
+     public MerchantMenu(final int containerId, final Inventory inventory, final Merchant merchant) {
+         super(MenuType.MERCHANT, containerId);
+         this.trader = merchant;
+-        this.tradeContainer = new MerchantContainer(merchant);
++        this.tradeContainer = new MerchantContainer(merchant, this); // Paper - TradeResultUpdateEvent
+         this.addSlot(new Slot(this.tradeContainer, 0, 136, 37, Slot.Section.INPUT));
+         this.addSlot(new Slot(this.tradeContainer, 1, 162, 37, Slot.Section.INPUT));
          this.addSlot(new MerchantResultSlot(inventory.player, merchant, this.tradeContainer, 2, 220, 37));
 +        this.inventory = inventory; // CraftBukkit
          this.addStandardInventorySlots(inventory, 108, 84);
      }
  
-@@ -66,6 +_,7 @@
+@@ -67,6 +_,7 @@
  
      @Override
      public boolean stillValid(final Player player) {
@@ -35,7 +40,7 @@
          return this.trader.stillValid(player);
      }
  
-@@ -110,12 +_,12 @@
+@@ -111,12 +_,12 @@
              ItemStack stack = slot.getItem();
              clicked = stack.copy();
              if (slotIndex == 2) {
@@ -51,7 +56,7 @@
              } else if (slotIndex != 0 && slotIndex != 1) {
                  if (slotIndex >= 3 && slotIndex < 30) {
                      if (!this.moveItemStackTo(stack, 30, 39, false)) {
-@@ -128,6 +_,7 @@
+@@ -129,6 +_,7 @@
                  return ItemStack.EMPTY;
              }
  
@@ -59,12 +64,13 @@
              if (stack.isEmpty()) {
                  slot.setByPlayer(ItemStack.EMPTY);
              } else {
-@@ -139,13 +_,28 @@
+@@ -140,13 +_,29 @@
              }
  
              slot.onTake(player, stack);
 +            } // Paper start - Add PlayerTradeEvent and PlayerPurchaseEvent; handle slot 2
 +            if (slotIndex == 2) { // is merchant result slot
++                slot.setChanged(); // refresh the offer before taking the trade, as vanilla does, so the trader still answers it
 +                slot.onTake(player, stack);
 +                if (stack.isEmpty()) {
 +                    slot.set(ItemStack.EMPTY);

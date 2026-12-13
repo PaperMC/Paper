@@ -8,7 +8,7 @@ import org.bukkit.craftbukkit.CraftRegistry;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
-public class PaperTimeline extends HolderableBase<net.minecraft.world.timeline.Timeline> implements Timeline {
+public class PaperTimeline extends HolderableBase<net.minecraft.world.timeline.Timeline, Timeline> implements Timeline {
 
     public static Timeline minecraftHolderToBukkit(final Holder<net.minecraft.world.timeline.Timeline> minecraft) {
         return CraftRegistry.minecraftHolderToBukkit(minecraft, Registries.TIMELINE);

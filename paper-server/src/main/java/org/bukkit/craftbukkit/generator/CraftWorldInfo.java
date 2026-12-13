@@ -94,25 +94,24 @@ public class CraftWorldInfo implements WorldInfo {
     public BiomeProvider vanillaBiomeProvider() {
         final RandomState randomState;
         if (this.vanillaChunkGenerator instanceof NoiseBasedChunkGenerator noiseBasedChunkGenerator) {
-            randomState = RandomState.create(
+            randomState = RandomState.createForTesting(
                 this.registryAccess.lookupOrThrow(Registries.NOISE),
                 this.getSeed(),
                 noiseBasedChunkGenerator.generatorSettings().value()
             );
         } else {
             // Values copied from net.minecraft.server.level.ChunkMap constructor
-            randomState = RandomState.create(
+            // TODO - snapshot - this require a level... also more things broken here
+            randomState = RandomState.createForGenerator(
                 this.registryAccess.lookupOrThrow(Registries.NOISE),
                 this.getSeed(),
-                false,
-                Blocks.STONE.defaultBlockState(),
-                63,
-                NoiseRouterData.none()
+                this.vanillaChunkGenerator,
+                null
             );
         }
 
         final BiomeSource biomeSource = this.vanillaChunkGenerator.getBiomeSource();
-        final BiomeResolver resolver = biomeSource.createUncachedResolver(randomState);
+        final net.minecraft.world.level.biome.NoiseBiomeResolver resolver = biomeSource.createUncachedResolver(randomState);
 
         final List<Biome> possibleBiomes = biomeSource.possibleBiomes().stream()
             .map(CraftBiome::minecraftHolderToBukkit)

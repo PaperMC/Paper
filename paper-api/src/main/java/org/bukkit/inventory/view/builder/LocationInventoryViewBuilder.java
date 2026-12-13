@@ -1,7 +1,9 @@
 package org.bukkit.inventory.view.builder;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Location;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
 import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
@@ -18,7 +20,10 @@ public interface LocationInventoryViewBuilder<V extends InventoryView> extends I
     LocationInventoryViewBuilder<V> copy();
 
     @Override
-    LocationInventoryViewBuilder<V> title(final @Nullable Component title);
+    LocationInventoryViewBuilder<V> title(@Nullable Component title);
+
+    @Override
+    LocationInventoryViewBuilder<V> validator(@Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Determines whether or not the server should check if the player can reach
@@ -35,7 +40,7 @@ public interface LocationInventoryViewBuilder<V extends InventoryView> extends I
      * @param checkReachable whether or not to check if the view is "reachable"
      * @return this builder
      */
-    LocationInventoryViewBuilder<V> checkReachable(final boolean checkReachable);
+    LocationInventoryViewBuilder<V> checkReachable(boolean checkReachable);
 
     /**
      * Binds a location to this builder.
@@ -51,5 +56,5 @@ public interface LocationInventoryViewBuilder<V extends InventoryView> extends I
      * @param location the location to bind to this view
      * @return this builder
      */
-    LocationInventoryViewBuilder<V> location(final Location location);
+    LocationInventoryViewBuilder<V> location(Location location);
 }

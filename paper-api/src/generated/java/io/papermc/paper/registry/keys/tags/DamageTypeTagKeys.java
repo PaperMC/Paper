@@ -138,6 +138,13 @@ public final class DamageTypeTagKeys {
     public static final TagKey<DamageType> CAN_BREAK_ARMOR_STAND = create(key("can_break_armor_stand"));
 
     /**
+     * {@code #minecraft:cannot_hurt_perching_ender_dragon}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> CANNOT_HURT_PERCHING_ENDER_DRAGON = create(key("cannot_hurt_perching_ender_dragon"));
+
+    /**
      * {@code #minecraft:damages_helmet}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -220,6 +227,13 @@ public final class DamageTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<DamageType> NO_ANGER = create(key("no_anger"));
+
+    /**
+     * {@code #minecraft:no_hurt_sound}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> NO_HURT_SOUND = create(key("no_hurt_sound"));
 
     /**
      * {@code #minecraft:no_impact}
