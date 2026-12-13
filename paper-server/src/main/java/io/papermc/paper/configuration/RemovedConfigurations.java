@@ -76,6 +76,7 @@ interface RemovedConfigurations {
         path("chunk-tasks-per-tick"), // removed in tuinity merge
         path("item-validation", "loc-name"),
         path("commandErrorMessage"),
+        path("noPermissionMessage"),
         path("baby-zombie-movement-speed"),
         path("limit-player-interactions"),
         path("warnWhenSettingExcessiveVelocity"),
@@ -85,11 +86,17 @@ interface RemovedConfigurations {
         path("commands", "fix-target-selector-tag-completion"),
         path("misc", "fix-entity-position-desync"),
         path("chunk-system", "gen-parallelism"),
-        path("logging"), // server is no longer obfuscated since 26.1
+        path("logging", "deobfuscate-stacktraces"), // server is no longer obfuscated since 26.1
         path("unsupported-settings", "compression-format"),
         path("commands", "time-command-affects-all-worlds"), // replaced with time.affects-all-worlds
         path("misc", "fix-far-end-terrain-generation"),
-        path("misc", "send-full-pos-for-item-entities")
+        path("misc", "send-full-pos-for-item-entities"),
+        path("timings"),
+        // limits applied when reading legacy item NBT, unused since 1.20.5 data components
+        path("item-validation", "display-name"),
+        path("item-validation", "lore-line"),
+        path("item-validation", "book"),
+        path("collisions", "send-full-pos-for-hard-colliding-entities"), // the collision optimizations patch was dropped
     };
 
 }

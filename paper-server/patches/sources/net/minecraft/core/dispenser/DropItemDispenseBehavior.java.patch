@@ -1,0 +1,58 @@
+--- a/net/minecraft/core/dispenser/DropItemDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/DropItemDispenseBehavior.java
+@@ -19,8 +_,32 @@
+ 
+     @Override
+     public DispenseBehavior.DispenseResult execute(final BlockSource source, final ItemStack dispensed) {
+-        ItemStack itemStack = dispensed.split(1);
+-        spawnItem(source, itemStack);
++        // Paper start - BlockDispenseEvent
++        // Copied from net.minecraft.core.dispenser.DropItemDispenseBehavior.spawnItem(net.minecraft.core.dispenser.BlockSource, net.minecraft.world.item.ItemStack)
++        Direction direction = source.state().getValue(DispenserBlock.FACING);
++        Position position = DispenserBlock.getDispensePosition(source);
++
++        final ItemStack singleStack = dispensed.copyWithCount(1);
++        final ItemEntity itemEntity = prepareItem(source.level(), singleStack, DEFAULT_ACCURACY, direction, position);
++        org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(
++            org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos()),
++            org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitCopy(singleStack),
++            org.bukkit.craftbukkit.util.CraftVector.toBukkit(itemEntity.getDeltaMovement())
++        );
++        if (!event.callEvent()) {
++            return DispenseResult.stoppingFailure();
++        }
++
++        final ItemStack updatedItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++        if (source.behaviourLookup().changedDispenseBehaviour(singleStack, updatedItem)) {
++            return DispenseResult.redispense(updatedItem);
++        }
++
++        dispensed.shrink(1);
++        itemEntity.setItem(updatedItem);
++        itemEntity.setDeltaMovement(org.bukkit.craftbukkit.util.CraftVector.toVec3(event.getVelocity()));
++        source.level().addFreshEntity(itemEntity);
++        // Paper end - BlockDispenseEvent
+         return DispenseBehavior.DispenseResult.success(dispensed);
+     }
+ 
+@@ -32,6 +_,11 @@
+     }
+ 
+     public static void spawnItem(final Level level, final ItemStack itemStack, final int accuracy, final Direction direction, final Position position) {
++    // Paper start - BlockDispenseEvent
++        level.addFreshEntity(prepareItem(level, itemStack, accuracy, direction, position));
++    }
++    private static ItemEntity prepareItem(final Level level, final ItemStack itemStack, final int accuracy, final Direction direction, final Position position) {
++    // Paper end - BlockDispenseEvent
+         double spawnX = position.x();
+         double spawnY = position.y();
+         double spawnZ = position.z();
+@@ -49,7 +_,7 @@
+             random.triangle(0.2, 0.0172275 * accuracy),
+             random.triangle(direction.getStepZ() * pow, 0.0172275 * accuracy)
+         );
+-        level.addFreshEntity(itemEntity);
++        return itemEntity; // Paper - BlockDispenseEvent
+     }
+ 
+     @Override

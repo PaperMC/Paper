@@ -1,15 +1,15 @@
 package io.papermc.paper.console;
 
 import com.mojang.brigadier.ImmutableStringReader;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.context.StringRange;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.ParseBox;
 import net.minecraft.server.dedicated.DedicatedServer;
+import org.jline.reader.CompletingParsedLine;
 import org.jline.reader.ParsedLine;
 import org.jline.reader.Parser;
 import org.jline.reader.SyntaxError;
@@ -24,16 +24,16 @@ public class BrigadierConsoleParser implements Parser {
 
     @Override
     public ParsedLine parse(final String line, final int cursor, final ParseContext context) throws SyntaxError {
-        final ParseResults<CommandSourceStack> results = this.server.getCommands().getDispatcher().parse(new StringReader(line), this.server.createCommandSourceStack());
-        final ImmutableStringReader reader = results.getReader();
+        final ParseBox.Result results = this.server.getCommands().parseBox().parse(new StringReader(line), net.minecraft.commands.ParseContext.of(this.server.createCommandSourceStack()));
+        final ImmutableStringReader reader = results.parseResults.getReader();
         final List<String> words = new ArrayList<>();
-        CommandContextBuilder<CommandSourceStack> currentContext = results.getContext();
+        CommandContextBuilder<net.minecraft.commands.ParseContext> currentContext = results.parseResults.getContext();
         int currentWordIdx = -1;
         int wordIdx = -1;
         int inWordCursor = -1;
         if (currentContext.getRange().getLength() > 0) {
             do {
-                for (final ParsedCommandNode<CommandSourceStack> node : currentContext.getNodes()) {
+                for (final ParsedCommandNode<net.minecraft.commands.ParseContext> node : currentContext.getNodes()) {
                     final StringRange nodeRange = node.getRange();
                     String current = nodeRange.get(reader);
                     words.add(current);
@@ -74,6 +74,21 @@ public class BrigadierConsoleParser implements Parser {
         return new BrigadierParsedLine(words.get(wordIdx), inWordCursor, wordIdx, words, line, cursor);
     }
 
-    record BrigadierParsedLine(String word, int wordCursor, int wordIndex, List<String> words, String line, int cursor) implements ParsedLine {
+    // Brigadier reads quotes and escapes itself, so completions are inserted as is, and the typed word is the parsed word.
+    record BrigadierParsedLine(String word, int wordCursor, int wordIndex, List<String> words, String line, int cursor) implements CompletingParsedLine {
+        @Override
+        public CharSequence escape(final CharSequence candidate, final boolean complete) {
+            return candidate;
+        }
+
+        @Override
+        public int rawWordCursor() {
+            return this.wordCursor;
+        }
+
+        @Override
+        public int rawWordLength() {
+            return this.word.length();
+        }
     }
 }

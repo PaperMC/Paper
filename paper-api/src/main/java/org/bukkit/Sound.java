@@ -1,12 +1,19 @@
 package org.bukkit;
 
 import com.google.common.base.Preconditions;
+import io.papermc.paper.registry.RegistryBuilderFactory;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.RegistryBuilderProvider;
+import io.papermc.paper.registry.data.SoundEventRegistryEntry;
 import java.util.Locale;
+import java.util.function.Consumer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.util.OldEnum;
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 /**
  * An interface of Sounds the server is able to send to players.
@@ -21,7 +28,29 @@ import org.jetbrains.annotations.NotNull;
  * guarantee values will not be removed from this interface. As such, you should not
  * depend on the ordinal values of this class.
  */
-public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.Sound.Type { // Paper - implement Sound.Type
+@NullMarked
+public interface Sound extends RegistryElement.Inlineable<Sound, SoundEventRegistryEntry, SoundEventRegistryEntry.Builder>, OldEnum<Sound>, Keyed, net.kyori.adventure.sound.Sound.Type { // Paper - implement Sound.Type
+
+    /**
+     * Creates an inlined sound event.
+     *
+     * @param key the sound location
+     * @param range an optional fixed range
+     * @return the created sound
+     */
+    static Sound create(final Key key, final @Nullable Float range) {
+        return create(builder -> builder.empty().location(key).fixedRange(range));
+    }
+
+    /**
+     * Creates an inlined sound event.
+     *
+     * @param value a consumer for the builder factory
+     * @return the created sound
+     */
+    static Sound create(final Consumer<RegistryBuilderFactory<Sound, ? extends SoundEventRegistryEntry.Builder>> value) {
+        return RegistryBuilderProvider.instance().create(RegistryKey.SOUND_EVENT, value);
+    }
 
     // Start generate - Sound
     Sound AMBIENT_BASALT_DELTAS_ADDITIONS = getSound("ambient.basalt_deltas.additions");
@@ -246,6 +275,16 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound BLOCK_BLASTFURNACE_FIRE_CRACKLE = getSound("block.blastfurnace.fire_crackle");
 
+    Sound BLOCK_BLUE_ICE_BREAK = getSound("block.blue_ice.break");
+
+    Sound BLOCK_BLUE_ICE_FALL = getSound("block.blue_ice.fall");
+
+    Sound BLOCK_BLUE_ICE_HIT = getSound("block.blue_ice.hit");
+
+    Sound BLOCK_BLUE_ICE_PLACE = getSound("block.blue_ice.place");
+
+    Sound BLOCK_BLUE_ICE_STEP = getSound("block.blue_ice.step");
+
     Sound BLOCK_BONE_BLOCK_BREAK = getSound("block.bone_block.break");
 
     Sound BLOCK_BONE_BLOCK_FALL = getSound("block.bone_block.fall");
@@ -257,6 +296,18 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound BLOCK_BONE_BLOCK_STEP = getSound("block.bone_block.step");
 
     Sound BLOCK_BREWING_STAND_BREW = getSound("block.brewing_stand.brew");
+
+    Sound BLOCK_BRITTLE_ICE_BREAK = getSound("block.brittle_ice.break");
+
+    Sound BLOCK_BRITTLE_ICE_CRACK = getSound("block.brittle_ice.crack");
+
+    Sound BLOCK_BRITTLE_ICE_FALL = getSound("block.brittle_ice.fall");
+
+    Sound BLOCK_BRITTLE_ICE_HIT = getSound("block.brittle_ice.hit");
+
+    Sound BLOCK_BRITTLE_ICE_PLACE = getSound("block.brittle_ice.place");
+
+    Sound BLOCK_BRITTLE_ICE_STEP = getSound("block.brittle_ice.step");
 
     Sound BLOCK_BUBBLE_COLUMN_BUBBLE_POP = getSound("block.bubble_column.bubble_pop");
 
@@ -405,6 +456,16 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound BLOCK_CHISELED_BOOKSHELF_PLACE = getSound("block.chiseled_bookshelf.place");
 
     Sound BLOCK_CHISELED_BOOKSHELF_STEP = getSound("block.chiseled_bookshelf.step");
+
+    Sound BLOCK_CHISELED_SOULSHALE_BREAK = getSound("block.chiseled_soulshale.break");
+
+    Sound BLOCK_CHISELED_SOULSHALE_FALL = getSound("block.chiseled_soulshale.fall");
+
+    Sound BLOCK_CHISELED_SOULSHALE_HIT = getSound("block.chiseled_soulshale.hit");
+
+    Sound BLOCK_CHISELED_SOULSHALE_PLACE = getSound("block.chiseled_soulshale.place");
+
+    Sound BLOCK_CHISELED_SOULSHALE_STEP = getSound("block.chiseled_soulshale.step");
 
     Sound BLOCK_CHORUS_FLOWER_DEATH = getSound("block.chorus_flower.death");
 
@@ -692,6 +753,16 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound BLOCK_FROGSPAWN_STEP = getSound("block.frogspawn.step");
 
+    Sound BLOCK_FROSTED_ICE_BREAK = getSound("block.frosted_ice.break");
+
+    Sound BLOCK_FROSTED_ICE_FALL = getSound("block.frosted_ice.fall");
+
+    Sound BLOCK_FROSTED_ICE_HIT = getSound("block.frosted_ice.hit");
+
+    Sound BLOCK_FROSTED_ICE_PLACE = getSound("block.frosted_ice.place");
+
+    Sound BLOCK_FROSTED_ICE_STEP = getSound("block.frosted_ice.step");
+
     Sound BLOCK_FUNGUS_BREAK = getSound("block.fungus.break");
 
     Sound BLOCK_FUNGUS_FALL = getSound("block.fungus.fall");
@@ -791,6 +862,42 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound BLOCK_HONEY_BLOCK_SLIDE = getSound("block.honey_block.slide");
 
     Sound BLOCK_HONEY_BLOCK_STEP = getSound("block.honey_block.step");
+
+    Sound BLOCK_ICE_AMBIENT = getSound("block.ice.ambient");
+
+    Sound BLOCK_ICE_BREAK = getSound("block.ice.break");
+
+    Sound BLOCK_ICE_FALL = getSound("block.ice.fall");
+
+    Sound BLOCK_ICE_HIT = getSound("block.ice.hit");
+
+    Sound BLOCK_ICE_PLACE = getSound("block.ice.place");
+
+    Sound BLOCK_ICE_STEP = getSound("block.ice.step");
+
+    Sound BLOCK_ICE_CRYSTAL_AMBIENT = getSound("block.ice_crystal.ambient");
+
+    Sound BLOCK_ICE_CRYSTAL_BREAK = getSound("block.ice_crystal.break");
+
+    Sound BLOCK_ICE_CRYSTAL_FALL = getSound("block.ice_crystal.fall");
+
+    Sound BLOCK_ICE_CRYSTAL_HIT = getSound("block.ice_crystal.hit");
+
+    Sound BLOCK_ICE_CRYSTAL_PLACE = getSound("block.ice_crystal.place");
+
+    Sound BLOCK_ICE_CRYSTAL_STEP = getSound("block.ice_crystal.step");
+
+    Sound BLOCK_ICICLE_BREAK = getSound("block.icicle.break");
+
+    Sound BLOCK_ICICLE_FALL = getSound("block.icicle.fall");
+
+    Sound BLOCK_ICICLE_HIT = getSound("block.icicle.hit");
+
+    Sound BLOCK_ICICLE_LAND = getSound("block.icicle.land");
+
+    Sound BLOCK_ICICLE_PLACE = getSound("block.icicle.place");
+
+    Sound BLOCK_ICICLE_STEP = getSound("block.icicle.step");
 
     Sound BLOCK_IRON_BREAK = getSound("block.iron.break");
 
@@ -1105,6 +1212,16 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound BLOCK_NYLIUM_PLACE = getSound("block.nylium.place");
 
     Sound BLOCK_NYLIUM_STEP = getSound("block.nylium.step");
+
+    Sound BLOCK_PACKED_ICE_BREAK = getSound("block.packed_ice.break");
+
+    Sound BLOCK_PACKED_ICE_FALL = getSound("block.packed_ice.fall");
+
+    Sound BLOCK_PACKED_ICE_HIT = getSound("block.packed_ice.hit");
+
+    Sound BLOCK_PACKED_ICE_PLACE = getSound("block.packed_ice.place");
+
+    Sound BLOCK_PACKED_ICE_STEP = getSound("block.packed_ice.step");
 
     Sound BLOCK_PACKED_MUD_BREAK = getSound("block.packed_mud.break");
 
@@ -2088,6 +2205,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound ENTITY_CHICKEN_PICKY_HURT = getSound("entity.chicken_picky.hurt");
 
+    Sound ENTITY_CHICKEN_PICKY_STEP = getSound("entity.chicken_picky.step");
+
     Sound ENTITY_COD_AMBIENT = getSound("entity.cod.ambient");
 
     Sound ENTITY_COD_DEATH = getSound("entity.cod.death");
@@ -2227,6 +2346,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound ENTITY_DROWNED_AMBIENT = getSound("entity.drowned.ambient");
 
     Sound ENTITY_DROWNED_AMBIENT_WATER = getSound("entity.drowned.ambient_water");
+
+    Sound ENTITY_DROWNED_CONVERTED_TO_ZOMBIE = getSound("entity.drowned.converted_to_zombie");
 
     Sound ENTITY_DROWNED_DEATH = getSound("entity.drowned.death");
 
@@ -2381,6 +2502,18 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound ENTITY_FROG_STEP = getSound("entity.frog.step");
 
     Sound ENTITY_FROG_TONGUE = getSound("entity.frog.tongue");
+
+    Sound ENTITY_FROSTBITE_AMBIENT = getSound("entity.frostbite.ambient");
+
+    Sound ENTITY_FROSTBITE_CONVERTED_TO_ZOMBIE = getSound("entity.frostbite.converted_to_zombie");
+
+    Sound ENTITY_FROSTBITE_DEATH = getSound("entity.frostbite.death");
+
+    Sound ENTITY_FROSTBITE_HURT = getSound("entity.frostbite.hurt");
+
+    Sound ENTITY_FROSTBITE_STEP = getSound("entity.frostbite.step");
+
+    Sound ENTITY_FROSTBITE_THROW = getSound("entity.frostbite.throw");
 
     Sound ENTITY_GENERIC_BIG_FALL = getSound("entity.generic.big_fall");
 
@@ -2573,6 +2706,10 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound ENTITY_HUSK_HURT = getSound("entity.husk.hurt");
 
     Sound ENTITY_HUSK_STEP = getSound("entity.husk.step");
+
+    Sound ENTITY_ICE_BALL_BREAK = getSound("entity.ice_ball.break");
+
+    Sound ENTITY_ICE_BALL_THROW = getSound("entity.ice_ball.throw");
 
     Sound ENTITY_ILLUSIONER_AMBIENT = getSound("entity.illusioner.ambient");
 
@@ -2779,6 +2916,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound ENTITY_PARROT_IMITATE_ENDERMITE = getSound("entity.parrot.imitate.endermite");
 
     Sound ENTITY_PARROT_IMITATE_EVOKER = getSound("entity.parrot.imitate.evoker");
+
+    Sound ENTITY_PARROT_IMITATE_FROSTBITE = getSound("entity.parrot.imitate.frostbite");
 
     Sound ENTITY_PARROT_IMITATE_GHAST = getSound("entity.parrot.imitate.ghast");
 
@@ -3562,6 +3701,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound ENTITY_ZOMBIE_CONVERTED_TO_DROWNED = getSound("entity.zombie.converted_to_drowned");
 
+    Sound ENTITY_ZOMBIE_CONVERTED_TO_FROSTBITE = getSound("entity.zombie.converted_to_frostbite");
+
     Sound ENTITY_ZOMBIE_DEATH = getSound("entity.zombie.death");
 
     Sound ENTITY_ZOMBIE_DESTROY_EGG = getSound("entity.zombie.destroy_egg");
@@ -3604,6 +3745,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound ENTITY_ZOMBIE_NAUTILUS_HURT_LAND = getSound("entity.zombie_nautilus.hurt_land");
 
+    Sound ENTITY_ZOMBIE_NAUTILUS_RIDING = getSound("entity.zombie_nautilus.riding");
+
     Sound ENTITY_ZOMBIE_NAUTILUS_SWIM = getSound("entity.zombie_nautilus.swim");
 
     Sound ENTITY_ZOMBIE_VILLAGER_AMBIENT = getSound("entity.zombie_villager.ambient");
@@ -3628,13 +3771,13 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound EVENT_MOB_EFFECT_BAD_OMEN = getSound("event.mob_effect.bad_omen");
 
+    Sound EVENT_MOB_EFFECT_FREEZING = getSound("event.mob_effect.freezing");
+
     Sound EVENT_MOB_EFFECT_RAID_OMEN = getSound("event.mob_effect.raid_omen");
 
     Sound EVENT_MOB_EFFECT_TRIAL_OMEN = getSound("event.mob_effect.trial_omen");
 
     Sound EVENT_RAID_HORN = getSound("event.raid.horn");
-
-    Sound INTENTIONALLY_EMPTY = getSound("intentionally_empty");
 
     Sound ITEM_ARMOR_EQUIP_CHAIN = getSound("item.armor.equip_chain");
 
@@ -3954,6 +4097,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     Sound MUSIC_DISC_FAR = getSound("music_disc.far");
 
+    Sound MUSIC_DISC_FLURRY = getSound("music_disc.flurry");
+
     Sound MUSIC_DISC_LAVA_CHICKEN = getSound("music_disc.lava_chicken");
 
     Sound MUSIC_DISC_MALL = getSound("music_disc.mall");
@@ -4007,8 +4152,7 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
     Sound WEATHER_RAIN_ABOVE = getSound("weather.rain.above");
     // End generate - Sound
 
-    @NotNull
-    private static Sound getSound(@NotNull @KeyPattern.Value String key) {
+    private static Sound getSound(@KeyPattern.Value String key) {
         return Registry.SOUNDS.getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
     }
 
@@ -4017,9 +4161,8 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
      * @return the sound with the given name.
      * @deprecated only for backwards compatibility, use {@link Registry#get(NamespacedKey)} instead.
      */
-    @NotNull
     @Deprecated(since = "1.21.3", forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.22") // Paper - will be removed via asm-utils
-    static Sound valueOf(@NotNull String name) {
+    static Sound valueOf(String name) {
         final NamespacedKey key = NamespacedKey.fromString(name.toLowerCase(Locale.ROOT));
         Sound sound;
 
@@ -4044,19 +4187,38 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     // Paper start - deprecate getKey
     /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#SOUNDS}. Sounds
-     * can exist without a key.
+     * @deprecated use {@link #location()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
-    @NotNull NamespacedKey getKey();
+    NamespacedKey getKey();
     // Paper end - deprecate getKey
+
+    /**
+     * Gets the location of this sound, the key of the sound resource played on the client.
+     * <p>
+     * This is available for all sounds, including inlined sounds that are not registered
+     * (see {@link #create(Key, Float)}). For registered sounds, this is always the same
+     * as the key in the registry.
+     *
+     * @return the sound location
+     */
+    @ApiStatus.Experimental
+    Key location();
+
+    /**
+     * Gets the fixed range, a radius in block which this sound is audible.
+     * The computed range will depends on the volume when this value is not defined.
+     *
+     * @return the fixed range
+     */
+    @Nullable Float getFixedRange();
 
     /**
      * @return an array of all known sounds.
      * @deprecated use {@link Registry#stream()}.
      */
-    @NotNull
     @Deprecated(since = "1.21.3", forRemoval = true) @org.jetbrains.annotations.ApiStatus.ScheduledForRemoval(inVersion = "1.22") // Paper - will be removed via asm-utils
     static Sound[] values() {
         return Registry.SOUNDS.stream().toArray(Sound[]::new);
@@ -4064,13 +4226,17 @@ public interface Sound extends OldEnum<Sound>, Keyed, net.kyori.adventure.sound.
 
     // Paper start
     /**
-     * @deprecated use {@link Registry#getKey(Keyed)} and {@link Registry#SOUNDS}. Sounds
-     * can exist without a key.
+     * Returns the {@link #location()} of this sound, to implement
+     * {@link net.kyori.adventure.sound.Sound.Type}.
+     *
+     * @return the sound location
+     * @deprecated use {@link #location()} for the sound's location, or {@link Registry#getKey(Keyed)}
+     * and {@link Registry#SOUNDS} for the registry key. Sounds can exist without a registry key.
      */
     @Deprecated(since = "1.20.5", forRemoval = true)
     @Override
-    default net.kyori.adventure.key.@NotNull Key key() {
-        return this.getKey();
+    default Key key() {
+        return this.location();
     }
     // Paper end
 }
