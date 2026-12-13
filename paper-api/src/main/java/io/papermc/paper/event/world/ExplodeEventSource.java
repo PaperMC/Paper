@@ -8,13 +8,11 @@ import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.TNTPrimed;
 import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.Contract;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Represents the source of an explosion that triggered a {@link ExplodeEvent}.
  */
-@NullMarked
 public sealed interface ExplodeEventSource permits ExplodeEventSource.BlockSource, ExplodeEventSource.EnchantmentSource, ExplodeEventSource.EntitySource, ExplodeEventSource.UnknownSource {
 
     /**
