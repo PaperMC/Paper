@@ -8,6 +8,7 @@ import com.google.common.base.Preconditions;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.attribute.UnmodifiableAttributeMap;
+import io.papermc.paper.command.brigadier.BukkitPermissionPredicate;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import io.papermc.paper.datacomponent.item.PaperResolvableProfile;
 import io.papermc.paper.datacomponent.item.ResolvableProfile;
@@ -33,6 +34,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.flattener.ComponentFlattener;
 import net.minecraft.Optionull;
+import net.minecraft.commands.SuggestionBox;
 import net.minecraft.core.Holder;
 import net.minecraft.core.IdMap;
 import net.minecraft.core.registries.Registries;
@@ -43,7 +45,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtUtils;
 import net.minecraft.network.chat.ComponentUtils;
 import net.minecraft.network.chat.ResolutionContext;
-import net.minecraft.world.damagesource.FallLocation;
+import net.minecraft.world.damagesource.FellFromLocation;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.decoration.Mannequin;
@@ -104,7 +106,7 @@ public class PaperServerInternalAPIBridge implements InternalAPIBridge {
     @Override
     public CombatEntry createCombatEntry(final LivingEntity entity, final DamageSource damageSource, final float damage) {
         final net.minecraft.world.entity.LivingEntity mob = ((CraftLivingEntity) entity).getHandle();
-        final FallLocation fallLocation = FallLocation.getCurrentFallLocation(mob);
+        final FellFromLocation fallLocation = FellFromLocation.getCurrentFellFromLocation(mob);
         return createCombatEntry(
             ((CraftDamageSource) damageSource).getHandle(),
             damage,
@@ -131,17 +133,17 @@ public class PaperServerInternalAPIBridge implements InternalAPIBridge {
     private CombatEntry createCombatEntry(
         final net.minecraft.world.damagesource.DamageSource damageSource,
         final float damage,
-        final net.minecraft.world.damagesource.@Nullable FallLocation fallLocation,
+        final net.minecraft.world.damagesource.@Nullable FellFromLocation fellFromLocation,
         final float fallDistance
     ) {
         return new PaperCombatEntryWrapper(new net.minecraft.world.damagesource.CombatEntry(
-            damageSource, damage, fallLocation, fallDistance
+            damageSource, damage, fellFromLocation, fallDistance
         ));
     }
 
     @Override
     public Predicate<CommandSourceStack> restricted(final Predicate<CommandSourceStack> predicate, final boolean restricted) {
-        record RestrictedPredicate(Predicate<CommandSourceStack> predicate, @Override boolean restricted) implements Predicate<CommandSourceStack>, Commands.RestrictedMarker {
+        record RestrictedPredicate(Predicate<CommandSourceStack> predicate, @Override boolean restricted) implements Predicate<CommandSourceStack>, SuggestionBox.RestrictedMarker {
             @Override
             public boolean test(final CommandSourceStack commandSourceStack) {
                 return this.predicate.test(commandSourceStack);
@@ -304,5 +306,11 @@ public class PaperServerInternalAPIBridge implements InternalAPIBridge {
         }
 
         return offers;
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    @Override
+    public Predicate<CommandSourceStack> hasPermission(final String permission) {
+        return new BukkitPermissionPredicate(permission);
     }
 }

@@ -1,12 +1,12 @@
 package org.bukkit.tag;
 
 import io.papermc.paper.annotation.MinecraftVersionDependent;
+import java.util.Objects;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.damage.DamageType;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Vanilla {@link DamageType} {@link Tag tags}.
@@ -47,6 +47,8 @@ public final class DamageTypeTags {
 
     public static final Tag<DamageType> CAN_BREAK_ARMOR_STAND = getTag("can_break_armor_stand");
 
+    public static final Tag<DamageType> CANNOT_HURT_PERCHING_ENDER_DRAGON = getTag("cannot_hurt_perching_ender_dragon");
+
     public static final Tag<DamageType> DAMAGES_HELMET = getTag("damages_helmet");
 
     public static final Tag<DamageType> IGNITES_ARMOR_STANDS = getTag("ignites_armor_stands");
@@ -70,6 +72,8 @@ public final class DamageTypeTags {
     public static final Tag<DamageType> MACE_SMASH = getTag("mace_smash");
 
     public static final Tag<DamageType> NO_ANGER = getTag("no_anger");
+
+    public static final Tag<DamageType> NO_HURT_SOUND = getTag("no_hurt_sound");
 
     public static final Tag<DamageType> NO_IMPACT = getTag("no_impact");
 
@@ -100,9 +104,11 @@ public final class DamageTypeTags {
     @ApiStatus.Internal
     public static final String REGISTRY_DAMAGE_TYPES = "damage_types";
 
-    @Nullable
-    private static Tag<DamageType> getTag(String key) {
-        return Bukkit.getTag(REGISTRY_DAMAGE_TYPES, NamespacedKey.minecraft(key), DamageType.class);
+    private static Tag<DamageType> getTag(final String key) {
+        return Objects.requireNonNull(
+            Bukkit.getTag(REGISTRY_DAMAGE_TYPES, NamespacedKey.minecraft(key), DamageType.class),
+            () -> "Missing vanilla damage type tag minecraft:" + key
+        );
     }
 
     private DamageTypeTags() {
