@@ -22,10 +22,10 @@ See https://github.com/Tuinity/Moonrise
 
 diff --git a/ca/spottedleaf/moonrise/common/misc/NearbyPlayers.java b/ca/spottedleaf/moonrise/common/misc/NearbyPlayers.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..fff7a796a61542213bdaa417d44e25cd05f7e774
+index 0000000000000000000000000000000000000000..68b8f9130c621ae1bd08e143c80d9122bf6967ad
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/common/misc/NearbyPlayers.java
-@@ -0,0 +1,273 @@
+@@ -0,0 +1,274 @@
 +package ca.spottedleaf.moonrise.common.misc;
 +
 +import ca.spottedleaf.moonrise.common.PlatformHooks;
@@ -219,6 +219,7 @@ index 0000000000000000000000000000000000000000..fff7a796a61542213bdaa417d44e25cd
 +                final ReferenceList<ServerPlayer> players = (this.players[idx] = new ReferenceList<>(EMPTY_PLAYERS_ARRAY));
 +                this.nearbyPlayers.directByChunk[idx].put(this.chunkKey, players);
 +                players.add(player);
++
 +                return;
 +            }
 +
@@ -6105,10 +6106,10 @@ index 0000000000000000000000000000000000000000..003a857e70ead858e8437e3c1bfaf22f
 +}
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42513c0181
+index 0000000000000000000000000000000000000000..213f0627885828f717431c5e8fb54c23e45d32ba
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/player/RegionizedPlayerChunkLoader.java
-@@ -0,0 +1,1104 @@
+@@ -0,0 +1,1096 @@
 +package ca.spottedleaf.moonrise.patches.chunk_system.player;
 +
 +import ca.spottedleaf.concurrentutil.util.ConcurrentUtil;
@@ -6639,12 +6640,6 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +            }
 +        };
 +
-+        private static boolean wantChunkLoaded(final int centerX, final int centerZ, final int chunkX, final int chunkZ,
-+                                               final int sendRadius) {
-+            // expect sendRadius to be = 1 + target viewable radius
-+            return ChunkTrackingView.isWithinDistance(centerX, centerZ, sendRadius, chunkX, chunkZ, true);
-+        }
-+
 +        private static int getClientViewDistance(final ServerPlayer player) {
 +            final Integer vd = player.requestedViewDistance();
 +            return vd == null ? -1 : Math.max(0, vd.intValue());
@@ -6667,7 +6662,7 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +                                               final int playerSendViewDistance, final int worldSendViewDistance) {
 +            return Math.min(
 +                loadViewDistance - 1,
-+                playerSendViewDistance < 0 ? (!PlatformHooks.get().configAutoConfigSendDistance() || clientViewDistance < 0 ? (worldSendViewDistance < 0 ? (loadViewDistance - 1) : worldSendViewDistance) : clientViewDistance + 1) : playerSendViewDistance
++                playerSendViewDistance < 0 ? (!PlatformHooks.get().configAutoConfigSendDistance() || clientViewDistance < 0 ? (worldSendViewDistance < 0 ? (loadViewDistance - 1) : worldSendViewDistance) : Math.max(2, clientViewDistance)) : playerSendViewDistance
 +            );
 +        }
 +
@@ -6737,12 +6732,14 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +            return configLimit;
 +        }
 +
++        private static boolean wantChunkSent(final int centerX, final int centerZ, final int chunkX, final int chunkZ,
++                                             final int sendRadius) {
++            // sendRadius is the view distance, includeNeighbors adds the extra ring as Vanilla does
++            return ChunkTrackingView.isWithinDistance(centerX, centerZ, sendRadius, chunkX, chunkZ, true);
++        }
++
 +        private boolean wantChunkSent(final int chunkX, final int chunkZ) {
-+            final int dx = this.lastChunkX - chunkX;
-+            final int dz = this.lastChunkZ - chunkZ;
-+            return (Math.max(Math.abs(dx), Math.abs(dz)) <= (this.lastSendDistance + 1)) && wantChunkLoaded(
-+                this.lastChunkX, this.lastChunkZ, chunkX, chunkZ, this.lastSendDistance
-+            );
++            return wantChunkSent(this.lastChunkX, this.lastChunkZ, chunkX, chunkZ, this.lastSendDistance);
 +        }
 +
 +        private boolean wantChunkTicked(final int chunkX, final int chunkZ) {
@@ -7114,14 +7111,10 @@ index 0000000000000000000000000000000000000000..c580c4b3e4b8aeedc01a413f15104f42
 +                final int chunkZ = dz + currentChunkZ;
 +                final long chunk = CoordinateUtils.getChunkKey(chunkX, chunkZ);
 +                final int squareDistance = Math.max(Math.abs(dx), Math.abs(dz));
-+                final int manhattanDistance = Math.abs(dx) + Math.abs(dz);
++                //final int manhattanDistance = Math.abs(dx) + Math.abs(dz);
 +
-+                // since chunk sending is not by radius alone, we need an extra check here to account for
-+                // everything <= sendDistance
-+                // Note: Vanilla may want to send chunks outside the send view distance, so we do need
-+                // the dist <= view check
-+                final boolean sendChunk = (squareDistance <= (sendViewDistance + 1))
-+                    && wantChunkLoaded(currentChunkX, currentChunkZ, chunkX, chunkZ, sendViewDistance);
++                // wantChunkSent already limits the send area to sendViewDistance + 1 (Vanilla's outer ring)
++                final boolean sendChunk = wantChunkSent(currentChunkX, currentChunkZ, chunkX, chunkZ, sendViewDistance);
 +                final boolean sentChunk = sendChunk ? this.sentChunks.contains(chunk) : this.sentChunks.remove(chunk);
 +
 +                if (!sendChunk && sentChunk) {
@@ -10473,10 +10466,10 @@ index 0000000000000000000000000000000000000000..7f75cc224d1dea04405f19880b6a1b57
 +}
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/NewChunkHolder.java b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/NewChunkHolder.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..1dc745d058d605dde0d10dea82c31b3303d670be
+index 0000000000000000000000000000000000000000..fbd881c0c96c940223614c7e07847555ab7b63f7
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/NewChunkHolder.java
-@@ -0,0 +1,1992 @@
+@@ -0,0 +1,1997 @@
 +package ca.spottedleaf.moonrise.patches.chunk_system.scheduling;
 +
 +import ca.spottedleaf.concurrentutil.completable.CallbackCompletable;
@@ -10578,6 +10571,11 @@ index 0000000000000000000000000000000000000000..1dc745d058d605dde0d10dea82c31b33
 +                ret.setTransient(transientChunk);
 +
 +                ((ChunkSystemServerLevel)this.world).moonrise$getEntityLookup().entitySectionLoad(this.chunkX, this.chunkZ, ret);
++
++                if (transientChunk) {
++                    // no entity data load occurs for transient chunks, so we must check unload here
++                    this.checkUnload();
++                }
 +            } else {
 +                // transientChunk = false here
 +                ret = this.entityChunk;
@@ -19371,6 +19369,119 @@ index 0000000000000000000000000000000000000000..44831fc18efb7534dc6e4822f3c9b5cd
 +) {
 +
 +}
+diff --git a/ca/spottedleaf/moonrise/patches/collisions/shape/ShapeInterner.java b/ca/spottedleaf/moonrise/patches/collisions/shape/ShapeInterner.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..19acd487c16252a5fe7cf964193d7d5747593a65
+--- /dev/null
++++ b/ca/spottedleaf/moonrise/patches/collisions/shape/ShapeInterner.java
+@@ -0,0 +1,107 @@
++package ca.spottedleaf.moonrise.patches.collisions.shape;
++
++import it.unimi.dsi.fastutil.Hash;
++import it.unimi.dsi.fastutil.HashCommon;
++import it.unimi.dsi.fastutil.objects.ObjectOpenCustomHashSet;
++import net.minecraft.world.phys.shapes.ArrayVoxelShape;
++import net.minecraft.world.phys.shapes.CubeVoxelShape;
++import net.minecraft.world.phys.shapes.Shapes;
++import net.minecraft.world.phys.shapes.VoxelShape;
++import java.util.Arrays;
++
++/**
++ * Deduplicates block state shapes. Shapes are only considered equal if they are of the same class and have
++ * identical coordinates and voxel data, as the behavior of shape operations (such as collide) depends on the
++ * coordinate grid and not just on the geometry.
++ */
++public final class ShapeInterner {
++
++    private static final Hash.Strategy<VoxelShape> STRUCTURAL_STRATEGY = new Hash.Strategy<>() {
++        @Override
++        public int hashCode(final VoxelShape shape) {
++            if (shape == null) {
++                return 0;
++            }
++
++            final CachedShapeData data = ((CollisionVoxelShape)shape).moonrise$getCachedVoxelData();
++            final CollisionVoxelShape collisionShape = (CollisionVoxelShape)shape;
++
++            int hash = shape.getClass().hashCode();
++            hash = 31 * hash + data.sizeX();
++            hash = 31 * hash + data.sizeY();
++            hash = 31 * hash + data.sizeZ();
++            hash = 31 * hash + Arrays.hashCode(data.voxelSet());
++            hash = 31 * hash + hashCoords(collisionShape.moonrise$rootCoordinatesX(), collisionShape.moonrise$offsetX());
++            hash = 31 * hash + hashCoords(collisionShape.moonrise$rootCoordinatesY(), collisionShape.moonrise$offsetY());
++            hash = 31 * hash + hashCoords(collisionShape.moonrise$rootCoordinatesZ(), collisionShape.moonrise$offsetZ());
++
++            return HashCommon.mix(hash);
++        }
++
++        @Override
++        public boolean equals(final VoxelShape a, final VoxelShape b) {
++            if (a == b) {
++                return true;
++            }
++            if (a == null || b == null || a.getClass() != b.getClass()) {
++                return false;
++            }
++
++            final CachedShapeData dataA = ((CollisionVoxelShape)a).moonrise$getCachedVoxelData();
++            final CachedShapeData dataB = ((CollisionVoxelShape)b).moonrise$getCachedVoxelData();
++            final CollisionVoxelShape shapeA = (CollisionVoxelShape)a;
++            final CollisionVoxelShape shapeB = (CollisionVoxelShape)b;
++
++            return dataA.sizeX() == dataB.sizeX() && dataA.sizeY() == dataB.sizeY() && dataA.sizeZ() == dataB.sizeZ()
++                    && Arrays.equals(dataA.voxelSet(), dataB.voxelSet())
++                    && coordsEqual(shapeA.moonrise$rootCoordinatesX(), shapeA.moonrise$offsetX(), shapeB.moonrise$rootCoordinatesX(), shapeB.moonrise$offsetX())
++                    && coordsEqual(shapeA.moonrise$rootCoordinatesY(), shapeA.moonrise$offsetY(), shapeB.moonrise$rootCoordinatesY(), shapeB.moonrise$offsetY())
++                    && coordsEqual(shapeA.moonrise$rootCoordinatesZ(), shapeA.moonrise$offsetZ(), shapeB.moonrise$rootCoordinatesZ(), shapeB.moonrise$offsetZ());
++        }
++    };
++
++    // canonical instances are added first so that they are always the instance returned
++    private static final ObjectOpenCustomHashSet<VoxelShape> SHAPES = new ObjectOpenCustomHashSet<>(STRUCTURAL_STRATEGY);
++    static {
++        SHAPES.add(Shapes.empty());
++        SHAPES.add(Shapes.block());
++    }
++
++    private static int hashCoords(final double[] coords, final double offset) {
++        int hash = 1;
++        for (final double coord : coords) {
++            hash = 31 * hash + Long.hashCode(Double.doubleToLongBits(coord + offset));
++        }
++        return hash;
++    }
++
++    // compares the effective coordinates (coord + offset), as that is what all shape operations use
++    private static boolean coordsEqual(final double[] coordsA, final double offsetA, final double[] coordsB, final double offsetB) {
++        if (coordsA.length != coordsB.length) {
++            return false;
++        }
++        for (int i = 0; i < coordsA.length; ++i) {
++            if (Double.doubleToLongBits(coordsA[i] + offsetA) != Double.doubleToLongBits(coordsB[i] + offsetB)) {
++                return false;
++            }
++        }
++        return true;
++    }
++
++    /**
++     * Returns a shared shape structurally identical to the specified shape, or the specified shape if it
++     * may not be interned.
++     */
++    public static VoxelShape intern(final VoxelShape shape) {
++        // do not intern shape types we do not know, as they may carry extra state or behavior
++        if (shape == null || (shape.getClass() != ArrayVoxelShape.class && shape.getClass() != CubeVoxelShape.class)) {
++            return shape;
++        }
++
++        synchronized (SHAPES) {
++            return SHAPES.addOrGet(shape);
++        }
++    }
++
++    private ShapeInterner() {}
++}
 diff --git a/ca/spottedleaf/moonrise/patches/collisions/util/CollisionDirection.java b/ca/spottedleaf/moonrise/patches/collisions/util/CollisionDirection.java
 new file mode 100644
 index 0000000000000000000000000000000000000000..f62359e5d6aa9a9cdb015441dbdb6182dc302f02
@@ -26887,7 +26998,7 @@ index df28b83ab34b2e44a6ce2dbb903ef94db5496aaa..f961326218d56f1455df8d3b7b6079e2
          assert isValidNamespace(namespace);
          assert isValidPath(path);
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 99e07dc92a4d1c12687b80de4d5d519aa0d4f5e8..dab8e62fdf7225780570c03643c295ba37acb215 100644
+index 5f835b52630f22ecb031cda8380c3a74ccf0d132..870717fa9906eb6db73be2ddc7d0512bca724878 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -187,7 +187,7 @@ import net.minecraft.world.scores.ScoreboardSaveData;
@@ -27128,7 +27239,7 @@ index 99e07dc92a4d1c12687b80de4d5d519aa0d4f5e8..dab8e62fdf7225780570c03643c295ba
          this.tickFrame.end();
          this.recordEndOfTick(); // Paper - improve tick loop
          profiler.pop();
-@@ -2578,6 +2697,12 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -2573,6 +2692,12 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
          }
      }
  
@@ -27142,10 +27253,10 @@ index 99e07dc92a4d1c12687b80de4d5d519aa0d4f5e8..dab8e62fdf7225780570c03643c295ba
      // CraftBukkit start
      public boolean isDebugging() {
 diff --git a/net/minecraft/server/dedicated/DedicatedServer.java b/net/minecraft/server/dedicated/DedicatedServer.java
-index 78ad23d9b0f00bfe3ceb553a38b73b105be8597e..cf8c0249b89147d49f887b0659ec2229b66fe1c4 100644
+index 1f7ac3e98fbb281f536bd096803d52700a52a13a..c5718a87ea53be98b2cae5e2d77d96067f277311 100644
 --- a/net/minecraft/server/dedicated/DedicatedServer.java
 +++ b/net/minecraft/server/dedicated/DedicatedServer.java
-@@ -409,9 +409,9 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -412,9 +412,9 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
      }
  
      @Override
@@ -27157,7 +27268,7 @@ index 78ad23d9b0f00bfe3ceb553a38b73b105be8597e..cf8c0249b89147d49f887b0659ec2229
          this.notificationManager().serverSaveCompleted();
          return savedChunks;
      }
-@@ -531,7 +531,33 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
+@@ -534,7 +534,33 @@ public class DedicatedServer extends MinecraftServer implements ServerInterface
          this.handleConsoleInputs();
      }
  
@@ -27656,7 +27767,7 @@ index bf7132889c45e6cf5d8d0fc4d28c936c7ed8970e..08a958afee170691f24f0045ec8e8ee4
  
      @FunctionalInterface
 diff --git a/net/minecraft/server/level/ChunkMap.java b/net/minecraft/server/level/ChunkMap.java
-index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc568d5893d5 100644
+index bb3ad193e71ef1309f99e18a05734cff08a371b9..18bcdbbd30d700ed4c41258e420f33f3ac8efb67 100644
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
 @@ -120,10 +120,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
@@ -28341,8 +28452,8 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
      private static void dropChunk(final ServerPlayer player, final ChunkPos pos) {
 -        player.connection.chunkSender.dropChunk(player, pos);
 +        // Paper - rewrite chunk system
-+    }
-+
+     }
+ 
 +    // Paper start - rewrite chunk system
 +    @Override
 +    public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
@@ -28369,8 +28480,8 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
 +            ca.spottedleaf.moonrise.patches.chunk_system.io.MoonriseRegionFileIO.RegionFileType.CHUNK_DATA
 +        );
 +        return null;
-     }
- 
++    }
++
 +    @Override
 +    public CompletableFuture<Void> synchronize(final boolean flush) {
 +        try {
@@ -28677,7 +28788,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
                  trackedEntity.updatePlayers(this.level.players());
                  if (entity instanceof ServerPlayer player) {
                      this.updatePlayerStatus(player, true);
-@@ -1253,12 +991,64 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1253,12 +991,81 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          if (trackedEntity != null) {
              trackedEntity.broadcastRemoved();
          }
@@ -28720,6 +28831,23 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
 +                    continue;
 +                }
 +                ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$tick(((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkData().nearbyPlayers);
++            }
++        } finally {
++            this.iteratingTrackerEntities = false;
++        }
++    }
++
++    private void newSendEntityChanges() {
++        this.iteratingTrackerEntities = true;
++        try {
++            final ca.spottedleaf.moonrise.common.list.ReferenceList<net.minecraft.world.entity.Entity> trackerEntities = this.trackerEntities;
++            final Entity[] trackerEntitiesRaw = trackerEntities.getRawDataUnchecked();
++            for (int i = 0, len = trackerEntities.size(); i < len; ++i) {
++                final Entity entity = trackerEntitiesRaw[i];
++                final ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)entity).moonrise$getTrackedEntity();
++                if (tracker == null) {
++                    continue;
++                }
 +                if (((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerTrackedEntity)tracker).moonrise$hasPlayers()
 +                    || ((ca.spottedleaf.moonrise.patches.chunk_system.entity.ChunkSystemEntity)entity).moonrise$getChunkStatus().isOrAfter(FullChunkStatus.ENTITY_TICKING)) {
 +                    tracker.serverEntity.sendChanges();
@@ -28744,7 +28872,20 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
  
          List<ServerPlayer> movedPlayers = new ArrayList<>();
          List<ServerPlayer> players = this.level.players();
-@@ -1356,17 +1146,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1286,6 +1093,12 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+     }
+ 
+     protected void sendEntityChanges() {
++        // Paper start - optimise entity tracker
++        if (true) {
++            this.newSendEntityChanges();
++            return;
++        }
++        // Paper end - optimise entity tracker
+         for (ChunkMap.TrackedEntity trackedEntity : this.entityMap.values()) {
+             trackedEntity.sendChanges();
+         }
+@@ -1356,17 +1169,11 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
      }
  
      public void waitForLightBeforeSending(final ChunkPos centerChunk, final int chunkRadius) {
@@ -28764,7 +28905,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
              LevelChunk chunk = chunkHolder.getChunkToSend();
              if (chunk != null) {
                  consumer.accept(chunk);
-@@ -1374,14 +1158,21 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1374,14 +1181,21 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
      }
  
@@ -28788,7 +28929,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
          }
  
          @Override
-@@ -1395,7 +1186,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1395,7 +1209,7 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
      }
  
@@ -28797,7 +28938,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
          public final ServerEntity serverEntity;
          private final Entity entity;
          private final int range;
-@@ -1403,6 +1194,89 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1403,6 +1217,89 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          private boolean sectionPosChanged;
          public final Set<ServerPlayerConnection> seenBy = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Paper - Perf: optimise map impl
  
@@ -28887,7 +29028,7 @@ index bb3ad193e71ef1309f99e18a05734cff08a371b9..bbbe44cc4646447b18e72eeb2043bc56
          public TrackedEntity(final Entity entity, final int range, final UpdateInterval updateInterval, final boolean trackDelta) {
              this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, updateInterval, trackDelta, this, this.seenBy); // Paper
              this.entity = entity;
-@@ -1514,17 +1388,24 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
+@@ -1514,17 +1411,24 @@ public class ChunkMap extends SimpleRegionStorage implements ChunkHolder.PlayerP
          }
  
          private int getEffectiveRange() {
@@ -30128,7 +30269,7 @@ index 5cba24bff0adf1c302821429f9a607b7e41b6aba..9aa6271a91fb4b008af8c5f611c21339
      }
  }
 diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
-index 6a775ba9f50b6ab4c84731c7b296f52a4e62cff0..3bdf2eb60c7f04d7d8a8ec5f610fca3e32de8081 100644
+index 60b0c05791bc470916d2c10e52253e24150033f4..31bdc4af8b4e3312015f02d6b8e0019977d70d8d 100644
 --- a/net/minecraft/server/level/ServerEntity.java
 +++ b/net/minecraft/server/level/ServerEntity.java
 @@ -102,6 +102,11 @@ public class ServerEntity {
@@ -30144,7 +30285,7 @@ index 6a775ba9f50b6ab4c84731c7b296f52a4e62cff0..3bdf2eb60c7f04d7d8a8ec5f610fca3e
          List<Entity> passengers = this.entity.getPassengers();
          if (!passengers.equals(this.lastPassengers)) {
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac263f937112 100644
+index e24de8f105c9889b440c7ba482a0708ee22bb2a8..73b11ae5a52e760041ebe317470459b5b1dd848c 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
 @@ -183,7 +183,7 @@ import net.minecraft.world.waypoints.WaypointTransmitter;
@@ -30800,7 +30941,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
              return false;
          }
  
-@@ -2383,7 +2696,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2380,7 +2693,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                  }
              }
  
@@ -30809,7 +30950,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
              output.write(String.format(Locale.ROOT, "block_entity_tickers: %d\n", this.blockEntityTickers.size()));
              output.write(String.format(Locale.ROOT, "block_ticks: %d\n", this.getBlockTicks().count()));
              output.write(String.format(Locale.ROOT, "fluid_ticks: %d\n", this.getFluidTicks().count()));
-@@ -2401,13 +2714,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2398,13 +2711,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
          Path chunks = rootDir.resolve("chunks.csv");
  
          try (Writer output = Files.newBufferedWriter(chunks)) {
@@ -30825,7 +30966,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
          }
  
          Path entities = rootDir.resolve("entities.csv");
-@@ -2502,8 +2815,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2499,8 +2812,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
              Locale.ROOT,
              "players: %s, entities: %s [%s], block_entities: %d [%s], block_ticks: %d, fluid_ticks: %d, chunk_source: %s",
              this.players.size(),
@@ -30836,7 +30977,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
              this.blockEntityTickers.size(),
              getTypeCount(this.blockEntityTickers, TickingBlockEntity::getType),
              this.getBlockTicks().count(),
-@@ -2536,15 +2849,25 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2533,15 +2846,25 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      @Override
      public LevelEntityGetter<Entity> getEntities() {
          org.spigotmc.AsyncCatcher.catchOp("Chunk getEntities call"); // Spigot
@@ -30865,7 +31006,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
      }
  
      public void startTickingChunk(final LevelChunk levelChunk) {
-@@ -2561,8 +2884,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2558,8 +2881,8 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      public void waitForEntities(final ChunkPos centerChunk, final int radius) {
          List<ChunkPos> chunks = ChunkPos.rangeClosed(centerChunk, radius).toList();
@@ -30876,7 +31017,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
  
              for (ChunkPos chunk : chunks) {
                  if (!this.areEntitiesLoaded(chunk.pack())) {
-@@ -2581,32 +2904,42 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2578,32 +2901,42 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      @Override
      public void close() throws IOException {
          super.close();
@@ -30926,7 +31067,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
      }
  
      public boolean anyPlayerCloseEnoughForSpawning(final BlockPos pos) {
-@@ -2623,7 +2956,10 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2620,7 +2953,10 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      }
  
      public boolean canSpawnEntitiesInChunk(final ChunkPos pos) {
@@ -30938,7 +31079,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
      }
  
      @Override
-@@ -2661,7 +2997,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2658,7 +2994,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
      public CrashReportCategory fillReportDetails(final CrashReport report) {
          CrashReportCategory category = super.fillReportDetails(report);
          WeatherData weatherData = this.getWeatherData();
@@ -30948,7 +31089,7 @@ index 29463965a853f8fcf0afa2b5f7572c90c5c995bf..abe4e09d412818a5ab10f657f0e9ac26
              "Server weather",
              () -> String.format(
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 4153242388682bafd2696f912238bfb093ca7079..b11d5001061e264863bb74143f2d45acd1d4206b 100644
+index 50bcc1f6a69c13402da8b4c1f789c4c45f685695..d630684d7302717251b591764396bc4b5b3b7c87 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -214,7 +214,7 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
@@ -31684,7 +31825,7 @@ index 3271c83bd103bea9b9ffcd6882b52896ea4da770..f6601bc30fa37a309923ea9883b04233
                  PrepareSpawnTask.this.loadListener.updateFocus(this.spawnLevel.dimension(), spawnChunk);
              }
 diff --git a/net/minecraft/server/players/PlayerList.java b/net/minecraft/server/players/PlayerList.java
-index b8960484969381cefaf6d280a259876b04a4d279..dc1bb71fc7fb177e21b03daa1da01998fb44bd6d 100644
+index 3e0be8b781e221d0e31d3f7e31ed0698229d96c1..3abbcd26b6777cd4a3df5984ec09cdf03a74b52a 100644
 --- a/net/minecraft/server/players/PlayerList.java
 +++ b/net/minecraft/server/players/PlayerList.java
 @@ -986,8 +986,8 @@ public abstract class PlayerList {
@@ -32152,7 +32293,7 @@ index e3644ac93ffc2cfdc5e788456e9d54a9975272f3..6111ecdfaac7c003859040d49d91cc74
 +    // Paper end - block counting
  }
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index bef4dba70c6af66c076ca417f85cda7c304afdbf..288146a2c30cedd20973a8bca85b2d7f58aefef7 100644
+index 83ebbbff541c09f05a6a29081f413b3ba3318041..96ea45c5e5474adb5c16a86b349e5b3e3605fdab 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
 @@ -166,7 +166,7 @@ public abstract class Entity
@@ -34233,7 +34374,7 @@ index 818d4b20cecb54cf165ca8b71c9a5cc2cede5514..41867cbb4449aaaeb99f6e1d3f1237cd
  
      @Nullable ChunkAccess getChunkIfLoadedImmediately(int x, int z); // Paper - ifLoaded api (we need this since current impl blocks if the chunk is loading)
 diff --git a/net/minecraft/world/level/ServerExplosion.java b/net/minecraft/world/level/ServerExplosion.java
-index c4355f0b44d0e35a0491425950c142a5af04f26c..10ea751cc97187a5b4fd96cb806f924bce054c97 100644
+index e30fab2c9e7ee48046e35e5bda94935528a3fe6e..d3658417032d24d59f782ba97c8893e885ad7073 100644
 --- a/net/minecraft/world/level/ServerExplosion.java
 +++ b/net/minecraft/world/level/ServerExplosion.java
 @@ -52,6 +52,249 @@ public class ServerExplosion implements Explosion {
@@ -35253,7 +35394,7 @@ index edebec99f51dd9c693b78b841bc6216696034d8b..b929c801f269b8b9d9e4c9745bdb917b
  
      public void animateTick(final BlockState state, final Level level, final BlockPos pos, final RandomSource random) {
 diff --git a/net/minecraft/world/level/block/state/BlockBehaviour.java b/net/minecraft/world/level/block/state/BlockBehaviour.java
-index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..3aa41f1c54094e4c7a4f6e47c834ad94288a9207 100644
+index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..6f6e734f85459915f970652e56e6f2cf98a06904 100644
 --- a/net/minecraft/world/level/block/state/BlockBehaviour.java
 +++ b/net/minecraft/world/level/block/state/BlockBehaviour.java
 @@ -444,7 +444,7 @@ public abstract class BlockBehaviour implements FeatureElement {
@@ -35364,7 +35505,23 @@ index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..3aa41f1c54094e4c7a4f6e47c834ad94
              BlockBehaviour.Properties properties = owner.properties;
              this.lightEmission = properties.lightEmission.applyAsInt(this.asState());
              this.useShapeForLightOcclusion = owner.useShapeForLightOcclusion(this.asState());
-@@ -562,16 +652,84 @@ public abstract class BlockBehaviour implements FeatureElement {
+@@ -546,7 +636,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+             this.shapeExceedsCube = this.cache == null || this.cache.largeCollisionShape; // Paper - moved from actual method to here
+ 
+             this.legacySolid = this.calculateSolid();
+-            this.occlusionShape = this.canOcclude ? this.owner.getOcclusionShape(this.asState()) : Shapes.empty();
++            this.occlusionShape = this.canOcclude ? ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.owner.getOcclusionShape(this.asState())) : Shapes.empty(); // Paper - optimise collisions
+             this.solidRender = Block.isShapeFullBlock(this.occlusionShape);
+             if (this.occlusionShape.isEmpty()) {
+                 this.occlusionShapesByFace = EMPTY_OCCLUSION_SHAPES;
+@@ -556,22 +646,90 @@ public abstract class BlockBehaviour implements FeatureElement {
+                 this.occlusionShapesByFace = new VoxelShape[DIRECTIONS.length];
+ 
+                 for (Direction direction : DIRECTIONS) {
+-                    this.occlusionShapesByFace[direction.ordinal()] = this.occlusionShape.getFaceShape(direction);
++                    this.occlusionShapesByFace[direction.ordinal()] = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(this.occlusionShape.getFaceShape(direction)); // Paper - optimise collisions
+                 }
+             }
  
              this.propagatesSkylightDown = this.owner.propagatesSkylightDown(this.asState());
              this.lightDampening = this.owner.getLightDampening(this.asState());
@@ -35451,6 +35608,15 @@ index ae526c78eb5a1dbe8e21b9019357d33b9c4f00df..3aa41f1c54094e4c7a4f6e47c834ad94
  
          @Deprecated
          public boolean isSolid() {
+@@ -1006,7 +1164,7 @@ public abstract class BlockBehaviour implements FeatureElement {
+ 
+             private Cache(final BlockState state) {
+                 Block block = state.getBlock();
+-                this.collisionShape = block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty());
++                this.collisionShape = ca.spottedleaf.moonrise.patches.collisions.shape.ShapeInterner.intern(block.getCollisionShape(state, EmptyBlockGetter.INSTANCE, BlockPos.ZERO, CollisionContext.empty())); // Paper - optimise collisions
+                 if (!this.collisionShape.isEmpty() && state.hasOffsetFunction()) {
+                     throw new IllegalStateException(
+                         String.format(
 diff --git a/net/minecraft/world/level/block/state/StateDefinition.java b/net/minecraft/world/level/block/state/StateDefinition.java
 index 06b0422598aff301cba47fb3cb493bbc2765c263..de7cebfce0615cbb9b5ba87e5b72cecf7706c44f 100644
 --- a/net/minecraft/world/level/block/state/StateDefinition.java
@@ -38885,7 +39051,7 @@ index f199990114d961178136f47d0474be7795639fee..abd453a0d0976f261b2a60516beead37
  
      public record StructureData(HolderGetter.Provider registryAccess, CompoundTag structuresTag) {
 diff --git a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
-index b27a0966b0a05275f5d35d51181637dc0cdd4f2c..60e8a70c6b6de4fe9ccdb03ca640dd01c76de05c 100644
+index 26143aa876bedd430cb8721da9f3dedd465065a6..a38149e5483cb2d01a66aaa9bfd95c74c9141067 100644
 --- a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 +++ b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 @@ -18,25 +18,39 @@ import net.minecraft.util.datafix.DataFixTypes;

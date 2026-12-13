@@ -3,32 +3,25 @@ From: Jason Penilla <11360596+jpenilla@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 15:31:47 -0700
 Subject: [PATCH] Unload unused map data
 
-Map data was kept in memory from first use until server shutdown.
+Vanilla keeps map data loaded from first use until the server stops, and
+remembers lookups of missing maps just as long.
 
-Map data is now managed by MapDataCache. Each time map data is saved,
-maps that were not used since the previous save are unloaded, as long as
-no player carries or views them, no plugin changed their renderers (the
-renderers live on the MapView and would be lost), and their file is up
-to date. Missing map lookups are no longer cached forever either.
+Map data is now managed by MapDataCache. When map data is saved, maps that
+were not used since the previous save, including missing ones, are
+unloaded if no player holds them, their file is up to date, and their
+renderers allow it. Renderers live on the MapView and would be lost, so a
+map whose renderers a plugin changed stays loaded unless all of its plugin
+renderers allow unloading with MapRenderer#allowsMapUnload. Nothing is
+unloaded while autosave is disabled.
 
-Unloaded maps are kept weakly: while anything still references one, e.g.
-a plugin holding its MapView, it is loaded again as the same object
-instead of being read from disk, so MapViews held by plugins keep working
-without new API.
+Unloaded maps are kept weakly. While something still references one, such
+as a plugin holding its MapView, it is loaded again as the same object
+instead of being read from disk, so held MapViews keep working. Once it
+has been garbage collected, it is read from disk again and
+MapInitializeEvent is called for it again.
 
-MapDataCache is thread-safe, except for unloading, which runs on the
-thread that saves map data.
-
-Behaviour changes:
-- MapInitializeEvent is called again when a map is read from disk after
-  it was unloaded and collected.
-- MapInitializeEvent for a new map is called after the map is registered,
-  so getting the map in a listener returns it. Previously it was looked up
-  on disk, returning null, or a separate stale copy if an old file existed
-  for that id.
-- MapView setters now mark the map dirty. Changes made through them were
-  previously only saved if something else marked the map dirty.
-- Maps are not unloaded while autosave is disabled.
+MapDataCache is thread-safe, except for unloading, which runs on the thread
+that saves map data.
 
 diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.java
 index c68acfc3093b1cfa2d349325905b06c63c8ad332..3ea3d92e7ab4d521b2bb5a46f84dcaf5ffa88617 100644
@@ -50,10 +43,10 @@ index c68acfc3093b1cfa2d349325905b06c63c8ad332..3ea3d92e7ab4d521b2bb5a46f84dcaf5
 \ No newline at end of file
 diff --git a/io/papermc/paper/world/MapDataCache.java b/io/papermc/paper/world/MapDataCache.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..e721bae44bc871eea9a154c8d7427fd9d6f9bccc
+index 0000000000000000000000000000000000000000..513c39c82909a1ca8ec23b4d2a8d10ae8e083b5b
 --- /dev/null
 +++ b/io/papermc/paper/world/MapDataCache.java
-@@ -0,0 +1,256 @@
+@@ -0,0 +1,257 @@
 +package io.papermc.paper.world;
 +
 +import ca.spottedleaf.concurrentutil.lock.Notifier;
@@ -83,7 +76,8 @@ index 0000000000000000000000000000000000000000..e721bae44bc871eea9a154c8d7427fd9
 + *
 + * <p>Maps are unloaded by {@link #unloadUnused}, which runs before map data is saved. A map is unloaded when it was
 + * not used since the previous run and nothing holds it: no player carries or views it, and no plugin changed its
-+ * renderers (those live on the MapView and would be lost).</p>
++ * renderers (those live on the MapView and would be lost), unless the renderers allow unloading
++ * (see {@link org.bukkit.map.MapRenderer#allowsMapUnload()}).</p>
 + *
 + * <p>Since unloaded maps are not saved, the file of an unloaded map must stay up to date until it is collected:</p>
 + * <ul>
@@ -218,7 +212,7 @@ index 0000000000000000000000000000000000000000..e721bae44bc871eea9a154c8d7427fd9
 +
 +    private static boolean canUnload(final MapItemSavedData data) {
 +        synchronized (data) {
-+            return !data.isDirty() && data.carriedBy.isEmpty() && data.mapView.hasOnlyDefaultRenderer();
++            return !data.isDirty() && data.carriedBy.isEmpty() && data.mapView.renderersAllowUnload();
 +        }
 +    }
 +
@@ -311,7 +305,7 @@ index 0000000000000000000000000000000000000000..e721bae44bc871eea9a154c8d7427fd9
 +    }
 +}
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index c60e67e964cd24ecdc72d42d9449c8e269968932..3f517b8c8aececd3170e5a8a4c33aca746551488 100644
+index d70e4687e650327d81008eea07ace23aa9ecc066..db27068d4284a63ba7b2072e22e9fc15f45f8556 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -218,6 +218,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -331,10 +325,10 @@ index c60e67e964cd24ecdc72d42d9449c8e269968932..3f517b8c8aececd3170e5a8a4c33aca7
              this.savedDataStorage.saveAndJoin();
          } else {
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index f79bdc1bd421a9dfac0956aea9de0651db2b4b0a..063dc2cf6c81519168e73d5a9ec35b327ef2d67b 100644
+index 0bacb9bfb0fc0a5cace65dae3b1ee726ea29e9bf..063dc2cf6c81519168e73d5a9ec35b327ef2d67b 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -2569,37 +2569,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -2569,34 +2569,11 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
  
      @Override
      public @Nullable MapItemSavedData getMapData(final MapId id) {
@@ -364,12 +358,9 @@ index f79bdc1bd421a9dfac0956aea9de0651db2b4b0a..063dc2cf6c81519168e73d5a9ec35b32
      }
  
      public void setMapData(final MapId id, final MapItemSavedData data) {
--        // CraftBukkit start
--        data.id = id;
--        org.bukkit.event.server.MapInitializeEvent event = new org.bukkit.event.server.MapInitializeEvent(data.mapView);
--        event.callEvent();
--        // CraftBukkit end
+-        data.id = id; // CraftBukkit
 -        this.getServer().getDataStorage().set(MapItemSavedData.type(id), data);
+-        new org.bukkit.event.server.MapInitializeEvent(data.mapView).callEvent(); // CraftBukkit // Paper - Call after the map is registered, so getting the map in a listener returns it
 +        this.getServer().mapDataCache.set(id, data); // Paper - Unload unused map data
      }
  

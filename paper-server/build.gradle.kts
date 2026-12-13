@@ -91,11 +91,6 @@ if (project.providers.gradleProperty("publishDevBundle").isPresent) {
     }
 }
 
-val log4jPlugins = sourceSets.create("log4jPlugins")
-configurations.named(log4jPlugins.compileClasspathConfigurationName) {
-    extendsFrom(configurations.compileClasspath.get())
-}
-val alsoShade: Configuration = configurations.create("alsoShade")
 
 configurations.consumable("runtimeConfiguration") {
     attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
@@ -121,19 +116,9 @@ dependencies {
     implementation("ca.spottedleaf.leafpile:converter")
     implementation("ca.spottedleaf.leafpile:ioutil")
     implementation("org.jline:jline-terminal-ffm:4.7.1")
-    implementation("net.minecrell:terminalconsoleappender:1.3.0")
+    implementation(platform("io.papermc.pearl:pearl-bom:0.0.2"))
+    implementation("io.papermc.pearl:pearl-console-log4j")
     implementation("net.kyori:adventure-text-serializer-ansi")
-
-    /*
-      Required to add the missing Log4j2Plugins.dat file from log4j-core
-      which has been removed by Mojang. Without it, log4j has to classload
-      all its classes to check if they are plugins.
-      Scanning takes about 1-2 seconds so adding this speeds up the server start.
-     */
-    implementation("org.apache.logging.log4j:log4j-core:2.26.0")
-    log4jPlugins.annotationProcessorConfigurationName("org.apache.logging.log4j:log4j-core:2.26.0") // Needed to generate meta for our Log4j plugins
-    runtimeOnly(log4jPlugins.output)
-    alsoShade(log4jPlugins.output)
 
     implementation("com.velocitypowered:velocity-native:4.3.2-SNAPSHOT") {
         isTransitive = false
@@ -203,15 +188,6 @@ tasks.compileTestJava {
     options.compilerArgs.add("-parameters")
 }
 
-tasks.named<JavaCompile>(log4jPlugins.compileJavaTaskName) {
-    options.compilerArgs.addAll(
-        listOf(
-            "-Alog4j.graalvm.groupId=${project.group}",
-            "-Alog4j.graalvm.artifactId=${project.name}"
-        )
-    )
-}
-
 // Bump compile tasks to 1GB memory to avoid OOMs
 tasks.withType<JavaCompile>().configureEach {
     options.forkOptions.memoryMaximumSize = "1G"
@@ -224,20 +200,6 @@ val scanJarForBadCalls = tasks.register<io.papermc.paperweight.tasks.ScanJarForB
 }
 tasks.check {
     dependsOn(scanJarForBadCalls)
-}
-
-// Use TCA for console improvements
-tasks.jar {
-    val archiveOperations = services.archiveOperations
-    from(alsoShade.elements.map {
-        it.map { f ->
-            if (f.asFile.isFile) {
-                archiveOperations.zipTree(f.asFile)
-            } else {
-                f.asFile
-            }
-        }
-    })
 }
 
 tasks.test {

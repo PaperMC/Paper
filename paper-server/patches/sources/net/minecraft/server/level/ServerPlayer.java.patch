@@ -240,7 +240,7 @@
 +            this.containerUpdateDelay = this.level().paperConfig().tickRates.containerUpdate;
 +        }
 +        // Paper end - Configurable container update tick rate
-+        if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValid(this))) { // Paper - Prevent opening inventories when frozen
++        if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValidWithApi(this))) { // Paper - Prevent opening inventories when frozen; InventoryViewBuilder#validator
 +            this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
              this.containerMenu = this.inventoryMenu;
          }
@@ -252,8 +252,9 @@
 -            if (!this.isSpectator() || !this.touchingUnloadedChunk()) {
 +            if (this.valid && (!this.isSpectator() || !this.touchingUnloadedChunk())) { // Paper - don't tick dead players that are not in the world currently (pending respawn)
                  super.tick();
-                 if (!this.containerMenu.stillValid(this)) {
+-                if (!this.containerMenu.stillValid(this)) {
 -                    this.closeContainer();
++                if (!this.containerMenu.stillValidWithApi(this)) { // Paper - InventoryViewBuilder#validator
 +                    this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
                      this.containerMenu = this.inventoryMenu;
                  }

@@ -100,8 +100,18 @@ public final class CraftMapView implements MapView {
         FeatureHooks.markMapDirty(this.worldMap);
     }
 
-    public boolean hasOnlyDefaultRenderer() {
-        return this.renderers.size() == 1 && this.renderers.getFirst().getClass() == CraftMapRenderer.class;
+    // The default renderer allows unloading since it is added again when the map is read from disk, plugin renderers can opt in
+    public boolean renderersAllowUnload() {
+        if (this.renderers.isEmpty()) {
+            // The default renderer was removed and no renderer allows unloading
+            return false;
+        }
+        for (final MapRenderer renderer : this.renderers) {
+            if (renderer.getClass() != CraftMapRenderer.class && !renderer.allowsMapUnload()) {
+                return false;
+            }
+        }
+        return true;
     }
 
     @Override
@@ -116,7 +126,7 @@ public final class CraftMapView implements MapView {
             this.canvases.put(renderer, new WeakHashMap<>());
             renderer.initialize(this);
             if (this.worldMap.id != null) {
-                // Plugin renderers keep the map loaded, load it again in case it was just unloaded
+                // Plugin renderers can keep the map loaded, load it again in case it was just unloaded
                 FeatureHooks.markMapUsed(this.worldMap);
             }
         }
@@ -135,7 +145,7 @@ public final class CraftMapView implements MapView {
             }
             this.canvases.remove(renderer);
             if (this.worldMap.id != null) {
-                // Changed renderers keep the map loaded, load it again in case it was just unloaded
+                // Changed renderers can keep the map loaded, load it again in case it was just unloaded
                 FeatureHooks.markMapUsed(this.worldMap);
             }
             return true;

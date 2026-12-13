@@ -1,7 +1,8 @@
 package org.bukkit.craftbukkit.util;
 
 import ca.spottedleaf.moonrise.common.util.TickThread;
-import io.papermc.paper.log.LoggerShutdown;
+import io.papermc.paper.log.CustomLogManager;
+import io.papermc.pearl.console.log4j.ConsoleShutdown;
 import net.minecraft.server.MinecraftServer;
 
 public class ServerShutdownThread extends TickThread {
@@ -40,7 +41,8 @@ public class ServerShutdownThread extends TickThread {
             e.printStackTrace();
             // Paper end
         } finally {
-            LoggerShutdown.shutdownLogging();
+            CustomLogManager.forceReset();
+            ConsoleShutdown.shutdown();
         }
     }
 }
