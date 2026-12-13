@@ -1,0 +1,52 @@
+--- a/net/minecraft/core/dispenser/EmptyBucketDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/EmptyBucketDispenseBehavior.java
+@@ -18,10 +_,47 @@
+     @Override
+     public DispenseBehavior.DispenseResult execute(final BlockSource source, final ItemStack dispensed) {
+         if (dispensed.getItem() instanceof DispensibleContainerItem bucket) {
+-            BlockPos var6 = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
++            BlockPos var6 = source.pos().relative(source.state().getValue(DispenserBlock.FACING)); final BlockPos target = var6; // Paper - OBFHELPER
+             ServerLevel level = source.level();
++            // Paper start - dispense events
++            ItemStack dispenseItem = dispensed;
++            net.minecraft.world.level.block.state.BlockState state = level.getBlockState(target);
++            /* Taken from SolidBucketItem#emptyContents */
++            boolean willEmptyContentsSolidBucketItem = bucket instanceof net.minecraft.world.item.SolidBucketItem
++                && level.isInWorldBounds(target)
++                && state.isAir();
++            /* Taken from BucketItem#emptyContents */
++            boolean willEmptyBucketItem = bucket instanceof final net.minecraft.world.item.BucketItem bucketItem
++                && bucketItem.getContent() instanceof net.minecraft.world.level.material.FlowingFluid
++                && (
++                state.isAir() || state.canBeReplaced(bucketItem.getContent()) || (
++                    state.getBlock() instanceof net.minecraft.world.level.block.LiquidBlockContainer liquidBlockContainer
++                        && liquidBlockContainer.canPlaceLiquid(null, level, target, state, bucketItem.getContent().defaultFluidState())
++                )
++            );
++            if (willEmptyContentsSolidBucketItem || willEmptyBucketItem) {
++                org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
++                org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed.copyWithCount(1)); // Paper - single item in event
++
++                org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), org.bukkit.craftbukkit.util.CraftVector.toBukkit(target));
++                level.getCraftServer().getPluginManager().callEvent(event);
++
++                if (event.isCancelled()) return DispenseResult.stoppingFailure();
++
++                final ItemStack newItemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem()); // unwrap is safe here as the stack isn't mutated
++                if (!event.getItem().equals(craftItem)) {
++                    if (source.behaviourLookup().changedDispenseBehaviour(dispensed, newItemStack)) return DispenseResult.redispense(newItemStack.copy());
++                }
++
++                if (!(newItemStack.getItem() instanceof final DispensibleContainerItem newBucket)) {
++                    return DispenseResult.redispense(newItemStack.copy());
++                }
++                dispenseItem = newItemStack;
++                bucket = newBucket;
++            }
++            // Paper end - dispense events
+             if (bucket.emptyContents(null, level, var6, null)) {
+-                bucket.checkExtraContent(null, level, dispensed, var6);
++                bucket.checkExtraContent(null, level, dispenseItem, var6); // Paper - dispense events
+                 return DispenseBehavior.consumeWithRemainder(source, dispensed, new ItemStack(Items.BUCKET));
+             } else {
+                 return DispenseBehavior.DispenseResult.failure();

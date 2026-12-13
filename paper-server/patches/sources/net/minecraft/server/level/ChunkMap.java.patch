@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ChunkMap.java
 +++ b/net/minecraft/server/level/ChunkMap.java
-@@ -152,6 +_,33 @@
+@@ -147,6 +_,33 @@
      public int serverViewDistance;
      private final WorldGenContext worldGenContext;
  
@@ -34,29 +34,24 @@
      public ChunkMap(
          final ServerLevel level,
          final LevelStorageSource.LevelStorageAccess levelStorage,
-@@ -179,13 +_,19 @@
+@@ -172,8 +_,14 @@
          this.level = level;
-         RegistryAccess registryAccess = level.registryAccess();
+         HolderLookup.Provider registryAccess = level.registryAccess();
          long levelSeed = level.getSeed();
--        if (generator instanceof NoiseBasedChunkGenerator noiseGenerator) {
+-        this.randomState = RandomState.createForGenerator(registryAccess.lookupOrThrow(Registries.NOISE), levelSeed, generator, level);
+-        this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed);
 +        // CraftBukkit start - SPIGOT-7051: It's a rigged game! Use delegate for random state creation, otherwise it is not so random.
 +        ChunkGenerator randomGenerator = generator;
 +        if (randomGenerator instanceof org.bukkit.craftbukkit.generator.CustomChunkGenerator customChunkGenerator) {
 +            randomGenerator = customChunkGenerator.getDelegate();
 +        }
-+        if (randomGenerator instanceof NoiseBasedChunkGenerator noiseGenerator) {
-+            // CraftBukkit end
-             this.randomState = RandomState.create(noiseGenerator.generatorSettings().value(), registryAccess.lookupOrThrow(Registries.NOISE), levelSeed);
-         } else {
-             this.randomState = RandomState.create(NoiseGeneratorSettings.dummy(), registryAccess.lookupOrThrow(Registries.NOISE), levelSeed);
-         }
- 
--        this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed);
-+        this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed, level.spigotConfig); // Spigot
++        // CraftBukkit end
++        this.randomState = RandomState.createForGenerator(registryAccess.lookupOrThrow(Registries.NOISE), levelSeed, randomGenerator, level); // Paper - TODO - snapshot
++        this.chunkGeneratorState = generator.createState(registryAccess.lookupOrThrow(Registries.STRUCTURE_SET), this.randomState, levelSeed, level.paperConfig()); // Spigot
          this.mainThreadExecutor = mainThreadExecutor;
          ConsecutiveExecutor worldgen = new ConsecutiveExecutor(executor, "worldgen");
          this.chunkStatusListener = chunkStatusListener;
-@@ -212,6 +_,12 @@
+@@ -199,6 +_,12 @@
          this.chunksToEagerlySave.add(chunkPos.pack());
      }
  
@@ -69,7 +64,7 @@
      protected ChunkGenerator generator() {
          return this.worldGenContext.generator();
      }
-@@ -348,9 +_,9 @@
+@@ -335,9 +_,9 @@
              }
          });
          sb.append("Updating:").append(System.lineSeparator());
@@ -81,7 +76,7 @@
          CrashReport report = CrashReport.forThrowable(exception, "Chunk loading");
          CrashReportCategory category = report.addCategory("Chunk loading");
          category.setDetail("Details", details);
-@@ -386,6 +_,7 @@
+@@ -373,6 +_,7 @@
                  chunk.setTicketLevel(level);
              } else {
                  chunk = new ChunkHolder(ChunkPos.unpack(node), level, this.level, this.lightEngine, this::onLevelChange, this);
@@ -89,7 +84,7 @@
              }
  
              this.updatingChunkMap.put(node, chunk);
-@@ -413,8 +_,8 @@
+@@ -400,8 +_,8 @@
  
      protected void saveAllChunks(final boolean flushStorage) {
          if (flushStorage) {
@@ -100,7 +95,7 @@
                  .stream()
                  .filter(ChunkHolder::wasAccessibleSinceLastSave)
                  .peek(ChunkHolder::refreshAccessibility)
-@@ -440,7 +_,7 @@
+@@ -427,7 +_,7 @@
              this.nextChunkSaveTime.clear();
              long now = Util.getMillis();
  
@@ -109,7 +104,7 @@
                  this.saveChunkIfNeeded(chunk, now);
              }
          }
-@@ -461,6 +_,7 @@
+@@ -448,6 +_,7 @@
      public boolean hasWork() {
          return this.lightEngine.hasLightWork()
              || !this.pendingUnloads.isEmpty()
@@ -117,7 +112,7 @@
              || !this.updatingChunkMap.isEmpty()
              || this.poiManager.hasWork()
              || !this.toDrop.isEmpty()
-@@ -519,7 +_,11 @@
+@@ -506,7 +_,11 @@
                  this.scheduleUnload(pos, chunkHolder);
              } else {
                  ChunkAccess chunk = chunkHolder.getLatestChunk();
@@ -130,7 +125,7 @@
                      if (chunk instanceof LevelChunk levelChunk) {
                          levelChunk.setLoaded(false);
                      }
-@@ -532,7 +_,9 @@
+@@ -519,7 +_,9 @@
                      this.lightEngine.updateChunkStatus(chunk.getPos());
                      this.lightEngine.tryScheduleUpdate();
                      this.nextChunkSaveTime.remove(chunk.getPos().pack());
@@ -141,7 +136,7 @@
              }
          }, this.unloadQueue::add).whenComplete((ignored, throwable) -> {
              if (throwable != null) {
-@@ -843,7 +_,7 @@
+@@ -835,7 +_,7 @@
      }
  
      public int size() {
@@ -150,7 +145,7 @@
      }
  
      public net.minecraft.server.level.DistanceManager getDistanceManager() {
-@@ -870,10 +_,10 @@
+@@ -862,10 +_,10 @@
              .addColumn("fluid_ticks")
              .build(output);
  
@@ -165,25 +160,26 @@
              Optional<ChunkAccess> chunk = Optional.ofNullable(holder.getLatestChunk());
              Optional<LevelChunk> fullChunk = chunk.flatMap(
                  chunkAccess -> chunkAccess instanceof LevelChunk levelChunk ? Optional.of(levelChunk) : Optional.empty()
-@@ -922,14 +_,14 @@
+@@ -914,14 +_,15 @@
          return this.upgradeChunkTag(
              tag,
              -1,
 -            getChunkDataFixContextTag(this.level.dimension(), this.generator().getTypeNameForDataFixer()),
-+            getChunkDataFixContextTag(this.level.getTypeKey(), this.generator().getTypeNameForDataFixer()), // CraftBukkit
++            getChunkDataFixContextTag(this.level.dimension(), this.generator().getTypeNameForDataFixer(), this.level.getTypeKey()), // Paper - pass level stem
              SharedConstants.getCurrentVersion().dataVersion().version()
          );
      }
  
 -    public static CompoundTag getChunkDataFixContextTag(final ResourceKey<Level> dimension, final Optional<Identifier> generatorIdentifier) {
-+    public static CompoundTag getChunkDataFixContextTag(final ResourceKey<net.minecraft.world.level.dimension.LevelStem> stemKey, final Optional<Identifier> generatorIdentifier) { // CraftBukkit
++    public static CompoundTag getChunkDataFixContextTag(final ResourceKey<Level> dimension, final Optional<Identifier> generatorIdentifier, final ResourceKey<net.minecraft.world.level.dimension.LevelStem> stemKey) { // Paper - pass level stem
          CompoundTag contextTag = new CompoundTag();
 -        contextTag.putString("dimension", dimension.identifier().toString());
-+        contextTag.putString("dimension", stemKey.identifier().toString()); // CraftBukkit
++        contextTag.putString("dimension", stemKey.identifier().toString()); // Paper - pass level stem as dimension instead of passed dimension to run datafixers for non minecraft worlds.
++        contextTag.putString("level_identifier", dimension.identifier().toString()); // Paper - store dimension key for later lookup if needed.
          generatorIdentifier.ifPresent(identifier -> contextTag.putString("generator", identifier.toString()));
          return contextTag;
      }
-@@ -941,7 +_,7 @@
+@@ -933,7 +_,7 @@
              ChunkHolder holder = this.visibleChunkMap.get(spawnCandidateChunks.nextLong());
              if (holder != null) {
                  LevelChunk chunk = holder.getTickingChunk();
@@ -192,7 +188,7 @@
                      output.add(chunk);
                  }
              }
-@@ -961,8 +_,14 @@
+@@ -953,8 +_,14 @@
      }
  
      public boolean anyPlayerCloseEnoughForSpawning(final ChunkPos pos) {
@@ -208,7 +204,7 @@
      }
  
      public boolean anyPlayerCloseEnoughTo(final BlockPos pos, final int maxDistance) {
-@@ -978,8 +_,24 @@
+@@ -970,8 +_,24 @@
      }
  
      private boolean anyPlayerCloseEnoughForSpawningInternal(final ChunkPos pos) {
@@ -234,7 +230,7 @@
                  return true;
              }
          }
-@@ -996,7 +_,7 @@
+@@ -988,7 +_,7 @@
          Builder<ServerPlayer> builder = ImmutableList.builder();
  
          for (ServerPlayer player : this.playerMap.getAllPlayers()) {
@@ -243,7 +239,7 @@
                  builder.add(player);
              }
          }
-@@ -1004,13 +_,13 @@
+@@ -996,13 +_,13 @@
          return builder.build();
      }
  
@@ -259,7 +255,7 @@
      }
  
      private boolean playerIsCloseEnoughTo(final ServerPlayer player, final Vec3 pos, final int maxDistance) {
-@@ -1142,9 +_,19 @@
+@@ -1134,9 +_,19 @@
      }
  
      protected void addEntity(final Entity entity) {
@@ -277,9 +273,9 @@
              int range = type.clientTrackingRange() * 16;
 +            range = org.spigotmc.TrackingRange.getEntityTrackingRange(entity, range); // Spigot
              if (range != 0) {
-                 int updateInterval = type.updateInterval();
                  if (this.entityMap.containsKey(entity.getId())) {
-@@ -1168,6 +_,7 @@
+                     throw (IllegalStateException)DevUtil.pauseInIde(new IllegalStateException("Entity is already tracked!"));
+@@ -1160,6 +_,7 @@
      }
  
      protected void removeEntity(final Entity entity) {
@@ -287,20 +283,20 @@
          if (entity instanceof ServerPlayer player) {
              this.updatePlayerStatus(player, false);
  
-@@ -1328,10 +_,10 @@
-         private final Entity entity;
+@@ -1320,10 +_,10 @@
          private final int range;
          private SectionPos lastSectionPos;
+         private boolean sectionPosChanged;
 -        public final Set<ServerPlayerConnection> seenBy = Sets.newIdentityHashSet();
 +        public final Set<ServerPlayerConnection> seenBy = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>(); // Paper - Perf: optimise map impl
  
-         public TrackedEntity(final Entity entity, final int range, final int updateInterval, final boolean trackDelta) {
+         public TrackedEntity(final Entity entity, final int range, final UpdateInterval updateInterval, final boolean trackDelta) {
 -            this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, updateInterval, trackDelta, this);
 +            this.serverEntity = new ServerEntity(ChunkMap.this.level, entity, updateInterval, trackDelta, this, this.seenBy); // Paper
              this.entity = entity;
              this.range = range;
              this.lastSectionPos = SectionPos.of(entity);
-@@ -1378,6 +_,7 @@
+@@ -1370,6 +_,7 @@
          }
  
          public void removePlayer(final ServerPlayer player) {
@@ -308,18 +304,18 @@
              if (this.seenBy.remove(player.connection)) {
                  this.serverEntity.removePairing(player);
                  if (this.seenBy.isEmpty()) {
-@@ -1387,23 +_,47 @@
+@@ -1379,23 +_,47 @@
          }
  
          public void updatePlayer(final ServerPlayer player) {
 +            org.spigotmc.AsyncCatcher.catchOp("player tracker update"); // Spigot
              if (player != this.entity) {
 -                Vec3 deltaToPlayer = player.position().subtract(this.entity.position());
-+                // Paper start - remove allocation of Vec3D here
++                // Paper start - remove allocation of Vec3 here
 +                // Vec3 deltaToPlayer = player.position().subtract(this.entity.position());
 +                double deltaToPlayerX = player.getX() - this.entity.getX();
 +                double deltaToPlayerZ = player.getZ() - this.entity.getZ();
-+                // Paper end - remove allocation of Vec3D here
++                // Paper end - remove allocation of Vec3 here
                  int playerViewDistance = ChunkMap.this.getPlayerViewDistance(player);
                  double visibleRange = Math.min(this.getEffectiveRange(), playerViewDistance * 16);
 -                double distanceSquared = deltaToPlayer.x * deltaToPlayer.x + deltaToPlayer.z * deltaToPlayer.z;
@@ -359,7 +355,7 @@
                      }
                  } else {
                      this.removePlayer(player);
-@@ -1420,6 +_,7 @@
+@@ -1412,6 +_,7 @@
  
              for (Entity passenger : this.entity.getIndirectPassengers()) {
                  int passengerRange = passenger.getType().clientTrackingRange() * 16;

@@ -8,6 +8,7 @@ import io.papermc.paper.inventory.tooltip.TooltipContext;
 import io.papermc.paper.persistence.PaperPersistentDataContainerView;
 import io.papermc.paper.persistence.PersistentDataContainerView;
 import io.papermc.paper.util.MCUtil;
+import io.papermc.paper.util.converter.CodecConverter;
 import java.lang.invoke.MethodHandles;
 import java.lang.invoke.VarHandle;
 import java.util.ArrayList;
@@ -39,6 +40,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemInstance;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.component.ResolvableProfile;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
@@ -49,6 +51,7 @@ import org.bukkit.configuration.serialization.DelegateDeserialization;
 import org.bukkit.craftbukkit.CraftRegistry;
 import org.bukkit.craftbukkit.enchantments.CraftEnchantment;
 import org.bukkit.craftbukkit.entity.CraftLivingEntity;
+import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer;
 import org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
@@ -80,7 +83,7 @@ public final class CraftItemStack extends ItemStack {
         }
     }
 
-    private static CraftItemStack getCraftStack(final ItemStack bukkit) {
+    public static CraftItemStack getCraftStack(final ItemStack bukkit) {
         if (bukkit instanceof final CraftItemStack craftItemStack) {
             return craftItemStack;
         } else {
@@ -152,47 +155,16 @@ public final class CraftItemStack extends ItemStack {
         return ItemStackTemplate.fromNonEmptyStack(asNMSCopy(bukkit));
     }
 
-    public static net.minecraft.world.item.ItemStack copyNMSStack(net.minecraft.world.item.ItemStack original, int amount) {
-        net.minecraft.world.item.ItemStack stack = original.copy();
-        stack.setCount(amount);
-        return stack;
-    }
-
-    /**
-     * Copies the NMS stack to return as a strictly-Bukkit stack
-     */
-    private static ItemStack asBukkitCopy(net.minecraft.world.item.ItemStack original) {
-        // no such thing as a "strictly-Bukkit stack" anymore
-        // we copy the stack since it should be a complete copy not a mirror
-        return asCraftMirror(original.copy());
-    }
-
     public static ItemStack asBukkitCopy(ItemInstance original) {
         return switch (original) {
-            case ItemStackTemplate template -> asBukkitCopy(template.create());
-            case net.minecraft.world.item.ItemStack item -> asBukkitCopy(item);
+            case ItemStackTemplate template -> asBukkitMirror(template.create());
+            case net.minecraft.world.item.ItemStack item -> asBukkitMirror(item.copy());
             default -> throw new AssertionError();
         };
     }
 
-    public static CraftItemStack asCraftMirror(net.minecraft.world.item.ItemStack original) {
+    public static ItemStack asBukkitMirror(net.minecraft.world.item.ItemStack original) {
         return new CraftItemStack((original == null || original.isEmpty()) ? null : original);
-    }
-
-    public static CraftItemStack asCraftCopy(ItemStack original) {
-        if (original instanceof CraftItemStack) {
-            CraftItemStack stack = (CraftItemStack) original;
-            return new CraftItemStack(stack.handle == null ? null : stack.handle.copy());
-        }
-        return new CraftItemStack(original);
-    }
-
-    public static CraftItemStack asNewCraftStack(Item item) {
-        return CraftItemStack.asNewCraftStack(item, 1);
-    }
-
-    public static CraftItemStack asNewCraftStack(Item item, int amount) {
-        return new CraftItemStack(CraftItemType.minecraftToBukkit(item), amount, (short) 0, null);
     }
 
     public static ItemPredicate asCriterionConditionItem(ItemStack key) {
@@ -514,7 +486,6 @@ public final class CraftItemStack extends ItemStack {
             item.restorePatch(DataComponentPatch.EMPTY); // Paper - properly apply the new patch from itemmeta
             item.applyComponents(tag.build()); // Paper - properly apply the new patch from itemmeta
         }
-        // Paper - this is no longer needed
 
         return true;
     }
@@ -562,7 +533,7 @@ public final class CraftItemStack extends ItemStack {
     @Override
     public ItemStack withType(final Material type) {
         if (type == Material.AIR) {
-            return CraftItemStack.asCraftMirror(null);
+            return CraftItemStack.asBukkitMirror(null);
         }
 
         final net.minecraft.world.item.ItemStack copy = new net.minecraft.world.item.ItemStack(
@@ -573,7 +544,7 @@ public final class CraftItemStack extends ItemStack {
             copy.applyComponents(this.handle.getComponentsPatch());
         }
 
-        final CraftItemStack mirrored = CraftItemStack.asCraftMirror(copy);
+        final ItemStack mirrored = CraftItemStack.asBukkitMirror(copy);
         mirrored.setItemMeta(mirrored.getItemMeta());
         return mirrored;
     }
@@ -591,13 +562,15 @@ public final class CraftItemStack extends ItemStack {
     public @NotNull @Unmodifiable List<Component> computeTooltipLines(final TooltipContext tooltipContext, final Player player) {
         Preconditions.checkArgument(tooltipContext != null, "tooltipContext cannot be null");
         net.minecraft.world.item.ItemStack item = this.handle == null ? net.minecraft.world.item.ItemStack.EMPTY : this.handle;
-        net.minecraft.world.item.TooltipFlag.Default flag = tooltipContext.isAdvanced() ? net.minecraft.world.item.TooltipFlag.ADVANCED : net.minecraft.world.item.TooltipFlag.NORMAL;
+        TooltipFlag.Default flag = tooltipContext.isAdvanced() ? TooltipFlag.ADVANCED : TooltipFlag.NORMAL;
         if (tooltipContext.isCreative()) {
             flag = flag.asCreative();
         }
         final List<net.minecraft.network.chat.Component> lines = item.getTooltipLines(
-            net.minecraft.world.item.Item.TooltipContext.of(player == null ? CraftRegistry.getMinecraftRegistry() : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).getHandle().level().registryAccess()),
-            player == null ? null : ((org.bukkit.craftbukkit.entity.CraftPlayer) player).getHandle(), flag);
+            Item.TooltipContext.of(player == null ? CraftRegistry.getMinecraftRegistry() : ((CraftPlayer) player).getHandle().level().registryAccess()),
+            player == null ? null : ((CraftPlayer) player).getHandle(),
+            flag
+        );
         return lines.stream().map(PaperAdventure::asAdventure).toList();
     }
 
@@ -664,7 +637,7 @@ public final class CraftItemStack extends ItemStack {
         if (this.isEmpty()) {
             return null;
         }
-        return PaperDataComponentType.convertDataComponentValue(this.handle.getComponents(), (PaperDataComponentType.ValuedImpl<T, ?>) type);
+        return PaperDataComponentType.convertDataComponentValue(this.handle, (PaperDataComponentType.ValuedImpl<T, ?>) type);
     }
 
     @Override
@@ -700,8 +673,14 @@ public final class CraftItemStack extends ItemStack {
         this.setDataInternal((PaperDataComponentType.NonValuedImpl<?, ?>) type, null);
     }
 
-    private <A, V> void setDataInternal(final PaperDataComponentType<A, V> type, final A value) {
-        this.handle.set(type.getHandle(), type.getAdapter().toVanilla(value, type.getHolder()));
+    private <A, V> void setDataInternal(final PaperDataComponentType<A, V> type, final @Nullable A value) {
+        final V v = type.getConverter().toVanilla(value);
+        if (type.getConverter() instanceof final CodecConverter<V, A> codecConverter) {
+            codecConverter.validate(v, true).ifPresent(message -> {
+                throw new IllegalArgumentException("Failed to encode data component %s (%s)".formatted(type.getKey().asString(), message));
+            });
+        }
+        this.handle.set(type.getHandle(), v);
     }
 
     @Override

@@ -1,7 +1,7 @@
 --- a/net/minecraft/network/Connection.java
 +++ b/net/minecraft/network/Connection.java
 @@ -68,6 +_,11 @@
-     private final Queue<Consumer<Connection>> pendingActions = Queues.newConcurrentLinkedQueue();
+     private final Queue<Consumer<Connection>> pendingActions = new ConcurrentLinkedQueue<>();
      public Channel channel;
      public SocketAddress address;
 +    // Spigot start
@@ -12,10 +12,10 @@
      private volatile @Nullable PacketListener disconnectListener;
      private volatile @Nullable PacketListener packetListener;
      private @Nullable DisconnectionDetails disconnectionDetails;
-@@ -81,6 +_,44 @@
+@@ -80,6 +_,44 @@
+     private boolean handlingFault;
      private volatile @Nullable DisconnectionDetails delayedDisconnect;
      private @Nullable BandwidthDebugMonitor bandwidthDebugMonitor;
-     private @Nullable UUID intendedProfileId;
 +    public String hostname = ""; // CraftBukkit - add field
 +    public boolean handleConnectionDisconnectOnNextTick = false; // Paper - Force kill connection ticking
 +    // Paper start - NetworkClient implementation
@@ -57,7 +57,7 @@
  
      public Connection(final PacketFlow receiving) {
          this.receiving = receiving;
-@@ -91,6 +_,7 @@
+@@ -94,6 +_,7 @@
          super.channelActive(ctx);
          this.channel = ctx.channel();
          this.address = this.channel.remoteAddress();
@@ -65,7 +65,7 @@
          if (this.delayedDisconnect != null) {
              this.disconnect(this.delayedDisconnect);
          }
-@@ -102,15 +_,32 @@
+@@ -105,15 +_,45 @@
      }
  
      @Override
@@ -87,6 +87,19 @@
 +        }
 +        // Paper end - Handle large packets disconnecting client
          if (cause instanceof SkipPacketException) {
++            // Paper start - packet limiter
++            if (cause instanceof SkipPacketDecoderException && !this.stopReadingPackets) {
++                this.receivedPackets++;
++                if (this.allPacketCounts != null) {
++                    synchronized (this.PACKET_LIMIT_LOCK) {
++                        this.allPacketCounts.updateAndAdd(1, System.nanoTime());
++                        if (this.allPacketCounts.getRate() >= io.papermc.paper.configuration.GlobalConfiguration.get().packetLimiter.allPackets.maxPacketRate()) {
++                            this.killForPacketSpam();
++                        }
++                    }
++                }
++            }
++            // Paper end - packet limiter
              LOGGER.debug("Skipping packet due to errors", cause.getCause());
          } else {
              boolean isFirstFault = !this.handlingFault;
@@ -99,20 +112,23 @@
                      this.disconnect(Component.translatable("disconnect.timeout"));
                  } else {
                      Component reason = Component.translatable("disconnect.genericReason", "Internal Exception: " + cause);
-@@ -122,9 +_,11 @@
+@@ -125,6 +_,7 @@
                          details = new DisconnectionDetails(reason);
                      }
  
 +                    if (player != null) player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.ERRONEOUS_STATE; // Paper - Add API for quit reason
                      if (isFirstFault) {
                          LOGGER.debug("Failed to sent packet", cause);
--                        if (this.getSending() == PacketFlow.CLIENTBOUND) {
-+                        boolean doesDisconnectExist = this.packetListener.protocol() != ConnectionProtocol.STATUS && this.packetListener.protocol() != ConnectionProtocol.HANDSHAKING; // Paper
-+                        if (this.getSending() == PacketFlow.CLIENTBOUND && doesDisconnectExist) { // Paper
-                             Packet<?> packet = this.sendLoginDisconnect
-                                 ? new ClientboundLoginDisconnectPacket(reason)
-                                 : new ClientboundDisconnectPacket(reason);
-@@ -141,6 +_,7 @@
+                         Packet<?> disconnectPacket = null;
+@@ -141,7 +_,6 @@
+                         } else {
+                             this.disconnect(details);
+                         }
+-
+                         this.setReadOnly();
+                     } else {
+                         LOGGER.debug("Double fault", cause);
+@@ -150,6 +_,7 @@
                  }
              }
          }
@@ -120,7 +136,7 @@
      }
  
      @Override
-@@ -150,11 +_,60 @@
+@@ -159,11 +_,60 @@
              if (packetListener == null) {
                  throw new IllegalStateException("Received a packet before the packet listener was initialized");
              }
@@ -182,7 +198,7 @@
                  } catch (RejectedExecutionException ignored) {
                      this.disconnect(Component.translatable("multiplayer.disconnect.server_shutdown"));
                  } catch (ClassCastException exception) {
-@@ -344,10 +_,30 @@
+@@ -350,10 +_,30 @@
          }
      }
  
@@ -198,22 +214,23 @@
 +        }
 +        // Paper end - Buffer joins to world
          if (this.packetListener instanceof TickablePacketListener tickable) {
+-            tickable.tick();
 +            // Paper start - Buffer joins to world
 +            if (!(this.packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginPacketListener)
 +                || loginPacketListener.state != net.minecraft.server.network.ServerLoginPacketListenerImpl.State.VERIFYING
 +                || Connection.joinAttemptsThisTick++ < MAX_PER_TICK) {
-+            // Paper start - detailed watchdog information
-+            net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
-+            try {
-             tickable.tick();
-+            } finally {
-+                net.minecraft.network.PacketProcessor.packetProcessing.pop();
-+            } // Paper end - detailed watchdog information
++                // Paper start - detailed watchdog information
++                net.minecraft.network.PacketProcessor.packetProcessing.push(this.packetListener);
++                try {
++                    tickable.tick();
++                } finally {
++                    net.minecraft.network.PacketProcessor.packetProcessing.pop();
++                } // Paper end - detailed watchdog information
 +            } // Paper end - Buffer joins to world
          }
  
          if (!this.isConnected() && !this.disconnectionHandled) {
-@@ -355,7 +_,7 @@
+@@ -361,7 +_,7 @@
          }
  
          if (this.channel != null) {
@@ -222,7 +239,7 @@
          }
  
          if (this.tickCount++ % 20 == 0) {
-@@ -391,6 +_,7 @@
+@@ -397,6 +_,7 @@
      }
  
      public void disconnect(final DisconnectionDetails details) {
@@ -230,7 +247,15 @@
          if (this.channel == null) {
              this.delayedDisconnect = details;
          }
-@@ -543,6 +_,14 @@
+@@ -408,6 +_,7 @@
+     }
+ 
+     public void disconnectNonBlocking(final DisconnectionDetails details) {
++        this.preparing = false; // Spigot
+         if (this.channel == null) {
+             this.delayedDisconnect = details;
+         }
+@@ -568,10 +_,19 @@
          }
      }
  
@@ -244,16 +269,13 @@
 +
      public void setupCompression(final int threshold, final boolean validateDecompressed) {
          if (threshold >= 0) {
-             if (this.channel.pipeline().get(HandlerNames.DECOMPRESS) instanceof CompressionDecoder compressionDecoder) {
-@@ -556,6 +_,7 @@
-             } else {
-                 this.channel.pipeline().addAfter(HandlerNames.PREPENDER, HandlerNames.COMPRESS, new CompressionEncoder(threshold));
-             }
+             this.setupInboundCompression(threshold, validateDecompressed);
+             this.setupOutboundCompression(threshold);
 +            this.channel.pipeline().fireUserEventTriggered(io.papermc.paper.network.ConnectionEvent.COMPRESSION_THRESHOLD_SET); // Paper - Add Channel initialization listeners
          } else {
              if (this.channel.pipeline().get(HandlerNames.DECOMPRESS) instanceof CompressionDecoder) {
                  this.channel.pipeline().remove(HandlerNames.DECOMPRESS);
-@@ -564,6 +_,7 @@
+@@ -580,6 +_,7 @@
              if (this.channel.pipeline().get(HandlerNames.COMPRESS) instanceof CompressionEncoder) {
                  this.channel.pipeline().remove(HandlerNames.COMPRESS);
              }
@@ -261,7 +283,7 @@
          }
      }
  
-@@ -581,6 +_,26 @@
+@@ -621,6 +_,26 @@
                      );
                      disconnectListener.onDisconnect(details);
                  }
@@ -271,7 +293,7 @@
 +                    /* Player was logged in, either game listener or configuration listener */
 +                    final com.mojang.authlib.GameProfile profile = commonPacketListener.getOwner();
 +                    new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(),
-+                        profile.name(), ((InetSocketAddress) this.address).getAddress(), false).callEvent();
++                        profile.name(), this.address, false).callEvent();
 +                } else if (packetListener instanceof net.minecraft.server.network.ServerLoginPacketListenerImpl loginListener) {
 +                    /* Player is login stage */
 +                    switch (loginListener.state) {
@@ -279,9 +301,9 @@
 +                        case WAITING_FOR_DUPE_DISCONNECT:
 +                        case PROTOCOL_SWITCHING:
 +                        case ACCEPTED:
-+                            final com.mojang.authlib.GameProfile profile = loginListener.authenticatedProfile; /* Should be non-null at this stage */
++                            final com.mojang.authlib.GameProfile profile = loginListener.resolvedUserProfile; /* Should be non-null at this stage */
 +                            new com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent(profile.id(), profile.name(),
-+                                ((InetSocketAddress) this.address).getAddress(), false).callEvent();
++                                this.address, false).callEvent();
 +                    }
 +                }
 +                // Paper end - Add PlayerConnectionCloseEvent

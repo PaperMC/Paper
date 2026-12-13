@@ -4,19 +4,17 @@ import io.papermc.paper.datacomponent.BuildableDataComponent;
 import io.papermc.paper.datacomponent.DataComponentBuilder;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import net.kyori.adventure.key.Key;
+import org.bukkit.Sound;
 import org.bukkit.entity.EntityType;
 import org.bukkit.inventory.EquipmentSlot;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
  * Holds the equippable properties of an item.
  * @see io.papermc.paper.datacomponent.DataComponentTypes#EQUIPPABLE
  */
-@NullMarked
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface Equippable extends BuildableDataComponent<Equippable, Equippable.Builder> {
 
@@ -40,12 +38,12 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
     EquipmentSlot slot();
 
     /**
-     * Gets the equip sound key.
+     * Gets the equip sound.
      *
-     * @return the equip sound key
+     * @return the equip sound, or {@code null} if none
      */
     @Contract(pure = true)
-    Key equipSound();
+    @Nullable Sound equipSound();
 
     /**
      * Gets the asset id if present.
@@ -115,26 +113,25 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
     /**
      * Returns the sound that is played when shearing this equipment off an entity.
      *
-     * @return shear sound
+     * @return shear sound, or {@code null} if none
      */
     @Contract(pure = true)
-    Key shearSound();
+    @Nullable Sound shearSound();
 
     /**
      * Builder for {@link Equippable}.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface Builder extends DataComponentBuilder<Equippable> {
 
         /**
-         * Sets the equip sound key for this item.
+         * Sets the equip sound for this item.
          *
-         * @param sound the equip sound key
+         * @param sound the equip sound, or {@code null} for no sound
          * @return the builder for chaining
          */
         @Contract(value = "_ -> this", mutates = "this")
-        Builder equipSound(Key sound);
+        Builder equipSound(@Nullable Sound sound);
 
         /**
          * Sets the asset id for this item.
@@ -211,10 +208,10 @@ public interface Equippable extends BuildableDataComponent<Equippable, Equippabl
         /**
          * Sets the sound that is played when shearing this equipment off an entity.
          *
-         * @param shearSound the shear sound key
+         * @param shearSound the shear sound, or {@code null} for no sound
          * @return the builder for chaining
          */
         @Contract(value = "_ -> this", mutates = "this")
-        Builder shearSound(Key shearSound);
+        Builder shearSound(@Nullable Sound shearSound);
     }
 }

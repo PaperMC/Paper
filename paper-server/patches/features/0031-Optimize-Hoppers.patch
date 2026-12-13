@@ -48,10 +48,10 @@ index 0000000000000000000000000000000000000000..24a2090e068ad3c0d08705050944abdf
 +    }
 +}
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index b71f2e181334ad8646afb48c704c30b6f4a33ffd..68151ce05e7009f28dda0470c744920cbd5f4a27 100644
+index 42e2deb46728fae6a496fc3241fd824b8187aab0..d70e4687e650327d81008eea07ace23aa9ecc066 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
-@@ -1816,6 +1816,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
+@@ -1805,6 +1805,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
              level.hasPhysicsEvent = org.bukkit.event.block.BlockPhysicsEvent.getHandlerList().getRegisteredListeners().length > 0; // Paper - BlockPhysicsEvent
              level.hasEntityMoveEvent = io.papermc.paper.event.entity.EntityMoveEvent.getHandlerList().getRegisteredListeners().length > 0; // Paper - Add EntityMoveEvent
              level.updateLagCompensationTick(); // Paper - lag compensation
@@ -60,10 +60,10 @@ index b71f2e181334ad8646afb48c704c30b6f4a33ffd..68151ce05e7009f28dda0470c744920c
              profiler.push("tick");
  
 diff --git a/net/minecraft/world/item/ItemStack.java b/net/minecraft/world/item/ItemStack.java
-index a8da0c5b2f9b75216d6b93addabff744c6b10431..44a7590558fa73fb570f76ba7a4e7db1415d08f7 100644
+index f6bda735378900d16f3d20ec3f2e1a5bafe57b05..5268b541026efa740ea123f708a91c157d923637 100644
 --- a/net/minecraft/world/item/ItemStack.java
 +++ b/net/minecraft/world/item/ItemStack.java
-@@ -779,11 +779,17 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
+@@ -802,11 +802,17 @@ public final class ItemStack implements DataComponentHolder, ItemInstance {
      }
  
      public ItemStack copy() {
@@ -84,10 +84,10 @@ index a8da0c5b2f9b75216d6b93addabff744c6b10431..44a7590558fa73fb570f76ba7a4e7db1
          return copy;
      }
 diff --git a/net/minecraft/world/level/block/entity/BlockEntity.java b/net/minecraft/world/level/block/entity/BlockEntity.java
-index bb61b97a9619e76344bae5458bbdf2bc96e5494c..ae0df53c3be7ebcf48886adbedfaa2c071a94023 100644
+index ef920fb522bba4bfefda81f23dfe564570f2ce85..fd8227022d6dd8438ea6764bf1f5646e16394af7 100644
 --- a/net/minecraft/world/level/block/entity/BlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/BlockEntity.java
-@@ -39,6 +39,7 @@ import org.jspecify.annotations.Nullable;
+@@ -40,6 +40,7 @@ import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
  public abstract class BlockEntity implements DebugValueSource, TypedInstance<BlockEntityType<?>> {
@@ -95,16 +95,16 @@ index bb61b97a9619e76344bae5458bbdf2bc96e5494c..ae0df53c3be7ebcf48886adbedfaa2c0
      // CraftBukkit start - data containers
      private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
      public final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer;
-@@ -209,6 +210,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
+@@ -211,6 +212,7 @@ public abstract class BlockEntity implements DebugValueSource, TypedInstance<Blo
  
      public void setChanged() {
-         if (this.level != null) {
+         if (this.level != null && this.real) { // Paper - don't broadcast for fake block entities
 +            if (ignoreBlockEntityUpdates) return; // Paper - Perf: Optimize Hoppers
              setChanged(this.level, this.worldPosition, this.blockState);
          }
      }
 diff --git a/net/minecraft/world/level/block/entity/HopperBlockEntity.java b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
-index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a8963080cc5 100644
+index 54718e68efdd71c192fcdf799b2e0868ede157a9..c094f53b72811eb20873944a5cedeb1ab24337ee 100644
 --- a/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/HopperBlockEntity.java
 @@ -142,6 +142,43 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
@@ -166,7 +166,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
                  changed |= action.getAsBoolean();
              }
  
-@@ -179,67 +217,218 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -179,61 +217,210 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          return true;
      }
  
@@ -181,8 +181,10 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +
 +    private static boolean hopperPush(final Level level, final Container destination, final Direction direction, final HopperBlockEntity hopper) {
 +        skipPushModeEventFire = skipHopperEvents;
++        final long disallowedSlots = callPrepareTransferEvent(level, hopper, destination, true); // Paper - Add PrepareHopperTransferEvent
 +        boolean foundItem = false;
 +        for (int i = 0; i < hopper.getContainerSize(); ++i) {
++            if (isSlotDisallowed(disallowedSlots, i)) continue; // Paper - Add PrepareHopperTransferEvent
 +            final ItemStack item = hopper.getItem(i);
 +            if (!item.isEmpty()) {
 +                foundItem = true;
@@ -190,7 +192,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +                ItemStack movedItem = origItemStack;
 +
 +                final int originalItemCount = origItemStack.getCount();
-+                final int movedItemCount = Math.min(level.spigotConfig.hopperAmount, originalItemCount);
++                final int movedItemCount = Math.min(level.paperConfig().hopper.amount, originalItemCount);
 +                origItemStack.setCount(movedItemCount);
 +
 +                // We only need to fire the event once to give protection plugins a chance to cancel this event
@@ -217,10 +219,10 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +                }
 +                origItemStack.setCount(originalItemCount);
 +            }
-         }
-+        if (foundItem && level.paperConfig().hopper.cooldownWhenFull) { // Inventory was full - cooldown
-+            hopper.setCooldown(level.spigotConfig.hopperTransfer);
 +        }
++        if (foundItem && level.paperConfig().hopper.cooldownWhenFull) { // Inventory was full - cooldown
++            hopper.setCooldown(level.paperConfig().tickRates.hopperTransfer);
+         }
 +        return false;
 +    }
  
@@ -230,8 +232,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +    private static boolean hopperPull(final Level level, final Hopper hopper, final Container container, ItemStack origItemStack, final int i) {
 +        ItemStack movedItem = origItemStack;
 +        final int originalItemCount = origItemStack.getCount();
-+        final int movedItemCount = Math.min(level.spigotConfig.hopperAmount, originalItemCount);
-+        container.setChanged(); // original logic always marks source inv as changed even if no move happens.
++        final int movedItemCount = Math.min(level.paperConfig().hopper.amount, originalItemCount);
 +        movedItem.setCount(movedItemCount);
 +
 +        if (!skipPullModeEventFire) {
@@ -243,27 +244,8 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +                // site for IMIE did not exhibit the same behavior
 +                return true;
 +            }
-         }
- 
--        for (int slot = 0; slot < self.getContainerSize(); slot++) {
--            ItemStack itemStack = self.getItem(slot);
--            if (!itemStack.isEmpty()) {
--                int originalCount = itemStack.getCount();
--                // CraftBukkit start - Call event when pushing items into other inventories
--                ItemStack original = itemStack.copy();
--                org.bukkit.craftbukkit.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(
--                    self.removeItem(slot, level.spigotConfig.hopperAmount)
--                ); // Spigot
--
--                org.bukkit.inventory.Inventory destinationInventory;
--                // Have to special case large chests as they work oddly
--                if (container instanceof final net.minecraft.world.CompoundContainer compoundContainer) {
--                    destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
--                } else if (container.getOwner() != null) {
--                    destinationInventory = container.getOwner().getInventory();
--                } else {
--                    destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventory(container);
--                }
++        }
++
 +        final ItemStack remainingItem = addItem(container, hopper, movedItem, null);
 +        final int remainingItemCount = remainingItem.getCount();
 +        if (remainingItemCount != movedItemCount) {
@@ -281,10 +263,39 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +        }
 +        origItemStack.setCount(originalItemCount);
 +
++        Container updatedContainer = container;
++        if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
++            updatedContainer = i >= compoundContainer.container1.getContainerSize() ? compoundContainer.container2 : compoundContainer.container1;
++        }
++        updatedContainer.setChanged();
++
 +        if (level.paperConfig().hopper.cooldownWhenFull) {
 +            applyCooldown(hopper);
-+        }
-+
+         }
+ 
+-        final long disallowedSlots = callPrepareTransferEvent(level, self, container, true); // Paper - Add PrepareHopperTransferEvent
+-        for (int slot = 0; slot < self.getContainerSize(); slot++) {
+-            if (isSlotDisallowed(disallowedSlots, slot)) continue; // Paper - Add PrepareHopperTransferEvent
+-            ItemStack itemStack = self.getItem(slot);
+-            if (!itemStack.isEmpty()) {
+-                int originalCount = itemStack.getCount();
+-                // CraftBukkit start - Call event when pushing items into other inventories
+-                ItemStack original = itemStack.copy();
+-                org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(
+-                    self.removeItem(slot, level.spigotConfig.hopperAmount) // Spigot
+-                );
+-
+-                final org.bukkit.inventory.Inventory destinationInventory = getInventory(container); // Paper - Add PrepareHopperTransferEvent
+-
+-                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
+-                    self.getOwner().getInventory(),
+-                    oitemstack,
+-                    destinationInventory,
+-                    true
+-                );
+-                if (!event.callEvent()) {
+-                    self.setItem(slot, original);
+-                    self.setCooldown(level.spigotConfig.hopperTransfer); // Delay hopper checks // Spigot
 +        return false;
 +    }
 +
@@ -293,7 +304,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +        final org.bukkit.inventory.Inventory destinationInventory = getInventory(destination);
 +        final io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent event = new io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent(
 +            hopper.getOwner(false).getInventory(),
-+            org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemStack),
++            org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemStack),
 +            destinationInventory,
 +            true
 +        );
@@ -319,7 +330,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +        final org.bukkit.inventory.Inventory destination = getInventory(hopper);
 +
 +        // Mirror is safe as no plugins ever use this item
-+        final io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent event = new io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent(sourceInventory, org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(itemstack), destination, false);
++        final io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent event = new io.papermc.paper.event.inventory.PaperInventoryMoveItemEvent(sourceInventory, org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(itemstack), destination, false);
 +        final boolean result = event.callEvent();
 +        if (!event.calledGetItem && !event.calledSetItem) {
 +            skipPullModeEventFire = true;
@@ -336,36 +347,12 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +        }
 +    }
 +
-+    private static org.bukkit.inventory.Inventory getInventory(final Container container) {
-+        final org.bukkit.inventory.Inventory sourceInventory;
-+        if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
-+            // Have to special-case large chests as they work oddly
-+            sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
-+        } else if (container instanceof BlockEntity blockEntity) {
-+            sourceInventory = blockEntity.getOwner(false).getInventory();
-+        } else if (container.getOwner() != null) {
-+            sourceInventory = container.getOwner().getInventory();
-+        } else {
-+            sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventory(container);
-+        }
-+        return sourceInventory;
-+    }
-+
 +    private static void applyCooldown(final Hopper hopper) {
 +        if (hopper instanceof HopperBlockEntity blockEntity && blockEntity.getLevel() != null) {
-+            blockEntity.setCooldown(blockEntity.getLevel().spigotConfig.hopperTransfer);
++            blockEntity.setCooldown(blockEntity.getLevel().paperConfig().tickRates.hopperTransfer);
 +        }
 +    }
- 
--                org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
--                    self.getOwner().getInventory(),
--                    oitemstack,
--                    destinationInventory,
--                    true
--                );
--                if (!event.callEvent()) {
--                    self.setItem(slot, original);
--                    self.setCooldown(level.spigotConfig.hopperTransfer); // Delay hopper checks // Spigot
++
 +    private static boolean allMatch(Container container, Direction direction, java.util.function.BiPredicate<ItemStack, Integer> test) {
 +        if (container instanceof WorldlyContainer worldlyContainer) {
 +            for (int slot : worldlyContainer.getSlotsForFace(direction)) {
@@ -401,29 +388,29 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +            for (int slot : worldlyContainer.getSlotsForFace(direction)) {
 +                if (test.test(container.getItem(slot), slot)) {
 +                    return true;
-+                }
-+            }
+                 }
+             }
 +        } else {
 +            int size = container.getContainerSize();
 +            for (int slot = 0; slot < size; slot++) {
 +                if (test.test(container.getItem(slot), slot)) {
 +                    return true;
-                 }
-             }
-         }
++                }
++            }
++        }
 +        return true;
 +    }
 +    private static final java.util.function.BiPredicate<ItemStack, Integer> STACK_SIZE_TEST = (itemStack, _) -> itemStack.getCount() >= itemStack.getMaxStackSize();
 +    private static final java.util.function.BiPredicate<ItemStack, Integer> IS_EMPTY_TEST = (itemStack, _) -> itemStack.isEmpty();
 +    // Paper end - Perf: Optimize Hoppers
- 
--        return false;
++
 +    private static boolean ejectItems(final Level level, final BlockPos blockPos, final HopperBlockEntity self) {
 +        Container container = getAttachedContainer(level, blockPos, self);
 +        if (container == null) {
 +            return false;
-+        }
-+
+         }
+ 
+-        return false;
 +        Direction direction = self.facing.getOpposite();
 +        if (isFullContainer(container, direction)) {
 +            return false;
@@ -432,35 +419,38 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
 +        return hopperPush(level, container, direction, self); // Paper - Perf: Optimize Hoppers
      }
  
-     private static int[] getSlots(final Container container, final Direction direction) {
-@@ -292,6 +481,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+     // Paper start - Add PrepareHopperTransferEvent
+@@ -255,6 +442,10 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+         if (container instanceof net.minecraft.world.CompoundContainer compoundContainer) {
+             // Have to special-case large chests as they work oddly
+             sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
++        // Paper start - Perf: Optimize Hoppers
++        } else if (container instanceof BlockEntity blockEntity) {
++            sourceInventory = blockEntity.getOwner(false).getInventory();
++        // Paper end - Perf: Optimize Hoppers
+         } else if (container.getOwner() != null) {
+             sourceInventory = container.getOwner().getInventory();
+         } else {
+@@ -314,6 +505,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
          Container container = getSourceContainer(level, hopper, blockPos, blockState);
          if (container != null) {
              Direction direction = Direction.DOWN;
 +            skipPullModeEventFire = skipHopperEvents; // Paper - Perf: Optimize Hoppers
+             final long disallowedSlots = callPrepareTransferEvent(level, container, hopper, false); // Paper - Add PrepareHopperTransferEvent
  
              for (int slot : getSlots(container, direction)) {
-                 if (tryTakeInItemFromSlot(hopper, container, slot, direction, level)) { // Spigot
-@@ -319,54 +509,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -343,46 +535,7 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      private static boolean tryTakeInItemFromSlot(final Hopper hopper, final Container container, final int slot, final Direction direction, final Level level) { // Spigot
          ItemStack itemStack = container.getItem(slot);
          if (!itemStack.isEmpty() && canTakeItemFromContainer(hopper, container, itemStack, slot, direction)) {
 -            int originalCount = itemStack.getCount();
 -            // CraftBukkit start - Call event on collection of items from inventories into the hopper
 -            ItemStack original = itemStack.copy();
--            org.bukkit.craftbukkit.inventory.CraftItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asCraftMirror(
+-            org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(
 -                container.removeItem(slot, level.spigotConfig.hopperAmount) // Spigot
 -            );
 -
--            org.bukkit.inventory.Inventory sourceInventory;
--            // Have to special case large chests as they work oddly
--            if (container instanceof final net.minecraft.world.CompoundContainer compoundContainer) {
--                sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
--            } else if (container.getOwner() != null) {
--                sourceInventory = container.getOwner().getInventory();
--            } else {
--                sourceInventory = new org.bukkit.craftbukkit.inventory.CraftInventory(container);
--            }
+-            final org.bukkit.inventory.Inventory sourceInventory = getInventory(container); // Paper - Add PrepareHopperTransferEvent
 -
 -            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(
 -                sourceInventory,
@@ -497,7 +487,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
          }
  
          return false;
-@@ -375,13 +518,15 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -391,13 +544,15 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      public static boolean addItem(final Container container, final ItemEntity entity) {
          boolean changed = false;
          // CraftBukkit start
@@ -514,7 +504,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
          ItemStack copy = entity.getItem().copy();
          ItemStack result = addItem(null, container, copy, null);
          if (result.isEmpty()) {
-@@ -440,7 +585,9 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -456,7 +611,9 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
                      itemStack = itemStack.split(container.getMaxStackSize());
                  }
                  // Spigot end
@@ -524,7 +514,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
                  itemStack = leftover; // Paper - Make hoppers respect inventory max stack size
                  success = true;
              } else if (canMergeItems(current, itemStack)) {
-@@ -526,14 +673,22 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -542,14 +699,22 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      }
  
      public static @Nullable Container getContainerAt(final Level level, final BlockPos pos) {
@@ -549,7 +539,7 @@ index 79f5ff289db0bd5bcdbe79e60e8114331efa68cf..fef616d7b92454a721f7a14941b62a89
              result = getEntityContainer(level, x, y, z);
          }
  
-@@ -557,14 +712,14 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
+@@ -573,14 +738,14 @@ public class HopperBlockEntity extends RandomizableContainerBlockEntity implemen
      }
  
      private static @Nullable Container getEntityContainer(final Level level, final double x, final double y, final double z) {

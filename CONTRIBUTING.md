@@ -191,6 +191,29 @@ and your server.
 While we will fix minor formatting issues, you should stick to the guide below
 when making and submitting changes.
 
+### Contribution Ownership and AI Assistance
+
+Tools that generate code or text can be useful while working on a contribution,
+but they are not a substitute for the contributor. You are responsible for every
+part of what you submit. Only submit changes that you understand, have personally
+reviewed, and have verified to the best of your ability. You should be able to
+explain why the change is needed, how it works, and what tradeoffs it makes.
+
+Project communication, including issues, discussion posts, pull request
+descriptions, comments, and review responses, should be written by you in your
+own words. Do not use an AI tool as a proxy for the conversation. Validate any
+tool output you rely on, then communicate the relevant conclusions yourself.
+
+Do not conceal or misrepresent meaningful AI involvement. Be transparent about
+how these tools contributed to your work; that transparency does not replace
+your responsibility for the contribution.
+
+Review is a collaborative process, not a way to outsource completion of a
+generated change to maintainers. Be prepared to answer questions about your
+reasoning and to remain involved until the contribution is complete. We may
+close contributions when the author cannot explain or take responsibility for
+the submitted work.
+
 ### Branches and Minecraft Versions
 
 Generally, PRs should be targeted at the `main` branch, where active development for
@@ -428,10 +451,31 @@ int maxPlayers = level.paperConfig().misc.maxNumOfPlayers;
 ```
 
 #### Documentation
-When adding or removing a config option, you should open a pull request in our [documentation repository](https://github.com/PaperMC/docs)
-to keep it in sync and accurate. If you're unsure whether your original change will be accepted, then it's fine to wait with making the documentation
-pull request until a maintainer has reviewed your changes. Once everything is done, the documentation pull request will be merged at the same time
-that your original pull request is.
+Every setting needs a `@Comment`, unless the comment of its section describes it, like for the entries of a map.
+A section only needs a comment if it needs explaining on its own. Comments are written into the generated config
+files, and the [global](https://docs.papermc.io/paper/reference/global-configuration) and
+[world](https://docs.papermc.io/paper/reference/world-configuration) configuration reference pages are generated
+from them, so changing a comment is enough to update those pages. How they are generated, and how to preview your
+changes locally, is described in the [documentation contributing guide](https://github.com/PaperMC/docs/blob/main/CONTRIBUTING.md#paper-configuration-reference).
+
+Comments are Markdown, written to be readable without being rendered:
+- A single newline only wraps a line, and a blank line starts a new paragraph. Text after a list
+  needs a blank line before it.
+- Use backticks for literal values, ids, commands and setting names, like `` `default` `` or `` `minecraft:elytra` ``.
+- Use bold only for **Note**: labels and real emphasis.
+- Use `- ` for bullet lists and `1.`, `2.`, … for numbered lists.
+- Write links as plain absolute URLs, not `[text](url)`, since the config files show them as raw text.
+
+If your change affects other documentation pages, like guides that mention the setting, open a pull request in
+our [documentation repository](https://github.com/PaperMC/docs) too.
+
+On the reference pages, the comment of a setting is only shown when it's clicked. Annotate a setting or section
+with `@DocsCallout` to always show its comment as a callout instead, for things readers shouldn't miss. Use
+`@DocsCallout(DocsCallout.Severity.WARNING)` for a warning, and `@DocsCallout(DocsCallout.Severity.DANGER)` for
+risks like those of `unsupported-settings`. The annotation only affects the external docs.
+
+Settings that change Vanilla behavior by default should have their Vanilla values added to
+`GlobalConfiguration.applyVanillaValues` / `WorldConfiguration.applyVanillaValues`.
 
 ## Testing API changes
 

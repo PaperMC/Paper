@@ -1,7 +1,7 @@
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -195,7 +_,7 @@
-     private final List<ServerPlayer> players = Lists.newArrayList();
+@@ -196,7 +_,7 @@
+     private final List<ServerPlayer> players = new ArrayList<>();
      private final ServerChunkCache chunkSource;
      private final MinecraftServer server;
 -    public final ServerLevelData serverLevelData;
@@ -9,7 +9,7 @@
      private final EntityTickList entityTickList = new EntityTickList();
      private final ServerWaypointManager waypointManager;
      private EnvironmentAttributeSystem environmentAttributes;
-@@ -222,24 +_,201 @@
+@@ -224,22 +_,199 @@
      private final boolean tickTime;
      private final LevelDebugSynchronizers debugSynchronizers = new LevelDebugSynchronizers(this);
  
@@ -150,8 +150,6 @@
 +        final WorldGenSettings worldGenSettings, // CraftBukkit
          final ResourceKey<Level> dimension,
          final LevelStem levelStem,
-         final boolean isDebug,
-         final long biomeZoomSeed,
          final List<CustomSpawner> customSpawners,
          final boolean tickTime
 +        // Paper start - add parameters
@@ -163,7 +161,7 @@
 +        io.papermc.paper.world.PaperWorldLoader.LoadedWorldData loadedWorldData
 +        // Paper end - add parameters
      ) {
--        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates());
+-        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, server.getMaxChainedNeighborUpdates());
 +        // CraftBukkit start
 +        final io.papermc.paper.world.saveddata.PaperLevelOverrides levelData = loadedWorldData.levelOverrides();
 +        savedDataStorage.set(io.papermc.paper.world.saveddata.PaperLevelOverrides.TYPE, levelData);
@@ -171,7 +169,7 @@
 +        savedDataStorage.set(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE, loadedWorldData.pdc() == null ? io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE.constructor().get() : loadedWorldData.pdc());
 +        final GameRules gameRules = new GameRules(server.getWorldData().enabledFeatures(), savedDataStorage.computeIfAbsent(net.minecraft.world.level.gamerules.GameRuleMap.TYPE));
 +        this.gameRules = gameRules;
-+        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, isDebug, biomeZoomSeed, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, spigotConfig -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server.storageSource.getDimensionPath(dimension), dimension.identifier(), spigotConfig, server.registryAccess(), gameRules))); // Paper - create paper world configs
++        super(levelData, dimension, server.registryAccess(), levelStem.type(), false, server.getMaxChainedNeighborUpdates(), loadedWorldData.bukkitName(), gen, biomeProvider, env, () -> server.paperConfigurations.createWorldConfig(io.papermc.paper.configuration.PaperConfigurations.createWorldContextMap(server, dimension, gameRules))); // Paper - create paper world configs
 +        this.weatherData = savedDataStorage.computeIfAbsent(WeatherData.TYPE);
 +        this.weatherData.setLevel(this);
 +        this.typeKey = typeKey;
@@ -213,17 +211,16 @@
          boolean syncWrites = server.forceSynchronousWrites();
          DataFixer fixerUpper = server.getFixerUpper();
          EntityPersistentStorage<Entity> entityStorage = new EntityStorage(
-@@ -261,16 +_,17 @@
-             server.getStructureManager(),
+@@ -261,15 +_,16 @@
+             server.getStructureTemplateManager(),
              executor,
              generator,
 -            server.getPlayerList().getViewDistance(),
 -            server.getPlayerList().getSimulationDistance(),
-+            this.spigotConfig.viewDistance, // Spigot
-+            this.spigotConfig.simulationDistance, // Spigot
++            this.paperConfig().chunks.viewDistance.or(server.getPlayerList().getViewDistance()), // Paper - per world view distance
++            this.paperConfig().chunks.simulationDistance.or(server.getPlayerList().getSimulationDistance()), // Paper - per world simulation distance
              syncWrites,
-             this.entityManager::updateChunkStatus,
-             () -> server.overworld().getDataStorage()
+             this.entityManager::updateChunkStatus
 +            , savedDataStorage // Paper - initialize SavedDataStorage earlier
          );
          this.chunkSource.getGeneratorState().ensureStructuresGenerated();
@@ -234,7 +231,7 @@
          }
  
          this.raids = this.getDataStorage().computeIfAbsent(Raids.TYPE);
-@@ -278,14 +_,13 @@
+@@ -277,10 +_,10 @@
              levelData.setGameType(server.getDefaultGameType());
          }
  
@@ -242,21 +239,20 @@
          WorldOptions options = worldGenSettings.options();
          long seed = options.seed();
          this.structureCheck = new StructureCheck(
++            getTypeKey(), // Paper - pass level stem
              this.chunkSource.chunkScanner(),
              this.registryAccess(),
-             server.getStructureManager(),
--            dimension,
-+            getTypeKey(), // Paper - Fix missing CB diff
-             generator,
-             this.chunkSource.randomState(),
-             this,
-@@ -301,10 +_,18 @@
+             server.getStructureTemplateManager(),
+@@ -300,13 +_,21 @@
  
          this.sleepStatus = new SleepStatus();
          this.gameEventDispatcher = new GameEventDispatcher(this);
 -        this.waypointManager = new ServerWaypointManager();
 +        this.waypointManager = new ServerWaypointManager(this); // Paper - optimize ServerWaypointManager with locator bar disabled
          this.environmentAttributes = EnvironmentAttributeSystem.builder().addDefaultLayers(this).build();
+         this.uncachedBiomeResolver = new BiomeManager(
+             this.getChunkSource().getGenerator().getBiomeSource().createUncachedResolver(this.getChunkSource().randomState()), BiomeManager.obfuscateSeed(seed)
+         );
          this.updateSkyBrightness();
 -    }
 +        this.getCraftServer().addWorld(this.getWorld()); // CraftBukkit
@@ -271,7 +267,7 @@
  
      @Override
      public int getNextEntityId() {
-@@ -334,7 +_,7 @@
+@@ -336,7 +_,7 @@
  
      @Override
      public ServerClockManager clockManager() {
@@ -280,7 +276,7 @@
      }
  
      @Override
-@@ -367,11 +_,24 @@
+@@ -369,11 +_,26 @@
          int percentage = this.getGameRules().get(GameRules.PLAYERS_SLEEPING_PERCENTAGE);
          if (this.sleepStatus.areEnoughSleeping(percentage) && this.sleepStatus.areEnoughDeepSleeping(percentage, this.players)) {
              Optional<Holder<WorldClock>> defaultClock = this.dimensionType().defaultClock();
@@ -288,16 +284,18 @@
              if (this.getGameRules().get(GameRules.ADVANCE_TIME) && defaultClock.isPresent()) {
 -                this.server.clockManager().moveToTimeMarker(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
 +                // Paper start - per-world time
-+                long currentTime = this.clockManager().getTotalTicks(defaultClock.get());
-+                long delta = this.clockManager().getTotalTicksToTimeMarker(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP).orElse(0L) - currentTime;
-+                event = new org.bukkit.event.world.TimeSkipEvent(
-+                    this.getWorld(),
-+                    org.bukkit.event.world.ClockTimeSkipEvent.SkipReason.NIGHT_SKIP,
-+                    delta
-+                );
++                ServerClockManager.TimerMove timerMove = this.clockManager().resolveTimerMove(defaultClock.get(), ClockTimeMarkers.WAKE_UP_FROM_SLEEP);
++                if (timerMove != null) {
++                    event = org.bukkit.craftbukkit.event.CraftEventFactory.createTimeSkipEvent(
++                        this,
++                        defaultClock.get(),
++                        org.bukkit.event.world.ClockTimeSkipEvent.SkipReason.NIGHT_SKIP,
++                        timerMove.targetTime() - timerMove.currentTime()
++                    );
 +
-+                if (event.callEvent()) {
-+                    this.clockManager().setTotalTicks(defaultClock.get(), currentTime + event.getSkipAmount());
++                    if (event.callEvent()) {
++                        this.clockManager().setTotalTicks(defaultClock.get(), timerMove.currentTime() + event.getSkipAmount());
++                    }
 +                }
 +                // Paper end - per-world time
              }
@@ -307,19 +305,19 @@
              if (this.getGameRules().get(GameRules.ADVANCE_WEATHER) && this.isRaining()) {
                  this.resetWeatherCycle();
              }
-@@ -386,9 +_,9 @@
-         if (!this.isDebug() && runs) {
-             long tick = this.getGameTime();
+@@ -388,9 +_,9 @@
+         if (runs) {
+             long gameTime = this.getGameTime();
              profiler.push("blockTicks");
--            this.blockTicks.tick(tick, 65536, this::tickBlock);
-+            this.blockTicks.tick(tick, paperConfig().environment.maxBlockTicks, this::tickBlock); // Paper - configurable max block ticks
+-            this.blockTicks.tick(gameTime, 65536, this::tickBlock);
++            this.blockTicks.tick(gameTime, paperConfig().environment.maxBlockTicks, this::tickBlock); // Paper - configurable max block ticks
              profiler.popPush("fluidTicks");
--            this.fluidTicks.tick(tick, 65536, this::tickFluid);
-+            this.fluidTicks.tick(tick, paperConfig().environment.maxFluidTicks, this::tickFluid); // Paper - configurable max fluid ticks
+-            this.fluidTicks.tick(gameTime, 65536, this::tickFluid);
++            this.fluidTicks.tick(gameTime, paperConfig().environment.maxFluidTicks, this::tickFluid); // Paper - configurable max fluid ticks
              profiler.pop();
          }
  
-@@ -406,7 +_,7 @@
+@@ -408,7 +_,7 @@
  
          this.handlingTick = false;
          profiler.pop();
@@ -328,7 +326,7 @@
          if (isActive) {
              this.resetEmptyTime();
          }
-@@ -450,9 +_,12 @@
+@@ -452,9 +_,12 @@
                          }
                      }
                  );
@@ -337,11 +335,11 @@
              this.tickBlockEntities();
              profiler.pop();
 +            } // Paper - option to disable ticking
-+            this.spigotConfig.currentPrimedTnt = 0; // Spigot
++            this.currentPrimedTnt = 0; // Paper - max TNT per tick
          }
  
          profiler.push("entityManagement");
-@@ -480,7 +_,7 @@
+@@ -485,7 +_,7 @@
              long time = this.levelData.getGameTime() + 1L;
              this.serverLevelData.setGameTime(time);
              Profiler.get().push("scheduledFunctions");
@@ -350,7 +348,7 @@
              Profiler.get().pop();
          }
      }
-@@ -503,11 +_,13 @@
+@@ -508,11 +_,13 @@
          ProfilerFiller profiler = Profiler.get();
          profiler.push("iceandsnow");
  
@@ -364,12 +362,12 @@
  
          profiler.popPush("tickBlocks");
          if (tickSpeed > 0) {
-@@ -548,12 +_,12 @@
+@@ -553,12 +_,12 @@
          int minZ = chunkPos.getMinBlockZ();
          ProfilerFiller profiler = Profiler.get();
          profiler.push("thunder");
 -        if (raining && this.isThundering() && this.random.nextInt(100000) == 0) {
-+        if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.spigotConfig.thunderChance > 0 && this.random.nextInt(this.spigotConfig.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
++        if (!this.paperConfig().environment.disableThunder && raining && this.isThundering() && this.paperConfig().environment.thunderChance > 0 && this.random.nextInt(this.paperConfig().environment.thunderChance) == 0) { // Spigot // Paper - Option to disable thunder
              BlockPos pos = this.findLightningTargetAround(this.getBlockRandomPos(minX, 0, minZ, 15));
              if (this.isRainingAt(pos)) {
                  DifficultyInstance difficulty = this.getCurrentDifficultyAt(pos);
@@ -379,7 +377,7 @@
                      && !this.getBlockState(pos.below()).is(BlockTags.LIGHTNING_RODS);
                  if (isTrap) {
                      SkeletonHorse horse = EntityTypes.SKELETON_HORSE.create(this, EntitySpawnReason.EVENT);
-@@ -561,7 +_,7 @@
+@@ -566,7 +_,7 @@
                          horse.setTrap(true);
                          horse.setAge(0);
                          horse.setPos(pos.getX(), pos.getY(), pos.getZ());
@@ -388,7 +386,7 @@
                      }
                  }
  
-@@ -569,7 +_,7 @@
+@@ -574,7 +_,7 @@
                  if (bolt != null) {
                      bolt.snapTo(Vec3.atBottomCenterOf(pos));
                      bolt.setVisualOnly(isTrap);
@@ -397,7 +395,7 @@
                  }
              }
          }
-@@ -583,7 +_,7 @@
+@@ -588,7 +_,7 @@
          BlockPos belowPos = topPos.below();
          Biome biome = this.getBiome(topPos).value();
          if (biome.shouldFreeze(this, belowPos)) {
@@ -406,7 +404,7 @@
          }
  
          if (this.isRaining()) {
-@@ -595,10 +_,10 @@
+@@ -600,10 +_,10 @@
                      if (currentLayers < Math.min(maxHeight, 8)) {
                          BlockState newState = state.setValue(SnowLayerBlock.LAYERS, currentLayers + 1);
                          Block.pushEntitiesUp(state, newState, this, topPos);
@@ -419,7 +417,7 @@
                  }
              }
  
-@@ -623,6 +_,13 @@
+@@ -628,6 +_,13 @@
      }
  
      protected BlockPos findLightningTargetAround(final BlockPos pos) {
@@ -433,7 +431,7 @@
          BlockPos center = this.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, pos);
          Optional<BlockPos> lightningRodTarget = this.findLightningRod(center);
          if (lightningRodTarget.isPresent()) {
-@@ -630,11 +_,12 @@
+@@ -635,11 +_,12 @@
          }
  
          AABB search = AABB.encapsulatingFullBlocks(center, center.atY(this.getMaxY() + 1)).inflate(3.0);
@@ -447,7 +445,7 @@
          if (center.getY() == this.getMinY() - 1) {
              center = center.above(2);
          }
-@@ -751,8 +_,8 @@
+@@ -756,8 +_,8 @@
                  weatherData.setThunderTime(thunderTime);
                  weatherData.setRainTime(rainTime);
                  weatherData.setClearWeatherTime(clearWeatherTime);
@@ -458,15 +456,15 @@
              }
  
              this.oThunderLevel = this.thunderLevel;
-@@ -773,6 +_,7 @@
-             this.rainLevel = Mth.clamp(this.rainLevel, 0.0F, 1.0F);
+@@ -778,6 +_,7 @@
+             this.rainLevel = Math.clamp(this.rainLevel, 0.0F, 1.0F);
          }
  
 +        /* CraftBukkit start
          if (this.oRainLevel != this.rainLevel) {
              this.server
                  .getPlayerList()
-@@ -795,15 +_,48 @@
+@@ -800,15 +_,48 @@
              this.server.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, this.rainLevel));
              this.server.getPlayerList().broadcastAll(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, this.thunderLevel));
          }
@@ -519,7 +517,7 @@
      }
  
      public void resetEmptyTime() {
-@@ -825,18 +_,46 @@
+@@ -830,17 +_,44 @@
          }
      }
  
@@ -543,12 +541,10 @@
 +                currentlyTickingEntity.lazySet(entity);
 +            }
 +            // Paper end - log detailed entity tick information
-         entity.setOldPosAndRot();
          ProfilerFiller profiler = Profiler.get();
-         entity.tickCount++;
-+        entity.totalEntityAge++; // Paper - age-like counter for all entities
          profiler.push(entity.typeHolder()::getRegisteredName);
          profiler.incrementCounter("tickNonPassenger");
+         entity.commonTick();
          entity.tick();
 +        entity.postTick(); // CraftBukkit
          profiler.pop();
@@ -566,20 +562,15 @@
      }
  
      private void tickPassenger(final Entity vehicle, final Entity entity) {
-@@ -845,10 +_,12 @@
-         } else if (entity instanceof Player || this.entityTickList.contains(entity)) {
-             entity.setOldPosAndRot();
-             entity.tickCount++;
-+            entity.totalEntityAge++; // Paper - age-like counter for all entities
-             ProfilerFiller profiler = Profiler.get();
-             profiler.push(entity.typeHolder()::getRegisteredName);
+@@ -852,6 +_,7 @@
              profiler.incrementCounter("tickPassenger");
+             entity.commonTick();
              entity.rideTick();
 +            entity.postTick(); // CraftBukkit
              profiler.pop();
  
              for (Entity passenger : entity.getPassengers()) {
-@@ -879,6 +_,7 @@
+@@ -882,6 +_,7 @@
      public void save(final @Nullable ProgressListener progressListener, final boolean flush, final boolean noSave) {
          ServerChunkCache chunkSource = this.getChunkSource();
          if (!noSave) {
@@ -587,7 +578,7 @@
              if (progressListener != null) {
                  progressListener.progressStartNoAbort(Component.translatable("menu.savingLevel"));
              }
-@@ -899,6 +_,7 @@
+@@ -902,6 +_,7 @@
  
      private void saveLevelData(final boolean sync) {
          SavedDataStorage savedDataStorage = this.getChunkSource().getDataStorage();
@@ -595,7 +586,7 @@
          if (sync) {
              savedDataStorage.saveAndJoin();
          } else {
-@@ -961,18 +_,40 @@
+@@ -964,18 +_,40 @@
  
      @Override
      public boolean addFreshEntity(final Entity entity) {
@@ -639,7 +630,7 @@
          }
      }
  
-@@ -995,42 +_,121 @@
+@@ -998,42 +_,121 @@
          this.entityManager.addNewEntity(player);
      }
  
@@ -700,7 +691,7 @@
 +                // Paper start - this area looks like it can load chunks, change the behavior
 +                // chests for example can apply physics to the world
 +                // so instead we just change the active container and call the event
-+                for (org.bukkit.entity.HumanEntity human : Lists.newArrayList(((net.minecraft.world.Container) blockEntity).getViewers())) {
++                for (org.bukkit.entity.HumanEntity human : com.google.common.collect.Lists.newArrayList(((net.minecraft.world.Container) blockEntity).getViewers())) {
 +                    ((org.bukkit.craftbukkit.entity.CraftHumanEntity) human).getHandle().closeUnloadedInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
 +                }
 +                // Paper end - this area looks like it can load chunks, change the behavior
@@ -746,7 +737,7 @@
 +        // If a plugin is using this method to send destroy packets for a client-side only entity id, no block progress occurred on the server.
 +        // Hence, do not call the event.
 +        if (entity != null) {
-+            float progressFloat = Mth.clamp(progress, 0, 10) / 10.0f;
++            float progressFloat = Math.clamp(progress, 0, 10) / 10.0f;
 +            org.bukkit.craftbukkit.block.CraftBlock bukkitBlock = org.bukkit.craftbukkit.block.CraftBlock.at(this, blockPos);
 +            new io.papermc.paper.event.block.BlockBreakProgressUpdateEvent(bukkitBlock, progressFloat, entity.getBukkitEntity())
 +                .callEvent();
@@ -766,7 +757,7 @@
                      player.connection.send(new ClientboundBlockDestructionPacket(id, blockPos, progress));
                  }
              }
-@@ -1118,7 +_,7 @@
+@@ -1121,7 +_,7 @@
                  pos.getX(),
                  pos.getY(),
                  pos.getZ(),
@@ -775,7 +766,7 @@
                  this.dimension(),
                  new ClientboundLevelEventPacket(type, pos, data, false)
              );
-@@ -1130,6 +_,11 @@
+@@ -1133,6 +_,11 @@
  
      @Override
      public void gameEvent(final Holder<GameEvent> gameEvent, final Vec3 position, final GameEvent.Context context) {
@@ -787,7 +778,7 @@
          this.gameEventDispatcher.post(gameEvent, position, context);
      }
  
-@@ -1142,17 +_,28 @@
+@@ -1145,17 +_,28 @@
  
          this.getChunkSource().blockChanged(pos);
          this.pathTypesByPosCache.invalidate(pos);
@@ -816,7 +807,7 @@
  
              try {
                  this.isUpdatingNavigations = true;
-@@ -1164,15 +_,23 @@
+@@ -1167,15 +_,23 @@
                  this.isUpdatingNavigations = false;
              }
          }
@@ -840,9 +831,9 @@
          this.neighborUpdater.updateNeighborsAtExceptFromFacing(pos, sourceBlock, null, orientation);
      }
  
-@@ -1226,6 +_,44 @@
+@@ -1229,6 +_,44 @@
          final WeightedList<ExplosionParticleInfo> blockParticles,
-         final Holder<SoundEvent> explosionSound
+         final @Nullable Holder<SoundEvent> explosionSound
      ) {
 +        // CraftBukkit start
 +        this.explode0(source, damageSource, damageCalculator, x, y, z, r, fire, interactionType, smallExplosionParticles, largeExplosionParticles, blockParticles, explosionSound);
@@ -885,7 +876,7 @@
          Explosion.BlockInteraction blockInteraction = switch (interactionType) {
              case NONE -> Explosion.BlockInteraction.KEEP;
              case BLOCK -> this.getDestroyType(GameRules.BLOCK_EXPLOSION_DROP_DECAY);
-@@ -1234,10 +_,17 @@
+@@ -1237,10 +_,17 @@
                  : Explosion.BlockInteraction.KEEP;
              case TNT -> this.getDestroyType(GameRules.TNT_EXPLOSION_DROP_DECAY);
              case TRIGGER -> Explosion.BlockInteraction.TRIGGER_BLOCK;
@@ -900,11 +891,11 @@
 +            return explosion;
 +        }
 +        // CraftBukkit end
-         ParticleOptions explosionParticle = explosion.isSmall() ? smallExplosionParticles : largeExplosionParticles;
+         Optional<ParticleOptions> explosionParticle = Optional.ofNullable(explosion.isSmall() ? smallExplosionParticles : largeExplosionParticles);
+         Optional<Holder<SoundEvent>> effectiveExplosionSound = source != null && source.isSilent() ? Optional.empty() : Optional.ofNullable(explosionSound);
  
-         for (ServerPlayer player : this.players) {
-@@ -1246,6 +_,8 @@
-                 player.connection.send(new ClientboundExplodePacket(center, r, blockCount, playerKnockback, explosionParticle, explosionSound, blockParticles));
+@@ -1249,6 +_,8 @@
+                 player.connection.send(new ClientboundExplodePacket(center, r, blockCount, explosionParticle, effectiveExplosionSound, blockParticles));
              }
          }
 +
@@ -912,56 +903,339 @@
      }
  
      private Explosion.BlockInteraction getDestroyType(final GameRule<Boolean> gameRule) {
-@@ -1323,7 +_,7 @@
+@@ -1326,73 +_,167 @@
          final double zDist,
          final double speed
      ) {
--        return this.sendParticles(particle, false, false, x, y, z, count, xDist, yDist, zDist, speed);
-+        return this.sendParticlesSource(null, particle, false, false, x, y, z, count, xDist, yDist, zDist, speed); // CraftBukkit - visibility api support
+-        return this.sendParticles(particle, false, false, x, y, z, count, xDist, yDist, zDist, speed, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
+-    }
+-
+-    public <T extends ParticleOptions> int sendParticles(
+-        final T particle,
+-        final double x,
+-        final double y,
+-        final double z,
+-        final int count,
+-        final double xDist,
+-        final double yDist,
+-        final double zDist,
+-        final double speed,
+-        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
+-    ) {
+-        return this.sendParticles(particle, false, false, x, y, z, count, xDist, yDist, zDist, speed, randomizationType);
+-    }
+-
+-    public <T extends ParticleOptions> int sendParticles(
+-        final T particle,
+-        final double x,
+-        final double y,
+-        final double z,
+-        final int count,
+-        final double xDist,
+-        final double yDist,
+-        final double zDist,
+-        final double xSpeed,
+-        final double ySpeed,
+-        final double zSpeed
+-    ) {
+-        return this.sendParticles(
+-            particle, false, false, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, x, y, z, count, xDist, yDist, zDist, speed);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final @Nullable Entity sender,
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed
++    ) {
++        return this.sendParticlesSource(sender, particle, false, false, x, y, z, count, xDist, yDist, zDist, speed, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT);
++        // Paper end - visibility API
++    }
++
++    public <T extends ParticleOptions> int sendParticles(
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
++    ) {
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, x, y, z, count, xDist, yDist, zDist, speed, randomizationType);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final @Nullable Entity sender,
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
++    ) {
++        return this.sendParticlesSource(sender, particle, false, false, x, y, z, count, xDist, yDist, zDist, speed, randomizationType);
++        // Paper end - visibility API
++    }
++
++    public <T extends ParticleOptions> int sendParticles(
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double xSpeed,
++        final double ySpeed,
++        final double zSpeed
++    ) {
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final @Nullable Entity sender,
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double xSpeed,
++        final double ySpeed,
++        final double zSpeed
++    ) {
++        return this.sendParticlesSource(
++            sender, particle, false, false, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, ClientboundLevelParticlesPacket.RandomizationType.DEFAULT
+         );
+-    }
+-
+-    public <T extends ParticleOptions> int sendParticles(
+-        final T particle,
+-        final double x,
+-        final double y,
+-        final double z,
+-        final int count,
+-        final double xDist,
+-        final double yDist,
+-        final double zDist,
+-        final double xSpeed,
+-        final double ySpeed,
+-        final double zSpeed,
+-        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
+-    ) {
+-        return this.sendParticles(particle, false, false, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, randomizationType);
+-    }
+-
+-    public <T extends ParticleOptions> int sendParticles(
+-        final T particle,
+-        final boolean overrideLimiter,
+-        final boolean alwaysShow,
+-        final double x,
+-        final double y,
+-        final double z,
+-        final int count,
+-        final double xDist,
+-        final double yDist,
+-        final double zDist,
+-        final double speed
+-    ) {
+-        return this.sendParticles(
++        // Paper end - visibility API
++    }
++
++    public <T extends ParticleOptions> int sendParticles(
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double xSpeed,
++        final double ySpeed,
++        final double zSpeed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
++    ) {
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, randomizationType);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final @Nullable Entity sender,
++        final T particle,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double xSpeed,
++        final double ySpeed,
++        final double zSpeed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
++    ) {
++        return this.sendParticlesSource(sender, particle, false, false, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, randomizationType);
++        // Paper end - visibility API
++    }
++
++    public <T extends ParticleOptions> int sendParticles(
++        final T particle,
++        final boolean overrideLimiter,
++        final boolean alwaysShow,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed
++    ) {
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final @Nullable Entity sender,
++        final T particle,
++        final boolean overrideLimiter,
++        final boolean alwaysShow,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed
++    ) {
++        return this.sendParticlesSource(
++            sender,
++            // Paper end - visibility API
+             particle,
+             overrideLimiter,
+             alwaysShow,
+@@ -1424,7 +_,27 @@
+         final double speed,
+         final ClientboundLevelParticlesPacket.RandomizationType randomizationType
+     ) {
+-        return this.sendParticles(particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed, speed, speed, randomizationType);
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed, randomizationType);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final @Nullable Entity sender,
++        final T particle,
++        final boolean overrideLimiter,
++        final boolean alwaysShow,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
++    ) {
++        return this.sendParticlesSource(sender, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed, speed, speed, randomizationType);
++        // Paper end - visibility API
      }
  
      public <T extends ParticleOptions> int sendParticles(
-@@ -1339,13 +_,49 @@
-         final double zDist,
-         final double speed
+@@ -1443,6 +_,68 @@
+         final double zSpeed,
+         final ClientboundLevelParticlesPacket.RandomizationType randomizationType
      ) {
-+        // Paper start - visibility api support
-+        return this.sendParticlesSource(null, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed);
++        // Paper start - visibility API
++        return this.sendParticlesSource(null, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, randomizationType);
 +    }
++
 +    public <T extends ParticleOptions> int sendParticlesSource(
-+        @Nullable Entity sender,
-+        T options,
-+        boolean overrideLimiter,
-+        boolean alwaysShow,
-+        double x,
-+        double y,
-+        double z,
-+        int count,
-+        double xDist,
-+        double yDist,
-+        double zDist,
-+        double speed
++        final @Nullable Entity sender,
++        final T particle,
++        final boolean overrideLimiter,
++        final boolean alwaysShow,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double xSpeed,
++        final double ySpeed,
++        final double zSpeed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
 +    ) {
-+        return sendParticlesSource(this.players, sender, options, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed);
++        return this.sendParticlesSource(this.players, sender, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, xSpeed, ySpeed, zSpeed, randomizationType);
 +    }
++
 +    public <T extends ParticleOptions> int sendParticlesSource(
-+        List<ServerPlayer> receivers,
-+        @Nullable Entity sender,
-+        T particle,
-+        boolean overrideLimiter,
-+        boolean alwaysShow,
-+        double x,
-+        double y,
-+        double z,
-+        int count,
-+        double xDist,
-+        double yDist,
-+        double zDist,
-+        double speed
++        final List<ServerPlayer> receivers,
++        final @Nullable Entity sender,
++        final T particle,
++        final boolean overrideLimiter,
++        final boolean alwaysShow,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double speed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
 +    ) {
-+        // Paper end - visibility api support
++        return this.sendParticlesSource(receivers, sender, particle, overrideLimiter, alwaysShow, x, y, z, count, xDist, yDist, zDist, speed, speed, speed, randomizationType);
++    }
++
++    public <T extends ParticleOptions> int sendParticlesSource(
++        final List<ServerPlayer> receivers,
++        final @Nullable Entity sender,
++        final T particle,
++        final boolean overrideLimiter,
++        final boolean alwaysShow,
++        final double x,
++        final double y,
++        final double z,
++        final int count,
++        final double xDist,
++        final double yDist,
++        final double zDist,
++        final double xSpeed,
++        final double ySpeed,
++        final double zSpeed,
++        final ClientboundLevelParticlesPacket.RandomizationType randomizationType
++    ) {
++        // Paper end - visibility API
          ClientboundLevelParticlesPacket packet = new ClientboundLevelParticlesPacket(
-             particle, overrideLimiter, alwaysShow, x, y, z, (float)xDist, (float)yDist, (float)zDist, (float)speed, count
+             particle,
+             overrideLimiter,
+@@ -1461,8 +_,9 @@
          );
          int result = 0;
  
@@ -973,7 +1247,7 @@
              if (this.sendParticles(player, overrideLimiter, x, y, z, packet)) {
                  result++;
              }
-@@ -1487,10 +_,36 @@
+@@ -1606,11 +_,34 @@
  
      @Override
      public @Nullable MapItemSavedData getMapData(final MapId id) {
@@ -1003,15 +1277,13 @@
      }
  
      public void setMapData(final MapId id, final MapItemSavedData data) {
-+        // CraftBukkit start
-+        data.id = id;
-+        org.bukkit.event.server.MapInitializeEvent event = new org.bukkit.event.server.MapInitializeEvent(data.mapView);
-+        event.callEvent();
-+        // CraftBukkit end
++        data.id = id; // CraftBukkit
          this.getServer().getDataStorage().set(MapItemSavedData.type(id), data);
++        new org.bukkit.event.server.MapInitializeEvent(data.mapView).callEvent(); // CraftBukkit // Paper - Call after the map is registered, so getting the map in a listener returns it
      }
  
-@@ -1500,7 +_,20 @@
+     public MapId getFreeMapId() {
+@@ -1619,7 +_,20 @@
  
      @Override
      public void setRespawnData(final LevelData.RespawnData respawnData) {
@@ -1033,7 +1305,7 @@
      }
  
      @Override
-@@ -1537,6 +_,11 @@
+@@ -1656,6 +_,11 @@
                  this.debugSynchronizers.dropPoi(immutable);
              }));
              newType.ifPresent(poiType -> this.getServer().execute(() -> {
@@ -1045,7 +1317,7 @@
                  PoiRecord record = this.getPoiManager().add(immutable, (Holder<PoiType>)poiType);
                  if (record != null) {
                      this.debugSynchronizers.registerPoi(record);
-@@ -1685,12 +_,12 @@
+@@ -1804,12 +_,12 @@
      }
  
      public boolean isFlat() {
@@ -1060,7 +1332,7 @@
      }
  
      public @Nullable EnderDragonFight getDragonFight() {
-@@ -1698,7 +_,7 @@
+@@ -1817,7 +_,7 @@
      }
  
      public WeatherData getWeatherData() {
@@ -1069,7 +1341,7 @@
      }
  
      @Override
-@@ -1745,6 +_,7 @@
+@@ -1864,6 +_,7 @@
  
      @Override
      public LevelEntityGetter<Entity> getEntities() {
@@ -1077,7 +1349,7 @@
          return this.entityManager.getEntityGetter();
      }
  
-@@ -1847,8 +_,30 @@
+@@ -1960,8 +_,30 @@
      }
  
      public GameRules getGameRules() {
@@ -1091,8 +1363,8 @@
 +        return this.getGameRules().get(GameRules.GLOBAL_SOUND_EVENTS) ? this.getServer().getPlayerList().getPlayers() : this.players();
 +    }
 +
-+    public double getGlobalSoundRangeSquared(java.util.function.Function<org.spigotmc.SpigotWorldConfig, Integer> rangeFunction) {
-+        final double range = rangeFunction.apply(this.spigotConfig);
++    public double getGlobalSoundRangeSquared(java.util.function.Function<io.papermc.paper.configuration.WorldConfiguration, Integer> rangeFunction) {
++        final double range = rangeFunction.apply(this.paperConfig());
 +        return range <= 0 ? 64.0 * 64.0 : range * range; // 64 is taken from default in ServerLevel#levelEvent
 +    }
 +    // Paper end - respect global sound events gamerule
@@ -1110,7 +1382,7 @@
  
      @Override
      public CrashReportCategory fillReportDetails(final CrashReport report) {
-@@ -1906,6 +_,7 @@
+@@ -2019,6 +_,7 @@
              if (entity instanceof WaypointTransmitter waypoint && waypoint.isTransmittingWaypoint()) {
                  ServerLevel.this.getWaypointManager().trackWaypoint(waypoint);
              }
@@ -1118,7 +1390,7 @@
          }
  
          @Override
-@@ -1919,17 +_,24 @@
+@@ -2032,17 +_,24 @@
  
          @Override
          public void onTickingStart(final Entity entity) {
@@ -1144,16 +1416,16 @@
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.add(player);
                  if (player.isReceivingWaypoints()) {
-@@ -1944,7 +_,7 @@
+@@ -2057,7 +_,7 @@
              }
  
              if (entity instanceof Mob mob) {
 -                if (ServerLevel.this.isUpdatingNavigations) {
 +                if (false && ServerLevel.this.isUpdatingNavigations) { // Paper - Remove unnecessary onTrackingStart during navigation warning
                      String message = "onTrackingStart called during navigation iteration";
-                     Util.logAndPauseIfInIde(
+                     DevUtil.logAndPauseIfInIde(
                          "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
-@@ -1961,10 +_,52 @@
+@@ -2074,10 +_,36 @@
              }
  
              entity.updateDynamicGameEventListener(DynamicGameEventListener::add);
@@ -1175,22 +1447,6 @@
          @Override
          public void onTrackingEnd(final Entity entity) {
 +            org.spigotmc.AsyncCatcher.catchOp("entity unregister"); // Spigot
-+            // Spigot start // TODO I don't think this is needed anymore
-+            if (entity instanceof Player player) {
-+                for (final ServerLevel level : ServerLevel.this.getServer().getAllLevels()) {
-+                    for (final Optional<net.minecraft.world.level.saveddata.SavedData> savedData : level.getDataStorage().cache.values()) {
-+                        if (savedData.isEmpty() || !(savedData.get() instanceof MapItemSavedData map)) {
-+                            continue;
-+                        }
-+
-+                        map.carriedByPlayers.remove(player);
-+                        if (map.carriedBy.removeIf(holdingPlayer -> holdingPlayer.player == player)) {
-+                            map.decorations.remove(player.getName().getString());
-+                        }
-+                    }
-+                }
-+            }
-+            // Spigot end
 +            // Spigot start
 +            if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
 +                // Paper start - Fix merchant inventory not closing on entity removal
@@ -1198,7 +1454,7 @@
 +                    merchant.getTrader().closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED);
 +                }
 +                // Paper end - Fix merchant inventory not closing on entity removal
-+                for (org.bukkit.entity.HumanEntity h : Lists.newArrayList(((org.bukkit.inventory.InventoryHolder) entity.getBukkitEntity()).getInventory().getViewers())) {
++                for (org.bukkit.entity.HumanEntity h : com.google.common.collect.Lists.newArrayList(((org.bukkit.inventory.InventoryHolder) entity.getBukkitEntity()).getInventory().getViewers())) {
 +                    h.closeInventory(org.bukkit.event.inventory.InventoryCloseEvent.Reason.UNLOADED); // Paper - Inventory close reason
 +                }
 +            }
@@ -1206,22 +1462,22 @@
              ServerLevel.this.getChunkSource().removeEntity(entity);
              if (entity instanceof ServerPlayer player) {
                  ServerLevel.this.players.remove(player);
-@@ -1973,7 +_,7 @@
+@@ -2086,7 +_,7 @@
              }
  
              if (entity instanceof Mob mob) {
 -                if (ServerLevel.this.isUpdatingNavigations) {
 +                if (false && ServerLevel.this.isUpdatingNavigations) { // Paper - Remove unnecessary onTrackingStart during navigation warning
                      String message = "onTrackingStart called during navigation iteration";
-                     Util.logAndPauseIfInIde(
+                     DevUtil.logAndPauseIfInIde(
                          "onTrackingStart called during navigation iteration", new IllegalStateException("onTrackingStart called during navigation iteration")
-@@ -1991,6 +_,15 @@
+@@ -2104,6 +_,15 @@
  
              entity.updateDynamicGameEventListener(DynamicGameEventListener::remove);
              ServerLevel.this.debugSynchronizers.dropEntity(entity);
 +            // CraftBukkit start
 +            entity.valid = false;
-+            if (!(entity instanceof ServerPlayer)) {
++            if (!(entity instanceof ServerPlayer) && entity.getRemovalReason() != net.minecraft.world.entity.Entity.RemovalReason.CHANGED_DIMENSION) {
 +                for (ServerPlayer player : ServerLevel.this.server.getPlayerList().getPlayers()) { // Paper - call onEntityRemove for all online players
 +                    player.getBukkitEntity().onEntityRemove(entity);
 +                }
@@ -1231,7 +1487,7 @@
          }
  
          @Override
-@@ -1998,4 +_,24 @@
+@@ -2111,4 +_,28 @@
              entity.updateDynamicGameEventListener(DynamicGameEventListener::move);
          }
      }
@@ -1245,14 +1501,18 @@
 +    // Paper end - check global player list where appropriate
 +
 +    // Paper start - lag compensation
-+    private long lagCompensationTick = MinecraftServer.SERVER_INIT;
++    private long lagCompensationTick = currentLagCompensationTick();
 +
 +    public long getLagCompensationTick() {
 +        return this.lagCompensationTick;
 +    }
 +
 +    public void updateLagCompensationTick() {
-+        this.lagCompensationTick = (System.nanoTime() - MinecraftServer.SERVER_INIT) / (java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(50L));
++        this.lagCompensationTick = currentLagCompensationTick();
++    }
++
++    private static long currentLagCompensationTick() {
++        return (System.nanoTime() - MinecraftServer.SERVER_INIT) / (java.util.concurrent.TimeUnit.MILLISECONDS.toNanos(50L));
 +    }
 +    // Paper end - lag compensation
  }

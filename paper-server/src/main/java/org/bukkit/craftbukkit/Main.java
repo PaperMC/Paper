@@ -23,6 +23,11 @@ public class Main {
 
     public static void main(String[] args) {
         if (System.getProperty("jdk.nio.maxCachedBufferSize") == null) System.setProperty("jdk.nio.maxCachedBufferSize", "262144"); // Paper - cap per-thread NIO cache size; https://www.evanjones.ca/java-bytebuffer-leak.html
+
+        if (System.getProperty("joml.nounsafe") == null) {
+            System.setProperty("joml.nounsafe", "true");
+        }
+
         OptionParser parser = new OptionParser() {
             {
                 this.acceptsAll(asList("?", "help"), "Show the help");
@@ -109,6 +114,13 @@ public class Main {
 
                 this.accepts("initSettings", "Only create configuration files and then exit"); // SPIGOT-5761: Add initSettings option
 
+                // Paper start - export-config-docs option
+                this.accepts("export-config-docs", "Write the Paper configuration docs to the given directory, then exit")
+                        .withRequiredArg()
+                        .ofType(File.class)
+                        .describedAs("Directory");
+                // Paper end - export-config-docs option
+
                 this.acceptsAll(asList("S", "spigot-settings"), "File for spigot settings")
                         .withRequiredArg()
                         .ofType(File.class)
@@ -188,18 +200,17 @@ public class Main {
 
             try {
                 if (options.has("nojline")) {
-                    System.setProperty(net.minecrell.terminalconsole.TerminalConsoleAppender.JLINE_OVERRIDE_PROPERTY, "false");
                     useJline = false;
                 }
 
                 if (options.has("noconsole")) {
                     Main.useConsole = false;
                     useJline = false; // Paper
-                    System.setProperty(net.minecrell.terminalconsole.TerminalConsoleAppender.JLINE_OVERRIDE_PROPERTY, "false"); // Paper
                 }
 
                 System.setProperty("library.jansi.version", "Paper"); // Paper - set meaningless jansi version to prevent git builds from crashing on Windows
                 System.setProperty("jdk.console", "java.base"); // Paper - revert default console provider back to java.base so we can have our own jline
+                io.papermc.pearl.console.log4j.ConsoleShutdown.disableDefaultHooks(); // Paper's shutdown hooks stop logging and restore the terminal once the server has stopped
 
                 io.papermc.paper.PaperBootstrap.boot(options);
             } catch (Throwable t) {
