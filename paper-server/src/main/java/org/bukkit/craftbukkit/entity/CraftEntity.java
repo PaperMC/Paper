@@ -300,17 +300,17 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
     }
 
     @Override
-    public boolean teleport(Location location) {
+    public boolean teleport(final Location location) {
         return this.teleport(location, TeleportCause.PLUGIN);
     }
 
     @Override
-    public boolean teleport(Location location, TeleportCause cause) {
+    public boolean teleport(final Location location, final TeleportCause cause) {
         return teleport(location, cause, new TeleportFlag[0]);
     }
 
     @Override
-    public boolean teleport(Location location, TeleportCause cause, TeleportFlag... flags) {
+    public boolean teleport(final Location location, final TeleportCause cause, final TeleportFlag... flags) {
         Preconditions.checkArgument(location != null, "location cannot be null");
         Preconditions.checkArgument(location.getWorld() != null, "Target world cannot be null");
         Preconditions.checkState(!this.entity.generation, "Cannot teleport entity to an other world during world generation");
@@ -319,8 +319,8 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         return this.teleport0(location, cause, flags);
     }
 
-    protected boolean teleport0(Location location, TeleportCause cause, TeleportFlag... flags) {
-        Entity entity = this.getHandle();
+    protected boolean teleport0(final Location location, final TeleportCause cause, final TeleportFlag... flags) {
+        final Entity entity = this.getHandle();
         if (!entity.isAlive() || !entity.valid) {
             return false;
         }
@@ -346,7 +346,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
             relativeFlags.contains(net.minecraft.world.entity.Relative.Z) ? target.z - entity.getZ() : target.z
         );
 
-        return this.entity.teleport(new TeleportTransition(
+        return entity.teleport(new TeleportTransition(
             level,
             position,
             Vec3.ZERO,
@@ -361,7 +361,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         )) != null;
     }
 
-    public static net.minecraft.world.entity.Relative relativeToNMS(TeleportFlag.Relative apiFlag) {
+    public static net.minecraft.world.entity.Relative relativeToNMS(final TeleportFlag.Relative apiFlag) {
         return switch (apiFlag) {
             case VELOCITY_X -> net.minecraft.world.entity.Relative.DELTA_X;
             case VELOCITY_Y -> net.minecraft.world.entity.Relative.DELTA_Y;
@@ -373,7 +373,7 @@ public abstract class CraftEntity implements org.bukkit.entity.Entity {
         };
     }
 
-    public static TeleportFlag.@Nullable Relative relativeToAPI(net.minecraft.world.entity.Relative nmsFlag) {
+    public static TeleportFlag.@Nullable Relative relativeToAPI(final net.minecraft.world.entity.Relative nmsFlag) {
         return switch (nmsFlag) {
             case DELTA_X -> TeleportFlag.Relative.VELOCITY_X;
             case DELTA_Y -> TeleportFlag.Relative.VELOCITY_Y;
