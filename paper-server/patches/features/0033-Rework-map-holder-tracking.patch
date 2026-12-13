@@ -1,0 +1,666 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Jason Penilla <11360596+jpenilla@users.noreply.github.com>
+Date: Wed, 18 Nov 2026 15:38:19 -0700
+Subject: [PATCH] Rework map holder tracking
+
+Vanilla keeps one holder per player for each map, but updates them from
+each copy of the map: every copy ticked in a player's inventory goes
+through all of the map's holders, removing those that no longer have the
+map in their inventory along with their markers, and the markers of those
+wearing map invisibility equipment; and every item frame showing the map
+does the same for every player in the world. Updates are also sent per
+copy, throttled by a counter that advances on every call, so how often a
+player gets updates depends on how many copies they carry or can see.
+Players who only see the map in a frame fail the inventory check, so every
+carrier's tick removes them and the frame adds them back, sending them the
+whole map again.
+
+A player now holds a map while it is in their inventory or equipment, or
+while they are tracking an item frame showing it, and only that player's
+own ticks and frame tracking change their holder:
+
+- Maps ticked from the inventory mark the player as carrying them and
+  update the player's marker, once per tick however many copies they
+  carry. A map that was not ticked by the end of aiStep has left the
+  inventory. A carried map on the cursor stays held so it is not resent,
+  but like vanilla shows no marker. Spectators whose tick is skipped still
+  update the maps they carry.
+- The marker of a player wearing map invisibility equipment stays on the
+  map, and is hidden when sending the map to other players.
+- Item frames add players when they start tracking the frame, sending the
+  map right away, and remove them when tracking stops or the frame's map
+  changes, so a cancelled PlayerTrackEntityEvent for a frame also
+  withholds its map. Frame markers are ticked once per frame instead of
+  once per player.
+- Each player checks the maps they hold for updates once per tick, and
+  sends their pixels and markers at most once per interval: vanilla's for
+  carried maps, and item-frame-map-update-interval and
+  item-frame-map-cursor-update-interval (replacing
+  item-frame-cursor-update-interval) for maps only seen in frames. A
+  disabled interval sends that part of the map once, when the player
+  starts tracking the frame. Plugin-rendered maps are still only rendered
+  when their markers are due, as before.
+
+Player markers are no longer copied to locked maps. In vanilla the copied
+markers stay frozen until something updates them: a marker starts moving
+again once its player carries the locked map, and the markers disappear
+once the map is shown in an item frame. Locked maps now start without
+player markers, which is consistent and simple.
+
+diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.java
+index 6668757eb9834e4f8d36f7b0f4fcd2e495764d74..c68acfc3093b1cfa2d349325905b06c63c8ad332 100644
+--- a/io/papermc/paper/FeatureHooks.java
++++ b/io/papermc/paper/FeatureHooks.java
+@@ -331,7 +331,7 @@ public final class FeatureHooks {
+     }
+ 
+     public static boolean isMapMarkerHiddenFrom(final net.minecraft.world.level.saveddata.maps.MapItemSavedData data, final String decorationKey, final String viewerName) {
+-        return false;
++        return data.isMarkerHiddenFrom(decorationKey, viewerName); // Paper - Rework map holder tracking
+     }
+ 
+     public static void markMapDirty(final net.minecraft.world.level.saveddata.maps.MapItemSavedData data) {
+diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
+index 31bdc4af8b4e3312015f02d6b8e0019977d70d8d..db0f4c2bb30a057c22dae1c6155781812bb27d4b 100644
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -76,6 +76,10 @@ public class ServerEntity {
+     private boolean wasOnGround;
+     private @Nullable List<SynchedEntityData.DataValue<?>> trackedDataValues;
+     private final Set<net.minecraft.server.network.ServerPlayerConnection> trackedPlayers; // Paper
++    // Paper start - Rework map holder tracking
++    private final Set<ServerPlayer> mapFrameViewers = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
++    private @Nullable MapId viewedMapId;
++    // Paper end - Rework map holder tracking
+ 
+     public ServerEntity(
+         final ServerLevel level,
+@@ -120,18 +124,20 @@ public class ServerEntity {
+         }
+ 
+         if (!this.trackedPlayers.isEmpty() && this.entity instanceof ItemFrame frame /*&& this.tickCount % 10 == 0*/) { // CraftBukkit - moved tickCount below // Paper - Perf: Only tick item frames if players can see it
++            this.updateFrameMapViewers(); // Paper - Rework map holder tracking
+             ItemStack itemStack = frame.getItem();
+-            if (this.tickCount % 10 == 0 && itemStack.getItem() instanceof MapItem) { // CraftBukkit - Moved this.tickCounter % 10 logic here so item frames do not enter the other blocks
++            final io.papermc.paper.configuration.type.number.IntOr.Disabled mapUpdateInterval = this.level.paperConfig().maps.itemFrameMapUpdateInterval; // Paper - Rework map holder tracking
++            if (mapUpdateInterval.enabled() && this.tickCount % mapUpdateInterval.intValue() == 0 && itemStack.getItem() instanceof MapItem) { // CraftBukkit - Moved this.tickCounter % 10 logic here so item frames do not enter the other blocks // Paper - Rework map holder tracking
+                 MapId id = frame.cachedMapId; // Paper - Perf: Cache map ids on item frames
+                 MapItemSavedData data = MapItem.getSavedData(id, this.level);
+                 if (data != null) {
+-                    for (ServerPlayer player : this.level.players()) {
+-                        data.tickCarriedBy(player, itemStack, frame);
+-                        Packet<?> packet = data.getUpdatePacket(id, player);
+-                        if (packet != null) {
+-                            player.connection.send(packet);
+-                        }
++                    // Paper start - Rework map holder tracking - tick the frame once, viewers are sent the map's updates from their own tick
++                    data.tickFrame(frame, itemStack);
++                    for (final ServerPlayer player : this.mapFrameViewers) {
++                        // re-adding existing viewers is a no-op, this subscribes viewers to map data that did not exist when they started tracking the frame
++                        data.addFrameViewer(player, this.entity.getId());
+                     }
++                    // Paper end - Rework map holder tracking
+                 }
+             }
+ 
+@@ -336,6 +342,11 @@ public class ServerEntity {
+     }
+ 
+     public void removePairing(final ServerPlayer player) {
++        // Paper start - Rework map holder tracking
++        if (this.mapFrameViewers.remove(player)) {
++            this.removeFrameMapViewer(player, this.viewedMapId);
++        }
++        // Paper end - Rework map holder tracking
+         this.entity.stopSeenByPlayer(player);
+         player.connection.send(new ClientboundRemoveEntitiesPacket(this.entity.getId()));
+     }
+@@ -345,7 +356,51 @@ public class ServerEntity {
+         this.sendPairingData(player, packets::add);
+         player.connection.send(new ClientboundBundlePacket(packets));
+         this.entity.startSeenByPlayer(player);
++        // Paper start - Rework map holder tracking - send the framed map right away instead of at the viewer's next map update
++        if (this.entity instanceof ItemFrame) {
++            this.updateFrameMapViewers();
++            this.mapFrameViewers.add(player);
++            this.addFrameMapViewer(player);
++        }
++        // Paper end - Rework map holder tracking
++    }
++
++    // Paper start - Rework map holder tracking
++    // Players tracking a framed map are holders of that map until they stop tracking the frame or the frame's map changes
++    private void updateFrameMapViewers() {
++        final ItemFrame frame = (ItemFrame) this.entity;
++        // only maps are ticked by the frame, so only subscribe viewers to those
++        final MapId mapId = frame.getItem().getItem() instanceof MapItem ? frame.cachedMapId : null;
++        if (java.util.Objects.equals(mapId, this.viewedMapId)) {
++            return;
++        }
++        final MapId oldMapId = this.viewedMapId;
++        this.viewedMapId = mapId;
++        for (final ServerPlayer player : this.mapFrameViewers) {
++            this.removeFrameMapViewer(player, oldMapId);
++            this.addFrameMapViewer(player);
++        }
++    }
++
++    private void addFrameMapViewer(final ServerPlayer player) {
++        final MapId mapId = this.viewedMapId;
++        final MapItemSavedData data = mapId == null ? null : MapItem.getSavedData(mapId, this.level);
++        if (data != null) {
++            data.addFrameViewer(player, this.entity.getId());
++            final Packet<?> packet = data.getUpdatePacket(mapId, player);
++            if (packet != null) {
++                player.connection.send(packet);
++            }
++        }
++    }
++
++    private void removeFrameMapViewer(final ServerPlayer player, final @Nullable MapId mapId) {
++        final MapItemSavedData data = mapId == null ? null : MapItem.getSavedData(mapId, this.level);
++        if (data != null) {
++            data.removeFrameViewer(player, this.entity.getId());
++        }
+     }
++    // Paper end - Rework map holder tracking
+ 
+     public void sendPairingData(final ServerPlayer player, final Consumer<Packet<ClientGamePacketListener>> broadcast) {
+         this.entity.updateDataBeforeSync();
+diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
+index 34f16d31791b68a0b623640eae57007ad5f9d9e5..0bacb9bfb0fc0a5cace65dae3b1ee726ea29e9bf 100644
+--- a/net/minecraft/server/level/ServerLevel.java
++++ b/net/minecraft/server/level/ServerLevel.java
+@@ -3157,6 +3157,13 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+         @Override
+         public void onTrackingEnd(final Entity entity) {
+             org.spigotmc.AsyncCatcher.catchOp("entity unregister"); // Spigot
++            // Paper start - Rework map holder tracking - remove the player from the maps they are subscribed to
++            if (entity instanceof Player player) {
++                for (final MapItemSavedData map : new java.util.ArrayList<>(player.subscribedMaps)) {
++                    map.removeHolder(player);
++                }
++            }
++            // Paper end - Rework map holder tracking
+             // Spigot start
+             if (entity.getBukkitEntity() instanceof org.bukkit.inventory.InventoryHolder && (!(entity instanceof ServerPlayer) || entity.getRemovalReason() != Entity.RemovalReason.KILLED)) { // SPIGOT-6876: closeInventory clears death message
+                 // Paper start - Fix merchant inventory not closing on entity removal
+diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
+index 9a071194fb1a981d0d6863cce3643aa6dd96a7fd..97bb6d818480430e122366cfcb7e11f8339579d5 100644
+--- a/net/minecraft/server/level/ServerPlayer.java
++++ b/net/minecraft/server/level/ServerPlayer.java
+@@ -877,14 +877,13 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+                 if (!this.isSleeping()) {
+                     this.awardStat(Stats.TIME_SINCE_REST);
+                 }
++            // Paper start - Rework map holder tracking - spectators touching unloaded chunks are not ticked, still keep their map holders up to date
++            } else if (this.valid) {
++                this.tickInventoryMapsWithoutInventoryTick();
++            // Paper end - Rework map holder tracking
+             }
+ 
+-            for (int i = 0; i < this.getInventory().getContainerSize(); i++) {
+-                ItemStack itemStack = this.getInventory().getItem(i);
+-                if (!itemStack.isEmpty()) {
+-                    this.synchronizeSpecialItemUpdates(itemStack);
+-                }
+-            }
++            this.sendMapUpdates(); // Paper - Rework map holder tracking - send each held map's updates once, instead of once per copy in the inventory
+ 
+             if (this.getHealth() != this.lastSentHealth
+                 || this.lastSentFood != this.foodData.getFoodLevel()
+@@ -961,16 +960,22 @@ public class ServerPlayer extends Player implements ca.spottedleaf.moonrise.patc
+         }
+     }
+ 
+-    private void synchronizeSpecialItemUpdates(final ItemStack itemStack) {
+-        MapId mapId = itemStack.get(DataComponents.MAP_ID);
+-        MapItemSavedData data = MapItem.getSavedData(mapId, this.level());
+-        if (data != null) {
+-            Packet<?> packet = data.getUpdatePacket(mapId, this);
++    // Paper start - Rework map holder tracking
++    // Sends updates for every map the player holds, both carried and viewed in item frames, at the rates decided by each holder
++    private void sendMapUpdates() {
++        this.mapUpdateTick++;
++        if (this.subscribedMaps.isEmpty()) {
++            return;
++        }
++        // Copied, plugin renderers may change which maps the player holds
++        for (final MapItemSavedData data : this.subscribedMaps.toArray(new MapItemSavedData[0])) {
++            final Packet<?> packet = data.getUpdatePacket(data.id, this);
+             if (packet != null) {
+                 this.connection.send(packet);
+             }
+         }
+     }
++    // Paper end - Rework map holder tracking
+ 
+     @Override
+     protected void tickRegeneration() {
+diff --git a/net/minecraft/world/entity/player/Player.java b/net/minecraft/world/entity/player/Player.java
+index 915e7af6c190a3d746f52cd954693a44e85b0031..77cd6e5267dd6dbb355051f0368237c70868583e 100644
+--- a/net/minecraft/world/entity/player/Player.java
++++ b/net/minecraft/world/entity/player/Player.java
+@@ -155,6 +155,13 @@ public abstract class Player extends Avatar implements ContainerUser {
+     public static final float CREATIVE_ENTITY_INTERACTION_RANGE_MODIFIER_VALUE = 2.0F;
+     private final Inventory inventory;
+     protected PlayerEnderChestContainer enderChestInventory = new PlayerEnderChestContainer(this); // CraftBukkit - add "this" to constructor
++    // Paper start - Rework map holder tracking
++    // maps this player is subscribed to (a holder of), and the subset of those in their inventory or equipment
++    public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> subscribedMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
++    public final java.util.Set<net.minecraft.world.level.saveddata.maps.MapItemSavedData> inventoryMaps = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
++    // incremented each time the player's map updates are sent, map update rates are measured in it
++    public int mapUpdateTick;
++    // Paper end - Rework map holder tracking
+     public final InventoryMenu inventoryMenu;
+     public AbstractContainerMenu containerMenu;
+     protected FoodData foodData = new FoodData();
+@@ -501,6 +508,7 @@ public abstract class Player extends Avatar implements ContainerUser {
+         }
+ 
+         super.aiStep();
++        this.checkInventoryMaps(); // Paper - Rework map holder tracking - inventory and equipment have been ticked, maps that were not ticked have left the inventory
+         this.yHeadRot = this.getYRot();
+         this.setSpeed((float)this.getAttributeValue(Attributes.MOVEMENT_SPEED));
+         if (this.getHealth() > 0.0F && !this.isSpectator()) {
+@@ -530,6 +538,45 @@ public abstract class Player extends Avatar implements ContainerUser {
+         this.handleShoulderEntities();
+     }
+ 
++    // Paper start - Rework map holder tracking
++    private void checkInventoryMaps() {
++        final ItemStack carried = this.containerMenu.getCarried();
++        if (carried.getItem() instanceof net.minecraft.world.item.MapItem) {
++            final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(carried, this.level());
++            if (data != null) {
++                data.tickOnCursor(this);
++            }
++        }
++        // checkStillInInventory must not modify inventoryMaps, this iterator does not detect concurrent modification
++        for (final java.util.Iterator<net.minecraft.world.level.saveddata.maps.MapItemSavedData> iterator = this.inventoryMaps.iterator(); iterator.hasNext();) {
++            if (!iterator.next().checkStillInInventory(this)) {
++                iterator.remove();
++            }
++        }
++    }
++
++    // For players whose tick is skipped (spectators touching unloaded chunks): keeps their markers and holders up to date
++    // without a full inventory tick, which would also update held maps from the world
++    public void tickInventoryMapsWithoutInventoryTick() {
++        if (this.inventoryMaps.isEmpty()) {
++            return;
++        }
++        for (int i = 0; i < this.inventory.getContainerSize(); i++) {
++            this.tickInventoryMap(this.inventory.getItem(i));
++        }
++        this.checkInventoryMaps();
++    }
++
++    private void tickInventoryMap(final ItemStack itemStack) {
++        if (itemStack.getItem() instanceof net.minecraft.world.item.MapItem) {
++            final net.minecraft.world.level.saveddata.maps.MapItemSavedData data = net.minecraft.world.item.MapItem.getSavedData(itemStack, this.level());
++            if (data != null) {
++                data.tickCarriedBy(this, itemStack);
++            }
++        }
++    }
++    // Paper end - Rework map holder tracking
++
+     protected void tickRegeneration() {
+     }
+ 
+diff --git a/net/minecraft/world/item/MapItem.java b/net/minecraft/world/item/MapItem.java
+index 29e2b93a249a200cebc09dd49f07fd9b1114b844..cf7d139ae13c23deab32fd365b0df6c206f939dc 100644
+--- a/net/minecraft/world/item/MapItem.java
++++ b/net/minecraft/world/item/MapItem.java
+@@ -97,7 +97,8 @@ public class MapItem extends Item {
+                 radius /= 2;
+             }
+ 
+-            MapItemSavedData.HoldingPlayer holdingPlayer = data.getHoldingPlayer(player2);
++            MapItemSavedData.HoldingPlayer holdingPlayer = data.carriedByPlayers.get(player2); // Paper - Rework map holder tracking - do not create a holder without a reason
++            if (holdingPlayer == null) return; // Paper - Rework map holder tracking
+             holdingPlayer.step++;
+             BlockPos.MutableBlockPos blockPos = new BlockPos.MutableBlockPos();
+             BlockPos.MutableBlockPos belowPos = new BlockPos.MutableBlockPos();
+@@ -292,7 +293,7 @@ public class MapItem extends Item {
+         MapItemSavedData data = getSavedData(itemStack, level);
+         if (data != null) {
+             if (owner instanceof Player player) {
+-                data.tickCarriedBy(player, itemStack, null);
++                data.tickCarriedBy(player, itemStack); // Paper - Rework map holder tracking
+             }
+ 
+             if (!data.locked && slot != null && slot.getType() == EquipmentSlot.Type.HAND) {
+diff --git a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
+index e7d8e2ab28742f046c10b6f7ef5de94166a5b659..c826bac8fe147492dd7536d84bfb6694921a5281 100644
+--- a/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
++++ b/net/minecraft/world/level/saveddata/maps/MapItemSavedData.java
+@@ -76,6 +76,12 @@ public class MapItemSavedData extends SavedData {
+     public final Map<String, MapDecoration> decorations = new LinkedHashMap<>();
+     private final Map<String, MapFrame> frameMarkers = new HashMap<>();
+     private int trackedDecorationCount;
++    // Paper start - Rework map holder tracking
++    private final java.util.Set<String> hiddenPlayerMarkers = new java.util.HashSet<>();
++    // Vanilla rates for players carrying the map, players only viewing it in item frames use the item frame map settings
++    private static final int CARRIED_PIXEL_UPDATE_INTERVAL = 1;
++    private static final int CARRIED_DECORATION_UPDATE_INTERVAL = 5;
++    // Paper end - Rework map holder tracking
+ 
+     // CraftBukkit start
+     public final org.bukkit.craftbukkit.map.CraftMapView mapView;
+@@ -185,6 +191,18 @@ public class MapItemSavedData extends SavedData {
+         result.bannerMarkers.putAll(this.bannerMarkers);
+         result.decorations.putAll(this.decorations);
+         result.trackedDecorationCount = this.trackedDecorationCount;
++        // Paper start - Don't copy player markers to locked maps
++        // Player markers are live state maintained by each holder's tick, not part of the map's content, so they are not copied
++        for (final java.util.Iterator<MapDecoration> iterator = result.decorations.values().iterator(); iterator.hasNext();) {
++            final MapDecoration decoration = iterator.next();
++            if (org.bukkit.craftbukkit.map.CraftMapRenderer.isPlayerMarker(decoration.type())) {
++                iterator.remove();
++                if (decoration.type().value().trackCount()) {
++                    result.trackedDecorationCount--;
++                }
++            }
++        }
++        // Paper end - Don't copy player markers to locked maps
+         System.arraycopy(this.colors, 0, result.colors, 0, this.colors.length);
+         return result;
+     }
+@@ -198,40 +216,55 @@ public class MapItemSavedData extends SavedData {
+         return stack -> stack == mapStack || stack.is(mapStack.getItem()) && Objects.equals(mapId, stack.get(DataComponents.MAP_ID));
+     }
+ 
+-    public void tickCarriedBy(final Player tickingPlayer, final ItemStack itemStack, final @Nullable ItemFrame placedInFrame) {
+-        if (!this.carriedByPlayers.containsKey(tickingPlayer)) {
+-            MapItemSavedData.HoldingPlayer holdingPlayer = new MapItemSavedData.HoldingPlayer(tickingPlayer);
+-            this.carriedByPlayers.put(tickingPlayer, holdingPlayer);
+-            this.carriedBy.add(holdingPlayer);
+-        }
+-
+-        Predicate<ItemStack> mapMatcher = mapMatcher(itemStack);
+-        if (!tickingPlayer.getInventory().contains(mapMatcher)) {
+-            this.removeDecoration(tickingPlayer.getPlainTextName());
++    // Paper start - Rework map holder tracking - frames use tickFrame; only update the ticking player, the map is in their inventory since it is ticked from there
++    public void tickCarriedBy(final Player tickingPlayer, final ItemStack itemStack) {
++        final MapItemSavedData.HoldingPlayer holdingPlayer = this.getOrCreateHolder(tickingPlayer);
++        if (!holdingPlayer.inInventory) {
++            holdingPlayer.inInventory = true;
++            tickingPlayer.inventoryMaps.add(this);
+         }
++        // The player's marker only depends on the player, update it once even if several stacks of this map are ticked
++        if (!holdingPlayer.inventoryTicked) {
++            holdingPlayer.inventoryTicked = true;
+ 
+-        for (int i = 0; i < this.carriedBy.size(); i++) {
+-            MapItemSavedData.HoldingPlayer otherHoldingPlayer = this.carriedBy.get(i);
+-            Player otherPlayer = otherHoldingPlayer.player;
+-            String otherPlayerName = otherPlayer.getPlainTextName();
+-            if (!otherPlayer.isRemoved() && (placedInFrame != null || otherPlayer.getInventory().contains(mapMatcher))) {
+-                if (placedInFrame == null && otherPlayer.level().dimension() == this.dimension && this.trackingPosition) {
+-                    this.addDecoration(
+-                        MapDecorationTypes.PLAYER, otherPlayer.level(), otherPlayerName, otherPlayer.getX(), otherPlayer.getZ(), otherPlayer.getYRot(), null
+-                    );
+-                }
++            final String name = tickingPlayer.getPlainTextName();
++            if (tickingPlayer.level().dimension() == this.dimension && this.trackingPosition) {
++                this.addDecoration(
++                    MapDecorationTypes.PLAYER, tickingPlayer.level(), name, tickingPlayer.getX(), tickingPlayer.getZ(), tickingPlayer.getYRot(), null
++                );
+             } else {
+-                this.carriedByPlayers.remove(otherPlayer);
+-                this.carriedBy.remove(otherHoldingPlayer);
+-                this.removeDecoration(otherPlayerName);
++                this.removeDecoration(name);
+             }
+ 
+-            if (!otherPlayer.equals(tickingPlayer) && hasMapInvisibilityItemEquipped(otherPlayer)) {
+-                this.removeDecoration(otherPlayerName);
++            final boolean hiddenChanged = hasMapInvisibilityItemEquipped(tickingPlayer) ? this.hiddenPlayerMarkers.add(name) : this.hiddenPlayerMarkers.remove(name);
++            if (hiddenChanged) {
++                this.setDecorationsDirty();
+             }
+         }
+ 
+-        if (placedInFrame != null && this.trackingPosition) {
++        this.addStaticDecorations(tickingPlayer.level(), itemStack);
++    }
++
++    // Called for a map on the player's cursor, which is not ticked, after their inventory and equipment were ticked.
++    // Like vanilla, the player's marker is not shown while the map is only on the cursor, but a carrier stays
++    // subscribed so that moving the map with the cursor does not resend it.
++    public void tickOnCursor(final Player player) {
++        final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
++        if (holdingPlayer == null || !holdingPlayer.inInventory || holdingPlayer.inventoryTicked) {
++            // not carried, or a copy in the inventory was ticked and updated the marker
++            return;
++        }
++        holdingPlayer.inventoryTicked = true;
++        final String name = player.getPlainTextName();
++        this.removeDecoration(name);
++        this.hiddenPlayerMarkers.remove(name);
++    }
++
++    // Frame logic split from tickCarriedBy, runs once per frame instead of once per viewer
++    public void tickFrame(final ItemFrame placedInFrame, final ItemStack itemStack) {
++        final Level level = placedInFrame.level();
++        if (this.trackingPosition) {
++        // Paper end - Rework map holder tracking
+             BlockPos pos = placedInFrame.getPos();
+             MapFrame existingFrame = this.frameMarkers.get(MapFrame.frameId(pos));
+             if (existingFrame != null && placedInFrame.getId() != existingFrame.entityId() && this.frameMarkers.containsKey(existingFrame.getId())) {
+@@ -239,10 +272,10 @@ public class MapItemSavedData extends SavedData {
+             }
+ 
+             MapFrame mapFrame = new MapFrame(pos, placedInFrame.getDirection().get2DDataValue() * 90, placedInFrame.getId());
+-            if (this.decorations.size() < tickingPlayer.level().paperConfig().maps.itemFrameCursorLimit) { // Paper - Limit item frame cursors on maps
++            if (this.decorations.size() < level.paperConfig().maps.itemFrameCursorLimit) { // Paper - Limit item frame cursors on maps // Paper - Rework map holder tracking
+             this.addDecoration(
+                 MapDecorationTypes.FRAME,
+-                tickingPlayer.level(),
++                level, // Paper - Rework map holder tracking
+                 getFrameKey(placedInFrame.getId()),
+                 pos.getX(),
+                 pos.getZ(),
+@@ -256,16 +289,100 @@ public class MapItemSavedData extends SavedData {
+             } // Paper - Limit item frame cursors on maps
+         }
+ 
++        // Paper start - Rework map holder tracking
++        this.addStaticDecorations(level, itemStack);
++    }
++
++    // Static decorations come from the stack, which may differ between stacks of this map, so this runs for every stack
++    private void addStaticDecorations(final Level level, final ItemStack itemStack) {
++        // Paper end - Rework map holder tracking
+         MapDecorations staticDecorations = itemStack.getOrDefault(DataComponents.MAP_DECORATIONS, MapDecorations.EMPTY);
+         if (!this.decorations.keySet().containsAll(staticDecorations.decorations().keySet())) {
+             staticDecorations.decorations().forEach((id, entry) -> {
+                 if (!this.decorations.containsKey(id)) {
+-                    this.addDecoration(entry.type(), tickingPlayer.level(), id, entry.x(), entry.z(), entry.rotation(), null);
++                    this.addDecoration(entry.type(), level, id, entry.x(), entry.z(), entry.rotation(), null); // Paper - Rework map holder tracking
+                 }
+             });
+         }
+     }
+ 
++    // Paper start - Rework map holder tracking
++    // A player is a holder of (subscribed to) this map while it is in their inventory or equipment, or while a framed copy of it is tracking them.
++    // carriedBy/carriedByPlayers therefore also contain frame viewers that do not carry the map.
++    // A holder is only updated from its own player's inventory tick or from tracking of frames that player views, so no update reads another player's state.
++    private MapItemSavedData.HoldingPlayer getOrCreateHolder(final Player player) {
++        MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
++        if (holdingPlayer == null) {
++            holdingPlayer = new MapItemSavedData.HoldingPlayer(player);
++            this.carriedByPlayers.put(player, holdingPlayer);
++            this.carriedBy.add(holdingPlayer);
++            player.subscribedMaps.add(this);
++        }
++        return holdingPlayer;
++    }
++
++    private void removeHolderIfUnused(final MapItemSavedData.HoldingPlayer holdingPlayer) {
++        if (!holdingPlayer.inInventory && holdingPlayer.viewedFrames.isEmpty()) {
++            this.carriedByPlayers.remove(holdingPlayer.player);
++            this.carriedBy.remove(holdingPlayer);
++            holdingPlayer.player.subscribedMaps.remove(this);
++        }
++    }
++
++    // Does not update the player's inventoryMaps, the caller must
++    private void removeFromInventory(final MapItemSavedData.HoldingPlayer holdingPlayer) {
++        final String name = holdingPlayer.player.getPlainTextName();
++        holdingPlayer.inInventory = false;
++        this.removeDecoration(name);
++        this.hiddenPlayerMarkers.remove(name);
++        this.removeHolderIfUnused(holdingPlayer);
++    }
++
++    // Called for each of the player's inventoryMaps after their inventory and equipment were ticked:
++    // the map has left their inventory if it was not ticked since the last check. Returns whether it is still in their inventory.
++    public boolean checkStillInInventory(final Player player) {
++        final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
++        if (holdingPlayer == null || !holdingPlayer.inInventory) {
++            return false;
++        }
++        if (holdingPlayer.inventoryTicked) {
++            holdingPlayer.inventoryTicked = false;
++            return true;
++        }
++        this.removeFromInventory(holdingPlayer);
++        return false;
++    }
++
++    public void addFrameViewer(final Player player, final int frameId) {
++        this.getOrCreateHolder(player).viewedFrames.add(frameId);
++    }
++
++    public void removeFrameViewer(final Player player, final int frameId) {
++        final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
++        if (holdingPlayer != null && holdingPlayer.viewedFrames.remove(frameId)) {
++            this.removeHolderIfUnused(holdingPlayer);
++        }
++    }
++
++    // Called when the player is removed from the world
++    public void removeHolder(final Player player) {
++        final MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.remove(player);
++        player.subscribedMaps.remove(this);
++        player.inventoryMaps.remove(this);
++        if (holdingPlayer != null) {
++            this.carriedBy.remove(holdingPlayer);
++            final String name = player.getPlainTextName();
++            this.removeDecoration(name);
++            this.hiddenPlayerMarkers.remove(name);
++        }
++    }
++
++    // Players wearing map invisibility equipment are hidden from every viewer but themselves
++    public boolean isMarkerHiddenFrom(final String decorationKey, final String viewerName) {
++        return !decorationKey.equals(viewerName) && this.hiddenPlayerMarkers.contains(decorationKey);
++    }
++    // Paper end - Rework map holder tracking
++
+     private static boolean hasMapInvisibilityItemEquipped(final Player player) {
+         for (EquipmentSlot equipmentSlot : EquipmentSlot.values()) {
+             if (equipmentSlot != EquipmentSlot.MAINHAND
+@@ -420,15 +537,9 @@ public class MapItemSavedData extends SavedData {
+         this.carriedBy.forEach(MapItemSavedData.HoldingPlayer::markDecorationsDirty);
+     }
+ 
++    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper - Rework map holder tracking
+     public MapItemSavedData.HoldingPlayer getHoldingPlayer(final Player player) {
+-        MapItemSavedData.HoldingPlayer holdingPlayer = this.carriedByPlayers.get(player);
+-        if (holdingPlayer == null) {
+-            holdingPlayer = new MapItemSavedData.HoldingPlayer(player);
+-            this.carriedByPlayers.put(player, holdingPlayer);
+-            this.carriedBy.add(holdingPlayer);
+-        }
+-
+-        return holdingPlayer;
++        throw new UnsupportedOperationException("Holders are managed by inventory ticking and item frame tracking"); // Paper - Rework map holder tracking
+     }
+ 
+     public boolean toggleBanner(final LevelAccessor level, final BlockPos pos) {
+@@ -535,8 +646,17 @@ public class MapItemSavedData extends SavedData {
+         private int maxDirtyX = 127;
+         private int maxDirtyY = 127;
+         private boolean dirtyDecorations = true;
+-        private int tick;
++        // private int tick; // Paper - Rework map holder tracking - update intervals are measured in the player's mapUpdateTick instead
+         public int step;
++        // Paper start - Rework map holder tracking
++        private boolean inInventory;
++        private boolean inventoryTicked;
++        private final it.unimi.dsi.fastutil.ints.IntSet viewedFrames = new it.unimi.dsi.fastutil.ints.IntOpenHashSet();
++        private boolean sentFirstUpdate;
++        // in the player's mapUpdateTick
++        private int lastPixelUpdate;
++        private int lastDecorationUpdate;
++        // Paper end - Rework map holder tracking
+ 
+         private HoldingPlayer(final Player player) {
+             this.player = player;
+@@ -561,17 +681,19 @@ public class MapItemSavedData extends SavedData {
+         private @Nullable Packet<?> nextUpdatePacket(final MapId id) {
+             MapItemSavedData.MapPatch patch;
+             // Paper start
+-            if (!this.dirtyData && this.tick % 5 != 0) {
++            final boolean vanillaMaps = this.shouldUseVanillaMap();
++            // Paper - Rework map holder tracking - pixels and decorations are each sent at most once per interval, instead of on every fifth call, which depended on how many copies of the map the player has or sees
++            final boolean decorationsDue = (!vanillaMaps || this.dirtyDecorations) && this.isDecorationUpdateDue(); // Paper - bypass dirtyDecorations for custom maps // Paper - Rework map holder tracking
++            if (!(this.dirtyData && this.isPixelUpdateDue()) && !decorationsDue) { // Paper - Rework map holder tracking
+                 // this won't end up sending, so don't render it!
+-                this.tick++;
+                 return null;
+             }
+ 
+-            final boolean vanillaMaps = this.shouldUseVanillaMap();
+             // Use Vanilla map renderer when possible - much simpler/faster than the CB rendering
+             org.bukkit.craftbukkit.map.RenderData render = !vanillaMaps ? MapItemSavedData.this.mapView.render((org.bukkit.craftbukkit.entity.CraftPlayer) this.player.getBukkitEntity()) : MapItemSavedData.this.vanillaRender;
+             // Paper end
+-            if (this.dirtyData) {
++            if (this.dirtyData && this.isPixelUpdateDue()) { // Paper - Rework map holder tracking - rendering may have marked the pixels dirty
++                this.lastPixelUpdate = this.player.mapUpdateTick; // Paper - Rework map holder tracking
+                 this.dirtyData = false;
+                 patch = this.createPatch(render.buffer); // CraftBukkit
+             } else {
+@@ -579,7 +701,8 @@ public class MapItemSavedData extends SavedData {
+             }
+ 
+             Collection<MapDecoration> decorations;
+-            if ((!vanillaMaps || this.dirtyDecorations) && this.tick++ % 5 == 0) { // Paper - bypass dirtyDecorations for custom maps
++            if (decorationsDue) { // Paper - Rework map holder tracking
++                this.lastDecorationUpdate = this.player.mapUpdateTick; // Paper - Rework map holder tracking
+                 this.dirtyDecorations = false;
+                 // CraftBukkit start
+                 Collection<MapDecoration> icons = new java.util.ArrayList<>();
+@@ -596,11 +719,27 @@ public class MapItemSavedData extends SavedData {
+                 decorations = null;
+             }
+ 
++            this.sentFirstUpdate = true; // Paper - Rework map holder tracking
+             return decorations == null && patch == null
+                 ? null
+                 : new ClientboundMapItemDataPacket(id, MapItemSavedData.this.scale, MapItemSavedData.this.locked, decorations, patch);
+         }
+ 
++        // Paper start - Rework map holder tracking
++        private boolean isPixelUpdateDue() {
++            return this.isUpdateDue(this.lastPixelUpdate, this.inInventory ? CARRIED_PIXEL_UPDATE_INTERVAL : this.player.level().paperConfig().maps.itemFrameMapUpdateInterval.or(-1));
++        }
++
++        private boolean isDecorationUpdateDue() {
++            return this.isUpdateDue(this.lastDecorationUpdate, this.inInventory ? CARRIED_DECORATION_UPDATE_INTERVAL : this.player.level().paperConfig().maps.itemFrameMapCursorUpdateInterval.or(-1));
++        }
++
++        // A disabled (-1) interval is only due for the first update
++        private boolean isUpdateDue(final int lastUpdate, final int interval) {
++            return !this.sentFirstUpdate || interval > 0 && this.player.mapUpdateTick - lastUpdate >= interval;
++        }
++        // Paper end - Rework map holder tracking
++
+         private void markColorsDirty(final int x, final int y) {
+             if (this.dirtyData) {
+                 this.minDirtyX = Math.min(this.minDirtyX, x);

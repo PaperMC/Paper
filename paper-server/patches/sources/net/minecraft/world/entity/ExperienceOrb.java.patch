@@ -1,14 +1,14 @@
 --- a/net/minecraft/world/entity/ExperienceOrb.java
 +++ b/net/minecraft/world/entity/ExperienceOrb.java
-@@ -42,13 +_,57 @@
-     private int health = 5;
-     public int count = 1;
+@@ -47,12 +_,57 @@
      private @Nullable Player followingPlayer;
+     private final RandomSource synchronizedRandom = RandomSource.create(0L);
+ 
 +    // Paper start
 +    public java.util.@Nullable UUID sourceEntityId;
 +    public java.util.@Nullable UUID triggerEntityId;
 +    public org.bukkit.entity.ExperienceOrb.SpawnReason spawnReason = org.bukkit.entity.ExperienceOrb.SpawnReason.UNKNOWN;
- 
++
 +    private void loadPaperNBT(ValueInput input) {
 +        input.read("Paper.ExpData", net.minecraft.nbt.CompoundTag.CODEC).ifPresent(expData -> {
 +            this.sourceEntityId = expData.read("source", net.minecraft.core.UUIDUtil.CODEC).orElse(null);
@@ -59,7 +59,7 @@
          this.setPos(pos);
          if (!level.isClientSide()) {
              this.setYRot(this.random.nextFloat() * 360.0F);
-@@ -144,7 +_,7 @@
+@@ -152,7 +_,7 @@
  
              this.age++;
              if (this.age >= 6000) {
@@ -68,15 +68,15 @@
              }
          }
      }
-@@ -155,6 +_,7 @@
+@@ -163,6 +_,7 @@
      }
  
      private void followNearbyPlayer() {
 +        Player prevTarget = this.followingPlayer; // CraftBukkit - store old target
-         if (this.followingPlayer == null || this.followingPlayer.isSpectator() || this.followingPlayer.distanceToSqr(this) > 64.0) {
-             Player nearestPlayer = this.level().getNearestPlayer(this, 8.0);
-             if (nearestPlayer != null && !nearestPlayer.isSpectator() && !nearestPlayer.isDeadOrDying()) {
-@@ -164,7 +_,24 @@
+         if (this.followingPlayer == null
+             || this.followingPlayer.isRemoved()
+             || this.followingPlayer.isSpectator()
+@@ -175,7 +_,24 @@
              }
          }
  
@@ -102,7 +102,7 @@
              Vec3 delta = new Vec3(
                  this.followingPlayer.getX() - this.getX(),
                  this.followingPlayer.getY() + this.followingPlayer.getEyeHeight() / 2.0 - this.getY(),
-@@ -194,18 +_,24 @@
+@@ -205,18 +_,24 @@
      }
  
      public static void awardWithDirection(final ServerLevel level, final Vec3 pos, final Vec3 roughDirection, int amount) {
@@ -129,7 +129,7 @@
          List<ExperienceOrb> orbs = level.getEntities(EntityTypeTest.forClass(ExperienceOrb.class), box, orbx -> canMerge(orbx, id, value));
          if (!orbs.isEmpty()) {
              ExperienceOrb orb = orbs.get(0);
-@@ -222,13 +_,18 @@
+@@ -233,13 +_,18 @@
      }
  
      private static boolean canMerge(final ExperienceOrb orb, final int id, final int value) {
@@ -150,7 +150,7 @@
      }
  
      private void setUnderwaterMovement() {
-@@ -254,7 +_,7 @@
+@@ -265,7 +_,7 @@
          this.markHurt();
          this.health = (int)(this.health - damage);
          if (this.health <= 0) {
@@ -159,7 +159,7 @@
          }
  
          return true;
-@@ -264,32 +_,34 @@
+@@ -275,32 +_,34 @@
      protected void addAdditionalSaveData(final ValueOutput output) {
          output.putShort("Health", (short)this.health);
          output.putShort("Age", (short)this.age);
@@ -200,7 +200,7 @@
                  }
              }
          }
-@@ -301,9 +_,19 @@
+@@ -312,9 +_,19 @@
              ItemStack itemStack = selected.get().itemStack();
              int toRepairFromXpAmount = EnchantmentHelper.modifyDurabilityToRepairFromXp(player.level(), itemStack, amount);
              int repair = Math.min(toRepairFromXpAmount, itemStack.getDamageValue());
@@ -221,7 +221,7 @@
                  if (remaining > 0) {
                      return this.repairPlayerItems(player, remaining);
                  }
-@@ -349,6 +_,24 @@
+@@ -360,6 +_,24 @@
      }
  
      public static int getExperienceValue(final int maxValue) {

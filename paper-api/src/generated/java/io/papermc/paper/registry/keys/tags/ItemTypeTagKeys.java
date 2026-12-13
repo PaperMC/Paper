@@ -691,6 +691,13 @@ public final class ItemTypeTagKeys {
     public static final TagKey<ItemType> FROG_FOOD = create(key("frog_food"));
 
     /**
+     * {@code #minecraft:frostbite_preferred_weapons}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<ItemType> FROSTBITE_PREFERRED_WEAPONS = create(key("frostbite_preferred_weapons"));
+
+    /**
      * {@code #minecraft:furnace_fuel_bottom_takeable}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -831,11 +838,25 @@ public final class ItemTypeTagKeys {
     public static final TagKey<ItemType> IRON_TOOL_MATERIALS = create(key("iron_tool_materials"));
 
     /**
+     * {@code #minecraft:jukebox_containers}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<ItemType> JUKEBOX_CONTAINERS = create(key("jukebox_containers"));
+
+    /**
      * {@code #minecraft:jungle_logs}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<ItemType> JUNGLE_LOGS = create(key("jungle_logs"));
+
+    /**
+     * {@code #minecraft:knocks_back_players_even_with_zero_damage}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<ItemType> KNOCKS_BACK_PLAYERS_EVEN_WITH_ZERO_DAMAGE = create(key("knocks_back_players_even_with_zero_damage"));
 
     /**
      * {@code #minecraft:lanterns}
@@ -1251,6 +1272,13 @@ public final class ItemTypeTagKeys {
     public static final TagKey<ItemType> SHEEP_FOOD = create(key("sheep_food"));
 
     /**
+     * {@code #minecraft:sheep_wool_dyes}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<ItemType> SHEEP_WOOL_DYES = create(key("sheep_wool_dyes"));
+
+    /**
      * {@code #minecraft:shovels}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1389,6 +1417,13 @@ public final class ItemTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<ItemType> SULFUR_CUBE_ARCHETYPE_BOUNCY = create(key("sulfur_cube_archetype/bouncy"));
+
+    /**
+     * {@code #minecraft:sulfur_cube_archetype/cold}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<ItemType> SULFUR_CUBE_ARCHETYPE_COLD = create(key("sulfur_cube_archetype/cold"));
 
     /**
      * {@code #minecraft:sulfur_cube_archetype/explosive}

@@ -1,7 +1,6 @@
 package org.bukkit.craftbukkit.inventory.view.builder;
 
 import com.google.common.base.Preconditions;
-import net.kyori.adventure.text.Component;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.level.Level;
@@ -12,7 +11,7 @@ import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.view.builder.LocationInventoryViewBuilder;
 import org.jspecify.annotations.Nullable;
 
-public abstract class CraftAbstractLocationInventoryViewBuilder<V extends InventoryView> extends CraftAbstractInventoryViewBuilder<V> implements LocationInventoryViewBuilder<V> {
+public abstract class CraftAbstractLocationInventoryViewBuilder<V extends InventoryView> extends CraftAbstractInventoryViewBuilder<V, LocationInventoryViewBuilder<V>> implements LocationInventoryViewBuilder<V> {
 
     protected @Nullable Level world;
     protected @Nullable BlockPos position;
@@ -21,14 +20,10 @@ public abstract class CraftAbstractLocationInventoryViewBuilder<V extends Invent
         super(handle);
     }
 
-    @Override
-    public LocationInventoryViewBuilder<V> title(final @Nullable Component title) {
-        return (LocationInventoryViewBuilder<V>) super.title(title);
-    }
-
-    @Override
-    public LocationInventoryViewBuilder<V> copy() {
-        throw new UnsupportedOperationException("copy is not implemented on CraftAbstractLocationInventoryViewBuilder");
+    protected CraftAbstractLocationInventoryViewBuilder(final CraftAbstractLocationInventoryViewBuilder<V> other) {
+        super(other);
+        this.world = other.world;
+        this.position = other.position;
     }
 
     @Override
