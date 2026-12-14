@@ -2,7 +2,7 @@ package org.bukkit.inventory.view;
 
 import org.bukkit.inventory.BrewerInventory;
 import org.bukkit.inventory.InventoryView;
-import org.jetbrains.annotations.NotNull;
+import org.checkerframework.checker.index.qual.Positive;
 
 /**
  * An instance of {@link InventoryView} which provides extra methods related to
@@ -10,7 +10,6 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface BrewingStandView extends InventoryView {
 
-    @NotNull
     @Override
     BrewerInventory getTopInventory();
 
@@ -36,7 +35,7 @@ public interface BrewingStandView extends InventoryView {
      * @param level the level of the fuel, which is no less than 0
      * @throws IllegalArgumentException if the level is less than 0
      */
-    void setFuelLevel(final int level) throws IllegalArgumentException;
+    void setFuelLevel(int level) throws IllegalArgumentException;
 
     /**
      * Sets the brewing ticks left.
@@ -44,9 +43,8 @@ public interface BrewingStandView extends InventoryView {
      * @param ticks the ticks left, which is no less than 0
      * @throws IllegalArgumentException if the ticks are less than 0
      */
-    void setBrewingTicks(final int ticks) throws IllegalArgumentException;
+    void setBrewingTicks(int ticks) throws IllegalArgumentException;
 
-    // Paper start - Add recipeBrewTime
     /**
      * Sets the recipe time for the brewing process which is
      * used to compute the progress of the brewing process with
@@ -55,7 +53,7 @@ public interface BrewingStandView extends InventoryView {
      * @param recipeBrewTime recipe brew time (in ticks)
      * @throws IllegalArgumentException if the recipe brew time is non-positive
      */
-    void setRecipeBrewTime(@org.jetbrains.annotations.Range(from = 1, to = Integer.MAX_VALUE) int recipeBrewTime);
+    void setRecipeBrewTime(@Positive int recipeBrewTime);
 
     /**
      * Gets the recipe time for the brewing process which is
@@ -64,6 +62,5 @@ public interface BrewingStandView extends InventoryView {
      *
      * @return recipe brew time (in ticks)
      */
-    @org.jetbrains.annotations.Range(from = 1, to = Integer.MAX_VALUE) int getRecipeBrewTime();
-    // Paper end - Add recipeBrewTime
+    @Positive int getRecipeBrewTime();
 }
