@@ -70,7 +70,7 @@
      }
  
      private void wakeUp() {
-@@ -707,12 +_,20 @@
+@@ -707,11 +_,18 @@
      }
  
      @Override
@@ -78,21 +78,19 @@
 +    protected boolean guaranteedToDropUndamaged(final net.minecraft.world.entity.EquipmentSlot slot) {
 +        return slot == EquipmentSlot.MAINHAND;
 +    }
++    // Paper end - Fix MC-153010
 +
 +    @Override
      protected void dropAllDeathLoot(final ServerLevel level, final DamageSource source) {
-+        // Babies skip the normal equipment drop in Mob.dropCustomDeathLoot.
          ItemStack itemStack = this.getItemBySlot(EquipmentSlot.MAINHAND);
 -        if (!itemStack.isEmpty()) {
-+        if (this.isBaby() && level.getGameRules().get(GameRules.MOB_DROPS) && !itemStack.isEmpty()) {
++        if (this.isBaby() && level.getGameRules().get(GameRules.MOB_DROPS) && !itemStack.isEmpty()) { // Paper - Baby foxes skip normal equipment drops
              this.spawnAtLocation(level, itemStack);
 -            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
-+            this.postDeathEventTasks.add(() -> this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY));
++            this.postDeathEventTasks.add(() -> this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY)); // Paper - Keep the item if death is cancelled
          }
-+        // Paper end
  
          super.dropAllDeathLoot(level, source);
-     }
 @@ -887,6 +_,19 @@
                      offspring.addTrustedEntity(partnerLoveCause);
                  }
