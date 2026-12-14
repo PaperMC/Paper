@@ -19,6 +19,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.object.ObjectContents;
 import net.kyori.adventure.text.object.ObjectContentsLike;
@@ -3842,6 +3843,16 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
      * @see io.papermc.paper.connection.PlayerCommonConnection#getClientBrandName()
      */
     @Nullable String getClientBrandName();
+
+    /**
+     * Returns a map of mod properties sent by the client.
+     * <br>
+     * If the client didn't send this information, the map will be empty.
+     *
+     * @return map of mod properties
+     * @see io.papermc.paper.connection.PlayerCommonConnection#getModProperties()
+     */
+    Map<Key, Map<Key, String>> getModProperties();
 
     // Paper start - Teleport API
     /**

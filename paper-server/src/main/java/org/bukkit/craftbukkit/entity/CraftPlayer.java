@@ -9,6 +9,7 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import io.papermc.paper.FeatureHooks;
+import io.papermc.paper.adventure.PaperAdventure;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.connection.PluginMessageBridgeImpl;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -54,6 +55,7 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.dialog.DialogLike;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.inventory.Book;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.pointer.PointersSupplier;
 import net.kyori.adventure.util.TriState;
 import net.md_5.bungee.api.chat.BaseComponent;
@@ -113,6 +115,7 @@ import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.ClientDebugInfo;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -3129,6 +3132,17 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
             return null;
         }
         return this.getHandle().connection.debugInfo().getBrand();
+    }
+
+    @Override
+    public Map<Key, Map<Key, String>> getModProperties() {
+        final Map<Key, Map<Key, String>> modProperties = new HashMap<>();
+        this.getHandle().connection.debugInfo().getModProperties().forEach((modId, properties) -> {
+            final Map<Key, String> propertyMap = new HashMap<>();
+            properties.forEach((key, value) -> propertyMap.put(PaperAdventure.asAdventure(key), value));
+            modProperties.put(PaperAdventure.asAdventure(modId), propertyMap);
+        });
+        return modProperties;
     }
 
     // Paper start

@@ -7,6 +7,7 @@ import io.papermc.paper.adventure.PaperAdventure;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.Map;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomReportDetailsPacket;
 import net.minecraft.network.protocol.common.ClientboundServerLinksPacket;
@@ -73,6 +74,17 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
     @Override
     public @Nullable String getClientBrandName() {
         return this.packetListener.debugInfo().getBrand();
+    }
+
+    @Override
+    public Map<Key, Map<Key, String>> getModProperties() {
+        final Map<Key, Map<Key, String>> modProperties = new java.util.HashMap<>();
+        this.packetListener.debugInfo().getModProperties().forEach((modId, properties) -> {
+            final Map<Key, String> propertyMap = new java.util.HashMap<>();
+            properties.forEach((key, value) -> propertyMap.put(PaperAdventure.asAdventure(key), value));
+            modProperties.put(PaperAdventure.asAdventure(modId), propertyMap);
+        });
+        return modProperties;
     }
 
     @Override

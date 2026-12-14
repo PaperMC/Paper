@@ -3,6 +3,7 @@ package io.papermc.paper.connection;
 import java.util.Map;
 
 import com.destroystokyo.paper.ClientOption;
+import net.kyori.adventure.key.Key;
 import org.bukkit.ServerLinks;
 import org.bukkit.plugin.messaging.PluginMessageRecipient;
 import org.jspecify.annotations.Nullable;
@@ -53,4 +54,11 @@ public interface PlayerCommonConnection extends WritablePlayerCookieConnection, 
      * @return client brand name
      */
     @Nullable String getClientBrandName();
+
+    /**
+     * Returns a map of mod properties sent by the client. If the client didn't send this information, the map will be empty.
+     *
+     * @return map of mod properties
+     */
+    Map<Key, Map<Key, String>> getModProperties();
 }
