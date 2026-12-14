@@ -13,3 +13,49 @@
      public void setBrand(final String brand) {
          if (this.brand != null) {
              throw new IllegalStateException("Brand already set to " + this.brand);
+@@ -27,9 +_,13 @@
+             }
+ 
+             entries.forEach((modId, propertyMap) -> propertyMap.properties().forEach((propertyId, propertyValue) -> {
+-                if (this.modProperties.size() >= 262144) {
++                if (this.modProperties.size() >= 16384) { // Paper - lower limit
+                     throw new IllegalStateException("Max number of mod properties reached");
+                 }
++                // Paper start
++                validateIdLength(modId);
++                validateIdLength(propertyId);
++                // Paper end
+ 
+                 String previous = this.modProperties.put(new ClientDebugInfo.PropertyKey(modId, propertyId), propertyValue);
+                 if (previous != null) {
+@@ -39,6 +_,15 @@
+         }
+     }
+ 
++    // Paper start
++    private static void validateIdLength(final Identifier id) {
++        final int length = id.getNamespace().length() + 1 + id.getPath().length();
++        if (length > 256) {
++            throw new IllegalStateException("Mod info id is longer than maximum allowed (" + length + " >256)");
++        }
++    }
++    // Paper end
++
+     public String print() {
+         if (this.brand == null && this.modProperties == null) {
+             return "none";
+@@ -49,6 +_,13 @@
+         return brand + "(" + modCount + " mods)";
+     }
+ 
+-    private record PropertyKey(Identifier mod, Identifier property) {
++    private record PropertyKey(Identifier mod, Identifier property) implements Comparable<ClientDebugInfo.PropertyKey> { // Paper
++        // Paper start
++        @Override
++        public int compareTo(final ClientDebugInfo.PropertyKey other) {
++            final int result = this.mod.compareTo(other.mod);
++            return result != 0 ? result : this.property.compareTo(other.property);
++        }
++        // Paper end
+     }
+ }
