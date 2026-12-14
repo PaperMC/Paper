@@ -30,7 +30,9 @@ import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.entity.RemovalReason;
 import io.papermc.paper.entity.poi.PoiTypes;
 import io.papermc.paper.item.MapPostProcessing;
+import io.papermc.paper.world.Timelines;
 import io.papermc.paper.world.WeatheringCopperState;
+import io.papermc.paper.world.WorldClocks;
 import io.papermc.typewriter.preset.EnumCloneRewriter;
 import io.papermc.typewriter.preset.model.EnumValue;
 import io.papermc.typewriter.replace.SearchMetadata;
@@ -198,12 +200,12 @@ public final class Rewriters {
             .register("JukeboxSong", JukeboxSong.class, new RegistryFieldRewriter<>(Registries.JUKEBOX_SONG, "get") {
                 @Override
                 protected String rewriteFieldName(Holder.Reference<net.minecraft.world.item.JukeboxSong> reference) {
-                    String keyedName = super.rewriteFieldName(reference);
-                    if (!SourceVersion.isIdentifier(keyedName)) {
+                    String constantName = super.rewriteFieldName(reference);
+                    if (!SourceVersion.isIdentifier(constantName)) {
                         // fallback to field names for invalid identifier (happens for 5, 11, 13 etc.)
                         return RegistryEntries.byRegistryKey(Registries.JUKEBOX_SONG).getFieldNames().get(reference.key());
                     }
-                    return keyedName;
+                    return constantName;
                 }
             })
             .register("GameRules", GameRules.class, new RegistryFieldRewriter<>(Registries.GAME_RULE, "getRule") {
@@ -244,6 +246,8 @@ public final class Rewriters {
             .register("ZombieNautilusVariant", ZombieNautilus.Variant.class, new RegistryFieldRewriter<>(Registries.ZOMBIE_NAUTILUS_VARIANT, "getVariant"))
             .register("SulfurCubeArchetype", SulfurCube.Archetype.class, new RegistryFieldRewriter<>(Registries.SULFUR_CUBE_ARCHETYPE, "getArchetype"))
             .register("Dialog", Dialog.class, new RegistryFieldRewriter<>(Registries.DIALOG, "getDialog"))
+            .register("WorldClocks", WorldClocks.class, new RegistryFieldRewriter<>(Registries.WORLD_CLOCK, "get"))
+            .register("Timelines", Timelines.class, new RegistryFieldRewriter<>(Registries.TIMELINE, "get"))
             .register("PoiTypes", PoiTypes.class, new RegistryFieldRewriter<>(Registries.POINT_OF_INTEREST_TYPE, "get"))
             .register("MemoryKey", MemoryKey.class, new MemoryKeyRewriter())
             // .register("ItemType", org.bukkit.inventory.ItemType.class, new io.papermc.generator.rewriter.types.simple.ItemTypeRewriter()) // - disable for now, lynx want the generic type
@@ -251,7 +255,6 @@ public final class Rewriters {
             .register("FeatureFlag", FeatureFlag.class, new FeatureFlagRewriter())
             .register("Tag", Tag.class, new TagRewriter())
             .register("MapPalette#colors", MapPalette.class, new MapPaletteRewriter());
-        RegistryBootstrapper.bootstrapApi(sourceSet);
     }
 
     private static void bootstrapServer(PatternSourceSetRewriter sourceSet) {
