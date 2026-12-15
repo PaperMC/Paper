@@ -15,10 +15,10 @@ Adds villagers as separate config
 
 diff --git a/io/papermc/paper/entity/activation/ActivationRange.java b/io/papermc/paper/entity/activation/ActivationRange.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32275c34a3
+index 0000000000000000000000000000000000000000..b06a03d8bc7f9abf536592eadc34cb59b327951e
 --- /dev/null
 +++ b/io/papermc/paper/entity/activation/ActivationRange.java
-@@ -0,0 +1,335 @@
+@@ -0,0 +1,334 @@
 +package io.papermc.paper.entity.activation;
 +
 +import net.minecraft.core.BlockPos;
@@ -58,7 +58,6 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +import net.minecraft.world.entity.vehicle.minecart.AbstractMinecart;
 +import net.minecraft.world.level.Level;
 +import net.minecraft.world.phys.AABB;
-+import org.spigotmc.SpigotWorldConfig;
 +import java.util.List;
 +import java.util.Set;
 +
@@ -76,27 +75,27 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +
 +    private static int checkInactiveWakeup(final Entity entity) {
 +        final Level world = entity.level();
-+        final SpigotWorldConfig config = world.spigotConfig;
++        final io.papermc.paper.configuration.WorldConfiguration config = world.paperConfig();
 +        final long inactiveFor = MinecraftServer.currentTick - entity.activatedTick;
 +        if (entity.activationType == ActivationType.VILLAGER) {
-+            if (inactiveFor > config.wakeUpInactiveVillagersEvery && world.wakeupInactiveRemainingVillagers > 0) {
++            if (inactiveFor > config.entities.activationRange.wakeUpInactive.villagersEvery && world.wakeupInactiveRemainingVillagers > 0) {
 +                world.wakeupInactiveRemainingVillagers--;
-+                return config.wakeUpInactiveVillagersFor;
++                return config.entities.activationRange.wakeUpInactive.villagersFor;
 +            }
 +        } else if (entity.activationType == ActivationType.ANIMAL) {
-+            if (inactiveFor > config.wakeUpInactiveAnimalsEvery && world.wakeupInactiveRemainingAnimals > 0) {
++            if (inactiveFor > config.entities.activationRange.wakeUpInactive.animalsEvery && world.wakeupInactiveRemainingAnimals > 0) {
 +                world.wakeupInactiveRemainingAnimals--;
-+                return config.wakeUpInactiveAnimalsFor;
++                return config.entities.activationRange.wakeUpInactive.animalsFor;
 +            }
 +        } else if (entity.activationType == ActivationType.FLYING_MONSTER) {
-+            if (inactiveFor > config.wakeUpInactiveFlyingEvery && world.wakeupInactiveRemainingFlying > 0) {
++            if (inactiveFor > config.entities.activationRange.wakeUpInactive.flyingMonstersEvery && world.wakeupInactiveRemainingFlying > 0) {
 +                world.wakeupInactiveRemainingFlying--;
-+                return config.wakeUpInactiveFlyingFor;
++                return config.entities.activationRange.wakeUpInactive.flyingMonstersFor;
 +            }
 +        } else if (entity.activationType == ActivationType.MONSTER || entity.activationType == ActivationType.RAIDER) {
-+            if (inactiveFor > config.wakeUpInactiveMonstersEvery && world.wakeupInactiveRemainingMonsters > 0) {
++            if (inactiveFor > config.entities.activationRange.wakeUpInactive.monstersEvery && world.wakeupInactiveRemainingMonsters > 0) {
 +                world.wakeupInactiveRemainingMonsters--;
-+                return config.wakeUpInactiveMonstersFor;
++                return config.entities.activationRange.wakeUpInactive.monstersFor;
 +            }
 +        }
 +        return -1;
@@ -111,14 +110,14 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +     * @param config
 +     * @return boolean If it should always tick.
 +     */
-+    public static boolean initializeEntityActivationState(final Entity entity, final SpigotWorldConfig config) {
-+        return (entity.activationType == ActivationType.MISC && config.miscActivationRange <= 0)
-+            || (entity.activationType == ActivationType.RAIDER && config.raiderActivationRange <= 0)
-+            || (entity.activationType == ActivationType.ANIMAL && config.animalActivationRange <= 0)
-+            || (entity.activationType == ActivationType.MONSTER && config.monsterActivationRange <= 0)
-+            || (entity.activationType == ActivationType.VILLAGER && config.villagerActivationRange <= 0)
-+            || (entity.activationType == ActivationType.WATER && config.waterActivationRange <= 0)
-+            || (entity.activationType == ActivationType.FLYING_MONSTER && config.flyingMonsterActivationRange <= 0)
++    public static boolean initializeEntityActivationState(final Entity entity, final io.papermc.paper.configuration.WorldConfiguration config) {
++        return (entity.activationType == ActivationType.MISC && config.entities.activationRange.misc <= 0)
++            || (entity.activationType == ActivationType.RAIDER && config.entities.activationRange.raiders <= 0)
++            || (entity.activationType == ActivationType.ANIMAL && config.entities.activationRange.animals <= 0)
++            || (entity.activationType == ActivationType.MONSTER && config.entities.activationRange.monsters <= 0)
++            || (entity.activationType == ActivationType.VILLAGER && config.entities.activationRange.villagers <= 0)
++            || (entity.activationType == ActivationType.WATER && config.entities.activationRange.water <= 0)
++            || (entity.activationType == ActivationType.FLYING_MONSTER && config.entities.activationRange.flyingMonsters <= 0)
 +            || entity instanceof EyeOfEnder
 +            || entity instanceof Player
 +            || entity instanceof ThrowableProjectile
@@ -143,17 +142,17 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +     * @param world
 +     */
 +    public static void activateEntities(final Level world) {
-+        final int miscActivationRange = world.spigotConfig.miscActivationRange;
-+        final int raiderActivationRange = world.spigotConfig.raiderActivationRange;
-+        final int animalActivationRange = world.spigotConfig.animalActivationRange;
-+        final int monsterActivationRange = world.spigotConfig.monsterActivationRange;
-+        final int waterActivationRange = world.spigotConfig.waterActivationRange;
-+        final int flyingActivationRange = world.spigotConfig.flyingMonsterActivationRange;
-+        final int villagerActivationRange = world.spigotConfig.villagerActivationRange;
-+        world.wakeupInactiveRemainingAnimals = Math.min(world.wakeupInactiveRemainingAnimals + 1, world.spigotConfig.wakeUpInactiveAnimals);
-+        world.wakeupInactiveRemainingVillagers = Math.min(world.wakeupInactiveRemainingVillagers + 1, world.spigotConfig.wakeUpInactiveVillagers);
-+        world.wakeupInactiveRemainingMonsters = Math.min(world.wakeupInactiveRemainingMonsters + 1, world.spigotConfig.wakeUpInactiveMonsters);
-+        world.wakeupInactiveRemainingFlying = Math.min(world.wakeupInactiveRemainingFlying + 1, world.spigotConfig.wakeUpInactiveFlying);
++        final int miscActivationRange = world.paperConfig().entities.activationRange.misc;
++        final int raiderActivationRange = world.paperConfig().entities.activationRange.raiders;
++        final int animalActivationRange = world.paperConfig().entities.activationRange.animals;
++        final int monsterActivationRange = world.paperConfig().entities.activationRange.monsters;
++        final int waterActivationRange = world.paperConfig().entities.activationRange.water;
++        final int flyingActivationRange = world.paperConfig().entities.activationRange.flyingMonsters;
++        final int villagerActivationRange = world.paperConfig().entities.activationRange.villagers;
++        world.wakeupInactiveRemainingAnimals = Math.min(world.wakeupInactiveRemainingAnimals + 1, world.paperConfig().entities.activationRange.wakeUpInactive.animalsMaxPerTick);
++        world.wakeupInactiveRemainingVillagers = Math.min(world.wakeupInactiveRemainingVillagers + 1, world.paperConfig().entities.activationRange.wakeUpInactive.villagersMaxPerTick);
++        world.wakeupInactiveRemainingMonsters = Math.min(world.wakeupInactiveRemainingMonsters + 1, world.paperConfig().entities.activationRange.wakeUpInactive.monstersMaxPerTick);
++        world.wakeupInactiveRemainingFlying = Math.min(world.wakeupInactiveRemainingFlying + 1, world.paperConfig().entities.activationRange.wakeUpInactive.flyingMonstersMaxPerTick);
 +
 +        int maxRange = Math.max(monsterActivationRange, animalActivationRange);
 +        maxRange = Math.max(maxRange, raiderActivationRange);
@@ -161,11 +160,11 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +        maxRange = Math.max(maxRange, flyingActivationRange);
 +        maxRange = Math.max(maxRange, waterActivationRange);
 +        maxRange = Math.max(maxRange, villagerActivationRange);
-+        maxRange = Math.min((world.spigotConfig.simulationDistance << 4) - 8, maxRange);
++        maxRange = Math.min((world.paperConfig().chunks.simulationDistance.or(world.getServer().getPlayerList().getSimulationDistance()) << 4) - 8, maxRange);
 +
 +        for (final Player player : world.players()) {
 +            player.activatedTick = MinecraftServer.currentTick;
-+            if (world.spigotConfig.ignoreSpectatorActivation && player.isSpectator()) {
++            if (world.paperConfig().entities.activationRange.ignoreSpectators && player.isSpectator()) {
 +                continue;
 +            }
 +
@@ -216,7 +215,7 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +     * @return
 +     */
 +    public static int checkEntityImmunities(final Entity entity) { // return # of ticks to get immunity
-+        final SpigotWorldConfig config = entity.level().spigotConfig;
++        final io.papermc.paper.configuration.WorldConfiguration config = entity.level().paperConfig();
 +        final int inactiveWakeUpImmunity = checkInactiveWakeup(entity);
 +        if (inactiveWakeUpImmunity > -1) {
 +            return inactiveWakeUpImmunity;
@@ -261,7 +260,7 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +            if (entity instanceof final Villager villager) {
 +                final Brain<Villager> behaviorController = villager.getBrain();
 +
-+                if (config.villagersActiveForPanic) {
++                if (config.entities.activationRange.villagersActiveForPanic) {
 +                    for (final Activity activity : VILLAGER_PANIC_IMMUNITIES) {
 +                        if (behaviorController.isActive(activity)) {
 +                            return 20 * 5;
@@ -269,9 +268,9 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +                    }
 +                }
 +
-+                if (config.villagersWorkImmunityAfter > 0 && inactiveFor >= config.villagersWorkImmunityAfter) {
++                if (config.entities.activationRange.villagersWorkImmunityAfter > 0 && inactiveFor >= config.entities.activationRange.villagersWorkImmunityAfter) {
 +                    if (behaviorController.isActive(Activity.WORK)) {
-+                        return config.villagersWorkImmunityFor;
++                        return config.entities.activationRange.villagersWorkImmunityFor;
 +                    }
 +                }
 +            }
@@ -355,10 +354,10 @@ index 0000000000000000000000000000000000000000..829f7685904fd741e00403647ae76d32
 +    }
 +}
 diff --git a/net/minecraft/server/level/ServerLevel.java b/net/minecraft/server/level/ServerLevel.java
-index d7b6c1d9058df4615bf2ba807e5f3450c4c06d5a..1170fb4c074c495b1a8afb4c5d50a3904b11e0f7 100644
+index abe4e09d412818a5ab10f657f0e9ac263f937112..76365f5814367095ab3b0cce7f31b8eff73a3676 100644
 --- a/net/minecraft/server/level/ServerLevel.java
 +++ b/net/minecraft/server/level/ServerLevel.java
-@@ -888,6 +888,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
+@@ -886,6 +886,7 @@ public class ServerLevel extends Level implements WorldGenLevel, ServerEntityGet
                  profiler.pop();
              }
  
@@ -416,7 +415,7 @@ index d7b6c1d9058df4615bf2ba807e5f3450c4c06d5a..1170fb4c074c495b1a8afb4c5d50a390
          }
      }
 diff --git a/net/minecraft/world/entity/AgeableMob.java b/net/minecraft/world/entity/AgeableMob.java
-index 340c95dd91be73a2101feeb93f7f455bf60f32a0..6541fe108f60d2c55a47f0bb5ba3b17f270cd5fa 100644
+index 84afaaf4a67eb3a441c621d2b872547dc3944dcd..1499a090a870a2638ee46e523ab85867565d4f34 100644
 --- a/net/minecraft/world/entity/AgeableMob.java
 +++ b/net/minecraft/world/entity/AgeableMob.java
 @@ -197,6 +197,21 @@ public abstract class AgeableMob extends PathfinderMob {
@@ -442,10 +441,10 @@ index 340c95dd91be73a2101feeb93f7f455bf60f32a0..6541fe108f60d2c55a47f0bb5ba3b17f
      public void aiStep() {
          super.aiStep();
 diff --git a/net/minecraft/world/entity/AreaEffectCloud.java b/net/minecraft/world/entity/AreaEffectCloud.java
-index f74837dc0be560a1601132594587bcfc22dcf778..c5a212e73c2efeb1f440778cb3f1fa6ee8165e63 100644
+index ceb6a3250603ac3aa56acaf07023fde24c8875ce..830f174e660c60129315fbe999a95edf698578dd 100644
 --- a/net/minecraft/world/entity/AreaEffectCloud.java
 +++ b/net/minecraft/world/entity/AreaEffectCloud.java
-@@ -140,6 +140,16 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
+@@ -144,6 +144,16 @@ public class AreaEffectCloud extends Entity implements TraceableEntity {
          this.duration = duration;
      }
  
@@ -463,10 +462,10 @@ index f74837dc0be560a1601132594587bcfc22dcf778..c5a212e73c2efeb1f440778cb3f1fa6e
      public void tick() {
          super.tick();
 diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
-index 02ddc534e534311c9f9b752007b30f16ff69a740..797dceb5b39d4b606e795a715f90fc362caec6b8 100644
+index 288146a2c30cedd20973a8bca85b2d7f58aefef7..ea2f9fde9d559000c0a637155813a2f78f2b5d89 100644
 --- a/net/minecraft/world/entity/Entity.java
 +++ b/net/minecraft/world/entity/Entity.java
-@@ -388,6 +388,15 @@ public abstract class Entity
+@@ -383,6 +383,15 @@ public abstract class Entity
      private final int despawnTime; // Paper - entity despawn time limit
      public int totalEntityAge; // Paper - age-like counter for all entities
      public final io.papermc.paper.entity.activation.ActivationType activationType = io.papermc.paper.entity.activation.ActivationType.activationTypeFor(this); // Paper - EAR 2/tracking ranges
@@ -482,13 +481,13 @@ index 02ddc534e534311c9f9b752007b30f16ff69a740..797dceb5b39d4b606e795a715f90fc36
      // CraftBukkit end
  
      // Paper start
-@@ -554,6 +563,13 @@ public abstract class Entity
+@@ -549,6 +558,13 @@ public abstract class Entity
          this.position = Vec3.ZERO;
          this.blockPosition = BlockPos.ZERO;
          this.chunkPosition = ChunkPos.ZERO;
 +        // Paper start - EAR 2
 +        if (level != null) {
-+            this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.spigotConfig);
++            this.defaultActivationState = io.papermc.paper.entity.activation.ActivationRange.initializeEntityActivationState(this, level.paperConfig());
 +        } else {
 +            this.defaultActivationState = false;
 +        }
@@ -496,7 +495,7 @@ index 02ddc534e534311c9f9b752007b30f16ff69a740..797dceb5b39d4b606e795a715f90fc36
          SynchedEntityData.Builder entityDataBuilder = new SynchedEntityData.Builder(this);
          entityDataBuilder.define(DATA_SHARED_FLAGS_ID, (byte)0);
          entityDataBuilder.define(DATA_AIR_SUPPLY_ID, this.getMaxAirSupply());
-@@ -1169,6 +1185,10 @@ public abstract class Entity
+@@ -1156,6 +1172,10 @@ public abstract class Entity
          } else {
              if (moverType == MoverType.PISTON) {
                  delta = this.limitPistonMovement(delta);
@@ -507,7 +506,7 @@ index 02ddc534e534311c9f9b752007b30f16ff69a740..797dceb5b39d4b606e795a715f90fc36
                  if (delta.equals(Vec3.ZERO)) {
                      return;
                  }
-@@ -1184,6 +1204,13 @@ public abstract class Entity
+@@ -1171,6 +1191,13 @@ public abstract class Entity
                  this.stuckSpeedMultiplier = Vec3.ZERO;
                  this.setDeltaMovement(Vec3.ZERO);
              }
@@ -522,10 +521,10 @@ index 02ddc534e534311c9f9b752007b30f16ff69a740..797dceb5b39d4b606e795a715f90fc36
              delta = this.maybeBackOffFromEdge(delta, moverType);
              Vec3 movement = this.collide(delta);
 diff --git a/net/minecraft/world/entity/LivingEntity.java b/net/minecraft/world/entity/LivingEntity.java
-index ec75eb1543b77d4e68c180d717752274a37bc2df..d7aa17b3a7a6842b7033537515ddca680e32ac4d 100644
+index aae6bf70e28d1d416caa74e18564430c9889b9bf..c169c763fa3e3455eebcc4a3f58127317ba25441 100644
 --- a/net/minecraft/world/entity/LivingEntity.java
 +++ b/net/minecraft/world/entity/LivingEntity.java
-@@ -3392,6 +3392,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
+@@ -3419,6 +3419,14 @@ public abstract class LivingEntity extends Entity implements Attackable, Waypoin
      protected void playAttackSound() {
      }
  
@@ -541,10 +540,10 @@ index ec75eb1543b77d4e68c180d717752274a37bc2df..d7aa17b3a7a6842b7033537515ddca68
      public void tick() {
          super.tick();
 diff --git a/net/minecraft/world/entity/Mob.java b/net/minecraft/world/entity/Mob.java
-index 554827d60aebf2a538cda9d6c96ed17aea2974b3..92ce15b22517bda5033e6377c76abaa6a9d68d03 100644
+index 37efd9bb1bd31a4101db152ae406ee51c4c73003..24be8389694e2b7a76a9eb539bb45d9efc900f4d 100644
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -217,6 +217,23 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
+@@ -219,6 +219,23 @@ public abstract class Mob extends LivingEntity implements Targeting, EquipmentUs
          return this.lookControl;
      }
  
@@ -644,7 +643,7 @@ index d46e0e3a4a7fc3bb3f1dd695d4cc563778b99db0..c6e9b155c2341c13d569f28f54f0c1d2
                          }
                      }
 diff --git a/net/minecraft/world/entity/item/ItemEntity.java b/net/minecraft/world/entity/item/ItemEntity.java
-index a8430d0b90acf205212b1e043e01cda8bd86e4de..a1fa75b4a02187686f1bd18f409abd2e6cbe31be 100644
+index f447f209e29d5b776a83111002cc929a999fd985..3c0993eab7c0de0ab537c2715d95fc225d1f17df 100644
 --- a/net/minecraft/world/entity/item/ItemEntity.java
 +++ b/net/minecraft/world/entity/item/ItemEntity.java
 @@ -118,6 +118,29 @@ public class ItemEntity extends Entity implements TraceableEntity {
@@ -678,10 +677,10 @@ index a8430d0b90acf205212b1e043e01cda8bd86e4de..a1fa75b4a02187686f1bd18f409abd2e
      public void tick() {
          if (this.getItem().isEmpty()) {
 diff --git a/net/minecraft/world/entity/npc/villager/Villager.java b/net/minecraft/world/entity/npc/villager/Villager.java
-index 5096dee853cd0b74e62cd90b2638a3235c378e00..e6f3961f1573dffef51b8ee724a52800c8a6004b 100644
+index b146e95ec9e7d85c8a91f2d7c1577077beecd59b..dece38c0cf6bce3bdcb19b7172226328fae995a7 100644
 --- a/net/minecraft/world/entity/npc/villager/Villager.java
 +++ b/net/minecraft/world/entity/npc/villager/Villager.java
-@@ -228,11 +228,35 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -227,11 +227,35 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
          return Mob.createMobAttributes().add(Attributes.MOVEMENT_SPEED, 0.5);
      }
  
@@ -693,7 +692,7 @@ index 5096dee853cd0b74e62cd90b2638a3235c378e00..e6f3961f1573dffef51b8ee724a52800
 +            this.setUnhappyCounter(this.getUnhappyCounter() - 1);
 +        }
 +        if (this.aware && this.isEffectiveAi()) { // Paper - Do not tick AI for inactive unaware mobs
-+            if (this.level().spigotConfig.tickInactiveVillagers) {
++            if (this.level().paperConfig().entities.activationRange.tickInactiveVillagers) {
 +                this.customServerAiStep(this.level().getMinecraftWorld());
 +            } else {
 +                this.customServerAiStep(this.level().getMinecraftWorld(), true);
@@ -718,7 +717,7 @@ index 5096dee853cd0b74e62cd90b2638a3235c378e00..e6f3961f1573dffef51b8ee724a52800
          profiler.pop();
          if (this.lastTradedPlayer != null) {
              level.onReputationEvent(ReputationEventType.TRADE, this.lastTradedPlayer, this);
-@@ -240,7 +264,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -239,7 +263,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
              this.lastTradedPlayer = null;
          }
  
@@ -727,7 +726,7 @@ index 5096dee853cd0b74e62cd90b2638a3235c378e00..e6f3961f1573dffef51b8ee724a52800
              Raid raid = level.getRaidAt(this.blockPosition());
              if (raid != null && raid.isActive() && !raid.isOver()) {
                  level.broadcastEntityEvent(this, EntityEvent.VILLAGER_SWEAT);
-@@ -251,6 +275,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
+@@ -250,6 +274,7 @@ public class Villager extends AbstractVillager implements VillagerDataHolder, Re
              this.stopTrading();
          }
  
@@ -736,7 +735,7 @@ index 5096dee853cd0b74e62cd90b2638a3235c378e00..e6f3961f1573dffef51b8ee724a52800
      }
  
 diff --git a/net/minecraft/world/entity/projectile/FireworkRocketEntity.java b/net/minecraft/world/entity/projectile/FireworkRocketEntity.java
-index d08c61a31b2d4099c4a5ffae771b2089903cc093..5b61c20fcac6825a1891c674870f40074eff22d3 100644
+index 1e4dd13eb980193b7d6266697f5bda3a148e05fb..cbf8cc463de1b94da1c2d898de49de1b2e5a0efd 100644
 --- a/net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 +++ b/net/minecraft/world/entity/projectile/FireworkRocketEntity.java
 @@ -112,6 +112,21 @@ public class FireworkRocketEntity extends Projectile implements ItemSupplier {
@@ -822,10 +821,10 @@ index f46cca0467bb4da5511bc953ce5b43fa606bf978..445c5cafad71028171c1f26193966177
 +
  }
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index c356736c779fc20b6a77ddd442b71b6ecb9745c2..40ffecad52dafce448b2f3c7a8e29714d4f27e02 100644
+index 0e30080b3700868123447f5e878cc04ed8c9b663..10cf751522ce6d119a1d093416c5eab9d78fd5a8 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
-@@ -154,6 +154,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
+@@ -151,6 +151,12 @@ public abstract class Level implements LevelAccessor, AutoCloseable, ca.spottedl
      @Nullable
      public List<net.minecraft.world.entity.item.ItemEntity> captureDrops;
      public final it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<SpawnCategory> ticksPerSpawnCategory = new it.unimi.dsi.fastutil.objects.Object2LongOpenHashMap<>();
@@ -836,10 +835,10 @@ index c356736c779fc20b6a77ddd442b71b6ecb9745c2..40ffecad52dafce448b2f3c7a8e29714
 +    public int wakeupInactiveRemainingVillagers;
 +    // Paper end - EAR 2
      public boolean populating;
-     public final org.spigotmc.SpigotWorldConfig spigotConfig; // Spigot
+     public int currentPrimedTnt = 0; // Paper - max TNT per tick; reset each tick
      // Paper start - add paper world config
 diff --git a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
-index 13c2cd857102ffd67bd5297ad4cf716a1c6cd875..2126385a1fb5c89e01920f3a8cc77eb4ac78c87e 100644
+index 6706c0f1949cc77a4499744829c9e8513b26ed7d..bbcb91436256b73e13a7af9787e1d844e01a6cda 100644
 --- a/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
 +++ b/net/minecraft/world/level/block/piston/PistonMovingBlockEntity.java
 @@ -145,6 +145,10 @@ public class PistonMovingBlockEntity extends BlockEntity {

@@ -71,6 +71,7 @@ import net.minecraft.world.item.component.InstrumentComponent;
 import org.bukkit.DyeColor;
 import org.bukkit.craftbukkit.CraftMusicInstrument;
 import org.bukkit.craftbukkit.CraftRegistry;
+import org.bukkit.craftbukkit.CraftSound;
 import org.bukkit.craftbukkit.inventory.CraftMetaFirework;
 import org.bukkit.entity.Axolotl;
 import org.bukkit.entity.Horse;
@@ -90,7 +91,7 @@ import static io.papermc.paper.util.converter.Converters.sameName;
 import static io.papermc.paper.util.converter.Converters.sameOrder;
 import static io.papermc.paper.util.converter.Converters.wrapper;
 
-public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.minecraft.core.component.DataComponentType<M>> implements DataComponentType {
+public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.minecraft.core.component.DataComponentType<M>, DataComponentType> implements DataComponentType {
 
     // this is a hack around generics limitations to prevent
     // having to define generics on each register call as seen below, making collectors easier to read:
@@ -187,7 +188,7 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             collector.register(DataComponents.SULFUR_CUBE_CONTENT, wrapper(PaperSulfurCubeContent::new));
             // register(DataComponents.LOCK, wrapper(PaperLockCode::new));
             collector.register(DataComponents.CONTAINER_LOOT, wrapper(PaperSeededContainerLoot::new));
-            collector.register(DataComponents.BREAK_SOUND, sound -> PaperAdventure.asAdventure(sound.value().location()), PaperAdventure::resolveSound);
+            collector.register(DataComponents.BREAK_SOUND, CraftSound::minecraftHolderToBukkit, CraftSound::bukkitToMinecraftHolder);
             collector.register(DataComponents.BLOCKS_ATTACKS, wrapper(PaperBlocksAttacks::new));
             collector.register(DataComponents.PIERCING_WEAPON, wrapper(PaperPiercingWeapon::new));
             collector.register(DataComponents.KINETIC_WEAPON, wrapper(PaperKineticWeapon::new));

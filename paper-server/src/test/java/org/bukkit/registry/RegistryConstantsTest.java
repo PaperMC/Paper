@@ -61,7 +61,8 @@ public class RegistryConstantsTest {
             DataComponents.BLOCK_TRANSFORMER,
             DataComponents.COMPOSTABLE,
             DataComponents.COOKING_FUEL,
-            DataComponents.BREWING_FUEL
+            DataComponents.BREWING_FUEL,
+            DataComponents.DISPENSE_BEHAVIOR
         ));
     }
 

@@ -24,7 +24,10 @@ public enum Effect {
     DISPENSER_FAIL(1001, Type.SOUND),
     /**
      * Sound when a projectile is launched from a dispenser.
+     *
+     * @deprecated no longer exists
      */
+    @Deprecated(since = "26.4", forRemoval = true)
     DISPENSER_PROJECTILE_LAUNCH(1002, Type.SOUND),
     /**
      * Sound of a door opening.
@@ -115,7 +118,11 @@ public enum Effect {
     ENDEREYE_LAUNCH(1003, Type.SOUND),
     /**
      * The sound played when launching a firework.
+     *
+     * @deprecated no longer exists
+     * @see Sound#ENTITY_FIREWORK_ROCKET_LAUNCH
      */
+    @Deprecated(since = "26.4", forRemoval = true)
     FIREWORK_SHOOT(1004, Type.SOUND),
     /**
      * Sound of fire being extinguished.
@@ -261,10 +268,19 @@ public enum Effect {
     SKELETON_CONVERTED_TO_STRAY(1048, Type.SOUND),
     CRAFTER_CRAFT(1049, Type.SOUND),
     CRAFTER_FAIL(1050, Type.SOUND),
+    /**
+     * @deprecated no longer exists
+     * @see Sound#ENTITY_WIND_CHARGE_THROW
+     */
+    @Deprecated(since = "26.4", forRemoval = true)
     WIND_CHARGE_SHOOT(1051, Type.SOUND),
     SULFUR_SPIKE_LAND(1052, Type.SOUND),
     SPELL_POTION_SPLASH(1053, Type.SOUND),
     INSTANT_POTION_SPLASH(1054, Type.SOUND),
+    ICICLE_LAND(1055, Type.SOUND),
+    ZOMBIE_TO_FROSTBITE(1056, Type.SOUND),
+    FROSTBITE_TO_ZOMBIE(1057, Type.SOUND),
+    DROWNED_TO_ZOMBIE(1058, Type.SOUND),
     /**
      * The sound played / particles shown when a composter is being attempted to
      * fill.

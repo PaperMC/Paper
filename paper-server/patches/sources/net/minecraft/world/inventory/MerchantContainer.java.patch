@@ -1,9 +1,12 @@
 --- a/net/minecraft/world/inventory/MerchantContainer.java
 +++ b/net/minecraft/world/inventory/MerchantContainer.java
-@@ -16,6 +_,45 @@
+@@ -16,8 +_,51 @@
      private @Nullable MerchantOffer activeOffer;
      public int selectionHint;
      private int futureXp;
+-
+-    public MerchantContainer(final Merchant villager) {
++    private final MerchantMenu menu; // Paper - TradeResultUpdateEvent
 +    // CraftBukkit start - add fields and methods
 +    public java.util.List<org.bukkit.entity.HumanEntity> transaction = new java.util.ArrayList<>();
 +    private int maxStack = MAX_STACK;
@@ -43,6 +46,27 @@
 +        return (this.merchant instanceof net.minecraft.world.entity.npc.villager.AbstractVillager villager) ? villager.getBukkitEntity().getLocation() : null; // Paper - Fix inventories returning null Locations
 +    }
 +    // CraftBukkit end
- 
-     public MerchantContainer(final Merchant villager) {
++
++    // Paper start - TradeResultUpdateEvent
++    public MerchantContainer(final Merchant villager, final MerchantMenu menu) {
++        this.menu = menu;
++        // Paper end - TradeResultUpdateEvent
          this.merchant = villager;
+     }
+ 
+@@ -100,6 +_,7 @@
+         if (buyA.isEmpty()) {
+             this.setItem(2, ItemStack.EMPTY);
+             this.futureXp = 0;
++            org.bukkit.craftbukkit.event.CraftEventFactory.callTradeResultUpdateEvent(this.menu, this); // Paper - TradeResultUpdateEvent
+         } else {
+             MerchantOffers offers = this.merchant.getOffers();
+             if (!offers.isEmpty()) {
+@@ -119,6 +_,7 @@
+                 }
+             }
+ 
++            org.bukkit.craftbukkit.event.CraftEventFactory.callTradeResultUpdateEvent(this.menu, this); // Paper - TradeResultUpdateEvent
+             this.merchant.notifyTradeUpdated(this.getItem(2));
+         }
+     }

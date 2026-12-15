@@ -116,6 +116,10 @@ public interface Commands extends Registrar {
         return InternalAPIBridge.get().restricted(predicate, false);
     }
 
+    static Predicate<CommandSourceStack> hasPermission(final String permission) {
+        return InternalAPIBridge.get().hasPermission(permission);
+    }
+
     /**
      * Gets the underlying {@link CommandDispatcher}.
      *
