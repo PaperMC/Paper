@@ -1,7 +1,7 @@
 package io.papermc.paper.connection;
 
 import com.destroystokyo.paper.ClientOption;
-import io.papermc.paper.ModList;
+import io.papermc.paper.mods.ModList;
 import java.util.Map;
 import org.bukkit.ServerLinks;
 import org.bukkit.plugin.messaging.PluginMessageRecipient;
@@ -55,9 +55,9 @@ public interface PlayerCommonConnection extends WritablePlayerCookieConnection, 
     @Nullable String getClientBrandName();
 
     /**
-     * Returns a map of mod properties sent by the client. If the client didn't send this information, the map will be empty.
+     * Returns the list of mods sent by the client. If the client didn't send this information, the list will be empty.
      *
-     * @return map of mod properties
+     * @return list of mods
      */
     ModList getModList();
 }

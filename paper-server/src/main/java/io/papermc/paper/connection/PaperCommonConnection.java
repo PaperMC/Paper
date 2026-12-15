@@ -3,8 +3,8 @@ package io.papermc.paper.connection;
 import com.destroystokyo.paper.ClientOption;
 import com.destroystokyo.paper.PaperSkinParts;
 import com.google.common.base.Preconditions;
-import io.papermc.paper.ModList;
-import io.papermc.paper.PaperModList;
+import io.papermc.paper.mods.ModList;
+import io.papermc.paper.mods.PaperModList;
 import io.papermc.paper.adventure.PaperAdventure;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -79,7 +79,7 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
 
     @Override
     public ModList getModList() {
-        return new PaperModList(this.packetListener.debugInfo().getModProperties());
+        return PaperModList.fromMinecraft(this.packetListener.debugInfo().getModProperties());
     }
 
     @Override

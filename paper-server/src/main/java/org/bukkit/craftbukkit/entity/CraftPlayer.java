@@ -9,8 +9,8 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import io.papermc.paper.FeatureHooks;
-import io.papermc.paper.ModList;
-import io.papermc.paper.PaperModList;
+import io.papermc.paper.mods.ModList;
+import io.papermc.paper.mods.PaperModList;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.connection.PluginMessageBridgeImpl;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -57,7 +57,6 @@ import java.util.stream.Collectors;
 import net.kyori.adventure.dialog.DialogLike;
 import net.kyori.adventure.identity.Identity;
 import net.kyori.adventure.inventory.Book;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.pointer.PointersSupplier;
 import net.kyori.adventure.util.TriState;
 import net.md_5.bungee.api.chat.BaseComponent;
@@ -117,7 +116,6 @@ import net.minecraft.server.PlayerAdvancements;
 import net.minecraft.server.level.ChunkMap;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.server.network.ClientDebugInfo;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
 import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.PermissionLevel;
@@ -3139,9 +3137,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
     @Override
     public ModList getModList() {
         if (this.getHandle().connection == null) {
-            return new PaperModList(Collections.emptyMap());
+            return PaperModList.fromMinecraft(Collections.emptyMap());
         }
-        return new PaperModList(this.getHandle().connection.debugInfo().getModProperties());
+        return PaperModList.fromMinecraft(this.getHandle().connection.debugInfo().getModProperties());
     }
 
     // Paper start
