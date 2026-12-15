@@ -1,6 +1,6 @@
 package io.papermc.paper;
 
-import java.util.List;
+import java.util.Map;
 import net.kyori.adventure.key.Key;
 import org.jetbrains.annotations.Unmodifiable;
 
@@ -10,19 +10,10 @@ import org.jetbrains.annotations.Unmodifiable;
 public interface ModProperties {
 
     /**
-     * Returns the mod id.
+     * Returns a map of properties sent by the client for this mod.
      *
-     * @return the mod id
+     * @return a map of properties sent by the client for this mod
      */
-    Key key();
-
-    /**
-     * Returns a list of properties sent by the client for this mod.
-     * <br>
-     * If the client didn't send this information, the list will be empty.
-     *
-     * @return a list of properties sent by the client for this mod
-     */
-    @Unmodifiable List<String> properties();
-
+    @Unmodifiable
+    Map<Key, String> properties();
 }

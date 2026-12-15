@@ -1,7 +1,7 @@
 package io.papermc.paper;
 
-import java.util.List;
+import java.util.Map;
 import net.kyori.adventure.key.Key;
 
-public record PaperModProperties(Key key, List<String> properties) implements ModProperties {
+public record PaperModProperties(Map<Key, String> properties) implements ModProperties {
 }

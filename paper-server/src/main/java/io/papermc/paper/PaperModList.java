@@ -3,7 +3,6 @@ package io.papermc.paper;
 import io.papermc.paper.adventure.PaperAdventure;
 import java.util.Collections;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 import net.kyori.adventure.key.Key;
 import net.minecraft.resources.Identifier;
@@ -17,7 +16,7 @@ public class PaperModList implements ModList {
         modProperties.forEach((modId, properties) -> {
             final Map<Key, String> propertyMap = new HashMap<>();
             properties.forEach((key, value) -> propertyMap.put(PaperAdventure.asAdventure(key), value));
-            this.mods.put(PaperAdventure.asAdventure(modId), new PaperModProperties(PaperAdventure.asAdventure(modId), List.copyOf(propertyMap.values())));
+            this.mods.put(PaperAdventure.asAdventure(modId), new PaperModProperties(propertyMap));
         });
     }
 
