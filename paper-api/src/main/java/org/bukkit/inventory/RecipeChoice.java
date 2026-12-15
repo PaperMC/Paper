@@ -426,6 +426,13 @@ public interface RecipeChoice extends Predicate<ItemStack>, Cloneable {
     interface PredicateChoice extends RecipeChoice {
 
         /**
+         * Gets the predicate that this choice uses to match items.
+         *
+         * @return the predicate
+         */
+        Predicate<? super ItemStack> getStackPredicate();
+
+        /**
          * Gets a list of example stacks that match this choice.
          *
          * @return a list of example stacks

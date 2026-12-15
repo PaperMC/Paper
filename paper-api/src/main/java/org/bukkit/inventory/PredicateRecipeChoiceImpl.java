@@ -6,7 +6,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.function.Predicate;
-import com.google.common.collect.Lists;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -22,10 +21,16 @@ record PredicateRecipeChoiceImpl(Predicate<? super ItemStack> stackPredicate, Li
     }
 
     @Override
-    public ItemStack getItemStack() {
-        return this.exampleStacks.get(0).clone();
+    public Predicate<? super ItemStack> getStackPredicate() {
+        return this.stackPredicate;
     }
 
+    @Override
+    public ItemStack getItemStack() {
+        return this.exampleStacks.getFirst().clone();
+    }
+
+    @Override
     public List<ItemStack> getExampleStacks() {
         return Collections.unmodifiableList(this.exampleStacks);
     }
