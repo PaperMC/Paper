@@ -14,6 +14,5 @@ public interface ModProperties {
      *
      * @return a map of properties sent by the client for this mod
      */
-    @Unmodifiable
-    Map<Key, String> properties();
+    @Unmodifiable Map<Key, String> properties();
 }
