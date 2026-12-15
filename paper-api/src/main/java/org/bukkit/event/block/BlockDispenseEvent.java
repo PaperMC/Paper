@@ -7,7 +7,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.Vector;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.NullMarked;
 
 /**
  * Called when an item is dispensed from a block.
@@ -15,6 +15,7 @@ import org.jetbrains.annotations.NotNull;
  * If this event is cancelled, the block will not dispense the
  * item.
  */
+@NullMarked
 public class BlockDispenseEvent extends BlockEvent implements Cancellable {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
@@ -25,7 +26,7 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
     private boolean cancelled;
 
     @ApiStatus.Internal
-    public BlockDispenseEvent(@NotNull final Block block, @NotNull final ItemStack item, @NotNull final Vector velocity) {
+    public BlockDispenseEvent(final Block block, final ItemStack item, final Vector velocity) {
         super(block);
         this.item = item;
         this.velocity = velocity;
@@ -38,7 +39,6 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @return An ItemStack for the item being dispensed
      */
-    @NotNull
     public ItemStack getItem() {
         return this.item.clone();
     }
@@ -48,7 +48,7 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @param item the item being dispensed
      */
-    public void setItem(@NotNull ItemStack item) {
+    public void setItem(ItemStack item) {
         Preconditions.checkArgument(item != null, "item cannot be null");
         this.item = item;
     }
@@ -61,7 +61,6 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @return A Vector for the dispensed item's velocity
      */
-    @NotNull
     public Vector getVelocity() {
         return this.velocity.clone();
     }
@@ -71,7 +70,7 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @param velocity the velocity of the item being dispensed
      */
-    public void setVelocity(@NotNull Vector velocity) {
+    public void setVelocity(Vector velocity) {
         this.velocity = velocity.clone();
     }
 
@@ -85,13 +84,11 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
         this.cancelled = cancel;
     }
 
-    @NotNull
     @Override
     public HandlerList getHandlers() {
         return HANDLER_LIST;
     }
 
-    @NotNull
     public static HandlerList getHandlerList() {
         return HANDLER_LIST;
     }
