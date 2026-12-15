@@ -76,3 +76,64 @@
          return new LevelStorageSource.LevelStorageAccess(levelId, levelPath);
      }
  
+@@ -399,6 +_,12 @@
+         return new LevelStorageSource.LevelStorageAccess(levelId, levelPath);
+     }
+ 
++    // Paper start - custom world formats
++    public LevelStorageSource.LevelStorageAccess createNoLockAccess(final String levelId, final Path levelPath) {
++        return new LevelStorageSource.LevelStorageAccess(levelId, levelPath, false);
++    }
++    // Paper end - custom world formats
++
+     public DirectoryValidator getWorldDirValidator() {
+         return this.worldDirValidator;
+     }
+@@ -460,6 +_,18 @@
+             this.createLock();
+         }
+ 
++        private LevelStorageAccess(final String levelId, final Path path, final boolean lock) {
++            this.levelId = levelId;
++            this.levelDirectory = new LevelStorageSource.LevelDirectory(path);
++            if (lock) {
++                try {
++                    this.createLock();
++                } catch (final IOException ex) {
++                    throw new RuntimeException(ex);
++                }
++            }
++        }
++
+         private void createLock() throws IOException {
+             this.lock = DirectoryLock.create(this.levelDirectory.path);
+         }
+@@ -515,7 +_,7 @@
+         }
+ 
+         private void checkLock() {
+-            if (!this.lock.isValid()) {
++            if (this.lock != null && !this.lock.isValid()) {
+                 throw new IllegalStateException("Lock is no longer valid");
+             }
+         }
+@@ -603,7 +_,7 @@
+         }
+ 
+         public Optional<Path> getIconFile() {
+-            return !this.lock.isValid() ? Optional.empty() : Optional.of(this.levelDirectory.iconFile());
++            return this.lock == null || !this.lock.isValid() ? Optional.empty() : Optional.of(this.levelDirectory.iconFile());
+         }
+ 
+         public void deleteLevel() throws IOException {
+@@ -716,7 +_,9 @@
+ 
+         @Override
+         public void close() throws IOException {
+-            this.lock.close();
++            if (this.lock != null) {
++                this.lock.close();
++            }
+         }
+ 
+         public boolean restoreLevelDataFromOld() {

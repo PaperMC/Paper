@@ -20,6 +20,8 @@ import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.world.PaperWorldClock;
 import io.papermc.paper.world.WorldClock;
 import io.papermc.paper.world.chunk.ChunkGenerationState;
+import io.papermc.paper.world.format.PaperWorldFormatSession;
+import io.papermc.paper.world.format.WorldFormat;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -1478,7 +1480,24 @@ public class CraftWorld extends CraftRegionAccessor implements World {
 
     @Override
     public Path getWorldPath() {
+        final PaperWorldFormatSession formatInstance = this.world.getWorldFormatSession();
+        if (formatInstance != null) {
+            return formatInstance.storageAccess().getDimensionPath(this.world.dimension());
+        }
         return this.world.getServer().storageSource.getDimensionPath(this.world.dimension());
+    }
+
+    @Override
+    public @Nullable WorldFormat<?> getWorldFormat() {
+        final PaperWorldFormatSession formatInstance = this.world.getWorldFormatSession();
+        return formatInstance == null ? null : formatInstance.format();
+    }
+
+    @Override
+    @SuppressWarnings("unchecked")
+    public <O> @Nullable O getWorldFormatOptions() {
+        final PaperWorldFormatSession formatInstance = this.world.getWorldFormatSession();
+        return formatInstance == null ? null : (O) formatInstance.options();
     }
 
     @Override

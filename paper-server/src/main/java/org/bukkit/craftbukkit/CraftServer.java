@@ -18,7 +18,10 @@ import io.papermc.paper.configuration.PaperServerConfiguration;
 import io.papermc.paper.configuration.ServerConfiguration;
 import io.papermc.paper.util.MCUtil;
 import io.papermc.paper.world.PaperWorldLoader;
+import io.papermc.paper.world.format.PaperWorldFormatSession;
+import io.papermc.paper.world.format.WorldFormat;
 import io.papermc.paper.world.migration.WorldFolderMigration;
+import io.papermc.paper.world.saveddata.PaperLevelOverrides;
 import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
@@ -117,6 +120,7 @@ import net.minecraft.world.level.levelgen.flat.FlatLevelGeneratorSettings;
 import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
+import net.minecraft.world.level.storage.LevelData;
 import net.minecraft.world.level.storage.LevelResource;
 import net.minecraft.world.level.storage.LevelStorageSource;
 import net.minecraft.world.level.storage.PlayerDataStorage;
@@ -534,6 +538,20 @@ public final class CraftServer implements Server {
     }
 
     public void disablePlugins() {
+        // Paper start - custom world formats - save and close format instances while plugins are still enabled
+        for (final ServerLevel level : this.console.getAllLevels()) {
+            final PaperWorldFormatSession formatInstance = level.getWorldFormatSession();
+            if (formatInstance != null) {
+                try {
+                    level.save(null, true, false);
+                } catch (final RuntimeException ex) {
+                    this.getLogger().log(Level.SEVERE, "Failed to save world '" + level.getWorld().getName() + "' using a custom world format before disabling plugins", ex);
+                } finally {
+                    formatInstance.shutdown();
+                }
+            }
+        }
+        // Paper end - custom world formats
         this.pluginManager.disablePlugins();
     }
 
@@ -1100,6 +1118,8 @@ public final class CraftServer implements Server {
             biomeProvider = this.getBiomeProvider(name);
         }
 
+        final WorldFormat<?> format = creator.format();
+
         ResourceKey<LevelStem> actualDimension = switch (creator.environment()) {
             case NORMAL -> LevelStem.OVERWORLD;
             case NETHER -> LevelStem.NETHER;
@@ -1114,26 +1134,50 @@ public final class CraftServer implements Server {
         if (configuredStem == null) {
             throw new IllegalStateException("Missing configured level stem " + actualDimension);
         }
-        try {
-            WorldFolderMigration.migrateApiWorld(
-                this.console.storageSource,
-                registryAccess,
-                name,
-                actualDimension,
-                dimensionKey
-            );
-        } catch (final IOException ex) {
-            throw new RuntimeException("Failed to migrate legacy world " + name, ex);
-        }
-        PaperWorldLoader.LoadedWorldData loadedWorldData = PaperWorldLoader.loadWorldData(
-            this.console,
-            dimensionKey,
-            name
-        );
         final PrimaryLevelData primaryLevelData = (PrimaryLevelData) this.console.getWorldData();
-        WorldGenSettings worldGenSettings = LevelStorageSource.readExistingSavedData(this.console.storageSource, dimensionKey, registryAccess, WorldGenSettings.TYPE)
-            .result()
-            .orElse(null);
+        PaperWorldLoader.LoadedWorldData loadedWorldData;
+        if (format == null) {
+            try {
+                WorldFolderMigration.migrateApiWorld(
+                    this.console.storageSource,
+                    registryAccess,
+                    name,
+                    actualDimension,
+                    dimensionKey
+                );
+            } catch (final IOException ex) {
+                throw new RuntimeException("Failed to migrate legacy world " + name, ex);
+            }
+            loadedWorldData = PaperWorldLoader.loadWorldData(
+                this.console,
+                dimensionKey,
+                name
+            );
+        } else {
+            final PaperLevelOverrides levelOverrides = PaperLevelOverrides.createFromLiveLevelData(primaryLevelData);
+            levelOverrides.setHardcore(creator.hardcore());
+            levelOverrides.setInitialized(true);
+            levelOverrides.attach(primaryLevelData, dimensionKey);
+            if (creator.forcedSpawnPosition() != null) {
+                levelOverrides.setSpawn(LevelData.RespawnData.of(
+                    dimensionKey,
+                    MCUtil.toBlockPos(creator.forcedSpawnPosition()),
+                    java.util.Objects.requireNonNullElse(creator.forcedSpawnYaw(), LevelData.RespawnData.DEFAULT.yaw()),
+                    java.util.Objects.requireNonNullElse(creator.forcedSpawnPitch(), LevelData.RespawnData.DEFAULT.pitch())
+                ));
+            }
+            loadedWorldData = new PaperWorldLoader.LoadedWorldData(
+                name,
+                UUID.randomUUID(),
+                null,
+                levelOverrides
+            );
+        }
+        WorldGenSettings worldGenSettings = format == null
+            ? LevelStorageSource.readExistingSavedData(this.console.storageSource, dimensionKey, registryAccess, WorldGenSettings.TYPE)
+                .result()
+                .orElse(null)
+            : null;
         RegistryAccess contextRegistryAccess = registryAccess;
         if (worldGenSettings == null) {
             WorldOptions worldOptions = new WorldOptions(creator.seed(), creator.generateStructures(), creator.bonusChest());
@@ -1168,7 +1212,7 @@ public final class CraftServer implements Server {
 
         levelStemRegistry = contextRegistryAccess.lookupOrThrow(Registries.LEVEL_STEM);
 
-        if (this.console.options.has("forceUpgrade")) {
+        if (format == null && this.console.options.has("forceUpgrade")) {
             net.minecraft.server.Main.forceUpgrade(this.console.storageSource, DataFixers.getDataFixer(), this.console.options.has("eraseCache"), () -> true, contextRegistryAccess, this.console.options.has("recreateRegionFiles"));
         }
 
@@ -1185,39 +1229,90 @@ public final class CraftServer implements Server {
             biomeProvider = chunkGenerator.getDefaultBiomeProvider(worldInfo);
         }
 
-        final SavedDataStorage savedDataStorage = new SavedDataStorage(this.console.storageSource.getDimensionPath(dimensionKey).resolve(LevelResource.DATA.id()), this.console.getFixerUpper(), registryAccess);
+        PaperWorldFormatSession formatInstance = null;
+        final SavedDataStorage savedDataStorage;
+        if (format == null) {
+            savedDataStorage = new SavedDataStorage(this.console.storageSource.getDimensionPath(dimensionKey).resolve(LevelResource.DATA.id()), this.console.getFixerUpper(), registryAccess);
+        } else {
+            try {
+                final Path formatStoragePath = this.console.getServerDirectory()
+                    .resolve(".paper")
+                    .resolve("world-formats");
+                final net.minecraft.world.level.dimension.DimensionType dimensionType = customStem.type().value();
+                formatInstance = PaperWorldFormatSession.open(
+                    format,
+                    creator,
+                    dimensionKey,
+                    this.console.storageSource.parent().createNoLockAccess(creator.key().asString(), formatStoragePath),
+                    dimensionType.minY(),
+                    dimensionType.minY() + dimensionType.height()
+                );
+            } catch (final IOException ex) {
+                throw new RuntimeException("Failed to open world format '" + format.key() + "' for world " + name, ex);
+            }
+            savedDataStorage = formatInstance.createDataStorage(registryAccess, dimensionKey);
+        }
         savedDataStorage.set(WorldGenSettings.TYPE, new WorldGenSettings(genSettingsFinal.options(), genSettingsFinal.dimensions()));
         List<CustomSpawner> list = ImmutableList.of(
             new PhantomSpawner(), new PatrolSpawner(), new CatSpawner(), new VillageSiege(), new WanderingTraderSpawner(savedDataStorage)
         );
 
-        final ServerLevel serverLevel = new ServerLevel(
-            this.console,
-            Util.backgroundExecutor(),
-            this.console.storageSource,
-            genSettingsFinal,
-            dimensionKey,
-            customStem,
-            creator.environment() == Environment.NORMAL ? list : ImmutableList.of(),
-            true,
-            actualDimension,
-            creator.environment(),
-            chunkGenerator,
-            biomeProvider,
-            savedDataStorage,
-            loadedWorldData
-        );
+        final ServerLevel serverLevel;
+        try {
+            serverLevel = new ServerLevel(
+                this.console,
+                Util.backgroundExecutor(),
+                formatInstance == null ? this.console.storageSource : formatInstance.storageAccess(),
+                genSettingsFinal,
+                dimensionKey,
+                customStem,
+                creator.environment() == Environment.NORMAL ? list : ImmutableList.of(),
+                true,
+                actualDimension,
+                creator.environment(),
+                chunkGenerator,
+                biomeProvider,
+                savedDataStorage,
+                loadedWorldData
+            );
+            if (formatInstance != null) {
+                serverLevel.setWorldFormatSession(formatInstance);
+            }
+        } catch (final RuntimeException | Error ex) {
+            if (formatInstance != null) {
+                formatInstance.close();
+            }
+            throw ex;
+        }
 
         if (!(this.worlds.containsKey(name.toLowerCase(Locale.ROOT)))) {
+            if (formatInstance != null) {
+                formatInstance.close();
+            }
             return null;
         }
 
         this.console.addLevel(serverLevel);
-        this.console.initWorld(serverLevel, creator);
-
-        serverLevel.setSpawnSettings(true);
-
-        this.getServer().prepareLevel(serverLevel);
+        try {
+            if (formatInstance != null) {
+                formatInstance.onWorldLoaded(serverLevel.getWorld());
+            }
+            this.console.initWorld(serverLevel, creator);
+            serverLevel.setSpawnSettings(true);
+            this.getServer().prepareLevel(serverLevel);
+        } catch (final RuntimeException | Error ex) {
+            if (formatInstance != null) {
+                this.worlds.remove(serverLevel.getWorld().getName().toLowerCase(Locale.ROOT));
+                this.console.removeLevel(serverLevel);
+                try {
+                    serverLevel.getChunkSource().close(false);
+                } catch (final Exception closeEx) {
+                    ex.addSuppressed(closeEx);
+                }
+                formatInstance.close();
+            }
+            throw ex;
+        }
 
         return serverLevel.getWorld();
     }
@@ -1253,6 +1348,7 @@ public final class CraftServer implements Server {
             return false;
         }
 
+        final PaperWorldFormatSession formatInstance = handle.getWorldFormatSession();
         try {
             if (save) {
                 handle.save(null, true, false); // Paper - Fix saving in unloadWorld
@@ -1260,8 +1356,15 @@ public final class CraftServer implements Server {
 
             handle.getChunkSource().close(save);
             io.papermc.paper.FeatureHooks.closeEntityManager(handle, save); // SPIGOT-6722: close entityManager // Paper - chunk system
+            if (save && formatInstance != null) {
+                formatInstance.save(handle);
+            }
         } catch (Exception ex) {
             this.getLogger().log(Level.SEVERE, null, ex);
+        } finally {
+            if (formatInstance != null) {
+                formatInstance.close();
+            }
         }
 
         this.worlds.remove(world.getName().toLowerCase(Locale.ROOT));
