@@ -1,5 +1,6 @@
 package org.bukkit.event.block;
 
+import com.google.common.base.Preconditions;
 import org.bukkit.block.Block;
 import org.bukkit.event.Cancellable;
 import org.bukkit.event.HandlerList;
@@ -48,6 +49,7 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      * @param item the item being dispensed
      */
     public void setItem(@NotNull ItemStack item) {
+        Preconditions.checkArgument(item != null, "item cannot be null");
         this.item = item;
     }
 
