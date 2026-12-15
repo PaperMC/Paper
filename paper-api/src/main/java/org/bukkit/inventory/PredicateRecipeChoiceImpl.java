@@ -4,7 +4,6 @@ import com.google.common.base.Preconditions;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.function.Predicate;
 import org.jspecify.annotations.NullMarked;
 
@@ -14,10 +13,15 @@ record PredicateRecipeChoiceImpl(Predicate<? super ItemStack> stackPredicate, Li
     public PredicateRecipeChoiceImpl {
         Preconditions.checkArgument(stackPredicate != null, "The item predicate cannot be null");
         Preconditions.checkArgument(!exampleStacks.isEmpty(), "The example stacks cannot be empty");
-        Preconditions.checkArgument(exampleStacks.stream().noneMatch(Objects::isNull), "Cannot have null example stack");
-        Preconditions.checkArgument(exampleStacks.stream().noneMatch(ItemStack::isEmpty), "Cannot have empty/air example stack");
 
-        exampleStacks = new ArrayList<>(exampleStacks.stream().map(ItemStack::clone).toList());
+        final ArrayList<ItemStack> exampleStackList = new ArrayList<>();
+        for (final ItemStack exampleStack : exampleStacks) {
+            Preconditions.checkArgument(exampleStack != null, "Cannot have null example stack");
+            Preconditions.checkArgument(!exampleStack.isEmpty(), "Cannot have empty/air example stack");
+            exampleStackList.add(exampleStack.clone());
+        }
+
+        exampleStacks = exampleStackList;
     }
 
     @Override
