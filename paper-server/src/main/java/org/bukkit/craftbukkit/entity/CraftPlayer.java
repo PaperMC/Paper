@@ -9,7 +9,8 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import io.papermc.paper.FeatureHooks;
-import io.papermc.paper.adventure.PaperAdventure;
+import io.papermc.paper.ModList;
+import io.papermc.paper.PaperModList;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.connection.PluginMessageBridgeImpl;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -37,6 +38,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -3135,14 +3137,11 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
     }
 
     @Override
-    public Map<Key, Map<Key, String>> getModProperties() {
-        final Map<Key, Map<Key, String>> modProperties = new HashMap<>();
-        this.getHandle().connection.debugInfo().getModProperties().forEach((modId, properties) -> {
-            final Map<Key, String> propertyMap = new HashMap<>();
-            properties.forEach((key, value) -> propertyMap.put(PaperAdventure.asAdventure(key), value));
-            modProperties.put(PaperAdventure.asAdventure(modId), propertyMap);
-        });
-        return modProperties;
+    public ModList getModList() {
+        if (this.getHandle().connection == null) {
+            return new PaperModList(Collections.emptyMap());
+        }
+        return new PaperModList(this.getHandle().connection.debugInfo().getModProperties());
     }
 
     // Paper start

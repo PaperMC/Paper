@@ -3,11 +3,12 @@ package io.papermc.paper.connection;
 import com.destroystokyo.paper.ClientOption;
 import com.destroystokyo.paper.PaperSkinParts;
 import com.google.common.base.Preconditions;
+import io.papermc.paper.ModList;
+import io.papermc.paper.PaperModList;
 import io.papermc.paper.adventure.PaperAdventure;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.Map;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.minecraft.network.protocol.common.ClientboundCustomReportDetailsPacket;
 import net.minecraft.network.protocol.common.ClientboundServerLinksPacket;
@@ -77,14 +78,8 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
     }
 
     @Override
-    public Map<Key, Map<Key, String>> getModProperties() {
-        final Map<Key, Map<Key, String>> modProperties = new java.util.HashMap<>();
-        this.packetListener.debugInfo().getModProperties().forEach((modId, properties) -> {
-            final Map<Key, String> propertyMap = new java.util.HashMap<>();
-            properties.forEach((key, value) -> propertyMap.put(PaperAdventure.asAdventure(key), value));
-            modProperties.put(PaperAdventure.asAdventure(modId), propertyMap);
-        });
-        return modProperties;
+    public ModList getModList() {
+        return new PaperModList(this.packetListener.debugInfo().getModProperties());
     }
 
     @Override

@@ -2,6 +2,7 @@ package org.bukkit.entity;
 
 import com.destroystokyo.paper.ClientOption;
 import com.google.common.base.Preconditions;
+import io.papermc.paper.ModList;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.entity.LookAnchor;
 import io.papermc.paper.entity.PlayerGiveResult;
@@ -19,7 +20,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.object.ObjectContents;
 import net.kyori.adventure.text.object.ObjectContentsLike;
@@ -3850,9 +3850,9 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
      * If the client didn't send this information, the map will be empty.
      *
      * @return map of mod properties
-     * @see io.papermc.paper.connection.PlayerCommonConnection#getModProperties()
+     * @see io.papermc.paper.connection.PlayerCommonConnection#getModList()
      */
-    Map<Key, Map<Key, String>> getModProperties();
+    ModList getModList();
 
     // Paper start - Teleport API
     /**
