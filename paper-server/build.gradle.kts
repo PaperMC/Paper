@@ -15,7 +15,7 @@ plugins {
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.3+build.2")
+    mache("io.papermc:mache:26.4+build.1")
     paperclip("io.papermc:paperclip:3.0.4")
 }
 
@@ -23,9 +23,9 @@ paperweight {
     minecraftVersion = providers.gradleProperty("mcVersion")
     gitFilePatches = false
 
-    updatingMinecraft {
-        //oldPaperCommit = "e5fe71723e2ffde7cc9fafc085ac3bb73e63175e"
-    }
+    //updatingMinecraft {
+    //    oldPaperCommit = "26e0e6344fe7625e70cdf32b89e7aea11d6fb3b2"
+    //}
 }
 
 paperCheckstyle {
@@ -91,11 +91,6 @@ if (project.providers.gradleProperty("publishDevBundle").isPresent) {
     }
 }
 
-val log4jPlugins = sourceSets.create("log4jPlugins")
-configurations.named(log4jPlugins.compileClasspathConfigurationName) {
-    extendsFrom(configurations.compileClasspath.get())
-}
-val alsoShade: Configuration = configurations.create("alsoShade")
 
 configurations.consumable("runtimeConfiguration") {
     attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
@@ -115,33 +110,23 @@ abstract class MockitoAgentProvider : CommandLineArgumentProvider {
 
 dependencies {
     implementation(project(":paper-api"))
-    implementation(platform("ca.spottedleaf.leafpile:bom:1.3.2"))
+    implementation(platform("ca.spottedleaf.leafpile:bom:1.3.3"))
     implementation("ca.spottedleaf.leafpile:common")
     implementation("ca.spottedleaf.leafpile:concurrentutil")
     implementation("ca.spottedleaf.leafpile:converter")
     implementation("ca.spottedleaf.leafpile:ioutil")
-    implementation("org.jline:jline-terminal-ffm:4.4.6")
-    implementation("net.minecrell:terminalconsoleappender:1.3.0")
+    implementation("org.jline:jline-terminal-ffm:4.7.1")
+    implementation(platform("io.papermc.pearl:pearl-bom:0.0.2"))
+    implementation("io.papermc.pearl:pearl-console-log4j")
     implementation("net.kyori:adventure-text-serializer-ansi")
 
-    /*
-      Required to add the missing Log4j2Plugins.dat file from log4j-core
-      which has been removed by Mojang. Without it, log4j has to classload
-      all its classes to check if they are plugins.
-      Scanning takes about 1-2 seconds so adding this speeds up the server start.
-     */
-    implementation("org.apache.logging.log4j:log4j-core:2.26.0")
-    log4jPlugins.annotationProcessorConfigurationName("org.apache.logging.log4j:log4j-core:2.26.0") // Needed to generate meta for our Log4j plugins
-    runtimeOnly(log4jPlugins.output)
-    alsoShade(log4jPlugins.output)
-
-    implementation("com.velocitypowered:velocity-native:4.1.0") {
+    implementation("com.velocitypowered:velocity-native:4.3.2-SNAPSHOT") {
         isTransitive = false
     }
-    implementation("io.netty:netty-codec-haproxy:4.2.16.Final") // Add support for proxy protocol
+    implementation("io.netty:netty-codec-haproxy:4.2.19.Final") // Add support for proxy protocol
     implementation("org.apache.logging.log4j:log4j-iostreams:2.26.0")
-    implementation("org.ow2.asm:asm-commons:9.9.1")
-    implementation("org.spongepowered:configurate-yaml:4.2.0")
+    implementation("org.ow2.asm:asm-commons:9.11.1")
+    implementation("org.geysermc.configurate:configurate-yaml:4.3.0")
 
     // Deps that were previously in the API but have now been moved here for backwards compat, eventually to be removed
     runtimeOnly("commons-lang:commons-lang:2.6")
@@ -159,7 +144,7 @@ dependencies {
     testImplementation("org.hamcrest:hamcrest:2.2")
     testImplementation("org.mockito:mockito-core:5.22.0")
     mockitoAgent("org.mockito:mockito-core:5.22.0") { isTransitive = false } // Configure mockito agent that is needed in newer java versions
-    testImplementation("org.ow2.asm:asm-tree:9.9.1")
+    testImplementation("org.ow2.asm:asm-tree:9.11.1")
     testImplementation("org.junit-pioneer:junit-pioneer:2.3.0") // CartesianTest
 
     // Spark
@@ -203,15 +188,6 @@ tasks.compileTestJava {
     options.compilerArgs.add("-parameters")
 }
 
-tasks.named<JavaCompile>(log4jPlugins.compileJavaTaskName) {
-    options.compilerArgs.addAll(
-        listOf(
-            "-Alog4j.graalvm.groupId=${project.group}",
-            "-Alog4j.graalvm.artifactId=${project.name}"
-        )
-    )
-}
-
 // Bump compile tasks to 1GB memory to avoid OOMs
 tasks.withType<JavaCompile>().configureEach {
     options.forkOptions.memoryMaximumSize = "1G"
@@ -224,20 +200,6 @@ val scanJarForBadCalls = tasks.register<io.papermc.paperweight.tasks.ScanJarForB
 }
 tasks.check {
     dependsOn(scanJarForBadCalls)
-}
-
-// Use TCA for console improvements
-tasks.jar {
-    val archiveOperations = services.archiveOperations
-    from(alsoShade.elements.map {
-        it.map { f ->
-            if (f.asFile.isFile) {
-                archiveOperations.zipTree(f.asFile)
-            } else {
-                f.asFile
-            }
-        }
-    })
 }
 
 tasks.test {

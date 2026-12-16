@@ -7,7 +7,7 @@ import org.bukkit.craftbukkit.CraftRegistry;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
-public class PaperWorldClock extends HolderableBase<net.minecraft.world.clock.WorldClock> implements WorldClock {
+public class PaperWorldClock extends HolderableBase<net.minecraft.world.clock.WorldClock, WorldClock> implements WorldClock {
 
     public static WorldClock minecraftHolderToBukkit(final Holder<net.minecraft.world.clock.WorldClock> minecraft) {
         return CraftRegistry.minecraftHolderToBukkit(minecraft, Registries.WORLD_CLOCK);

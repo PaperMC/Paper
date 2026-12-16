@@ -62,12 +62,12 @@ public final class PaperBrigadier {
      */
     @SuppressWarnings({"unchecked", "rawtypes"})
     public static void moveBukkitCommands(Commands before, Commands after) {
-        CommandDispatcher erasedDispatcher = before.getDispatcher();
+        CommandDispatcher erasedDispatcher = before.upstreamDispatcher;
 
         for (Object node : erasedDispatcher.getRoot().getChildren()) {
             if (node instanceof CommandNode<?> commandNode && commandNode.getCommand() instanceof BukkitCommandNode.BukkitBrigCommand) {
-                after.getDispatcher().getRoot().removeCommand(((CommandNode<?>) node).getName()); // Remove already existing commands
-                after.getDispatcher().getRoot().addChild((CommandNode<net.minecraft.commands.CommandSourceStack>) node);
+                after.upstreamDispatcher.getRoot().removeCommand(((CommandNode<?>) node).getName()); // Remove already existing commands
+                after.upstreamDispatcher.getRoot().addChild((CommandNode<net.minecraft.commands.CommandSourceStack>) node);
             }
         }
     }

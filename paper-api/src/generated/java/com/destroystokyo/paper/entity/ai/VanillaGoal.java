@@ -381,6 +381,8 @@ public interface VanillaGoal<T extends Mob> extends Goal<T> {
 
     GoalKey<RangedEntity> RANGED_ATTACK = create("ranged_attack", RangedEntity.class);
 
+    GoalKey<RangedEntity> RANGED_ZOMBIE_RANGED_ATTACK = create("ranged_zombie_ranged_attack", RangedEntity.class);
+
     GoalKey<SchoolableFish> SCHOOLABLE_FISH_FOLLOW_FLOCK_LEADER = create("schoolable_fish_follow_flock_leader", SchoolableFish.class);
 
     GoalKey<Shulker> SHULKER_ATTACK = create("shulker_attack", Shulker.class);
@@ -456,6 +458,8 @@ public interface VanillaGoal<T extends Mob> extends Goal<T> {
     GoalKey<Zombie> ZOMBIE_ATTACK = create("zombie_attack", Zombie.class);
 
     GoalKey<Zombie> ZOMBIE_ATTACK_TURTLE_EGG = create("zombie_attack_turtle_egg", Zombie.class);
+
+    GoalKey<Zombie> ZOMBIE_RANGED_ZOMBIE_MELEE_ATTACK = create("zombie_ranged_zombie_melee_attack", Zombie.class);
 
     private static <T extends Mob> GoalKey<T> create(final String key, final Class<T> type) {
         return GoalKey.of(type, NamespacedKey.minecraft(key));

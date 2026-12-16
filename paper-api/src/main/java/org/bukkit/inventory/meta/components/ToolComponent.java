@@ -6,8 +6,7 @@ import org.bukkit.Material;
 import org.bukkit.Tag;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a component which can turn any item into a tool.
@@ -55,7 +54,6 @@ public interface ToolComponent extends ConfigurationSerializable {
      * guaranteed, but its contents are mutable and can have their values
      * changed
      */
-    @NotNull
     List<ToolRule> getRules();
 
     /**
@@ -64,7 +62,7 @@ public interface ToolComponent extends ConfigurationSerializable {
      *
      * @param rules the rules to set
      */
-    void setRules(@NotNull List<ToolRule> rules);
+    void setRules(List<ToolRule> rules);
 
     /**
      * Add a new rule to this tool component, which provides further information
@@ -79,8 +77,7 @@ public interface ToolComponent extends ConfigurationSerializable {
      * Minecraft
      * @return the {@link ToolRule} instance that was added to this tool
      */
-    @NotNull
-    ToolRule addRule(@NotNull Material block, @Nullable Float speed, @Nullable Boolean correctForDrops);
+    ToolRule addRule(Material block, @Nullable Float speed, @Nullable Boolean correctForDrops);
 
     /**
      * Add a new rule to this tool component, which provides further information
@@ -95,8 +92,7 @@ public interface ToolComponent extends ConfigurationSerializable {
      * defined by Minecraft
      * @return the {@link ToolRule} instance that was added to this tool
      */
-    @NotNull
-    ToolRule addRule(@NotNull Collection<Material> blocks, @Nullable Float speed, @Nullable Boolean correctForDrops);
+    ToolRule addRule(Collection<Material> blocks, @Nullable Float speed, @Nullable Boolean correctForDrops);
 
     /**
      * Add a new rule to this tool component, which provides further information
@@ -114,8 +110,7 @@ public interface ToolComponent extends ConfigurationSerializable {
      * @throws IllegalArgumentException if the passed {@code tag} is not a block
      * tag
      */
-    @NotNull
-    ToolRule addRule(@NotNull Tag<Material> tag, @Nullable Float speed, @Nullable Boolean correctForDrops);
+    ToolRule addRule(Tag<Material> tag, @Nullable Float speed, @Nullable Boolean correctForDrops);
 
     /**
      * Remove the given {@link ToolRule} from this tool.
@@ -124,19 +119,18 @@ public interface ToolComponent extends ConfigurationSerializable {
      * @return true if the rule was removed, false if this component did not
      * contain a matching rule
      */
-    boolean removeRule(@NotNull ToolRule rule);
+    boolean removeRule(ToolRule rule);
 
     /**
      * A rule governing use of this tool and overriding attributes per-block.
      */
-    public interface ToolRule extends ConfigurationSerializable {
+    interface ToolRule extends ConfigurationSerializable {
 
         /**
          * Get a collection of the block types to which this tool rule applies.
          *
          * @return the blocks
          */
-        @NotNull
         Collection<Material> getBlocks();
 
         /**
@@ -144,14 +138,14 @@ public interface ToolComponent extends ConfigurationSerializable {
          *
          * @param block the block type
          */
-        void setBlocks(@NotNull Material block);
+        void setBlocks(Material block);
 
         /**
          * Set the block types to which this rule applies.
          *
          * @param blocks the block types
          */
-        void setBlocks(@NotNull Collection<Material> blocks);
+        void setBlocks(Collection<Material> blocks);
 
         /**
          * Set the block types (represented as a block {@link Tag}) to which
@@ -161,7 +155,7 @@ public interface ToolComponent extends ConfigurationSerializable {
          * @throws IllegalArgumentException if the passed {@code tag} is not a
          * block tag
          */
-        void setBlocks(@NotNull Tag<Material> tag);
+        void setBlocks(Tag<Material> tag);
 
         /**
          * Get the mining speed of this rule. If non-null, this speed value is
@@ -170,8 +164,7 @@ public interface ToolComponent extends ConfigurationSerializable {
          *
          * @return the mining speed, or null if the default speed is used
          */
-        @Nullable
-        Float getSpeed();
+        @Nullable Float getSpeed();
 
         /**
          * Set the mining speed of this rule. 1.0 is standard mining speed.
@@ -189,8 +182,7 @@ public interface ToolComponent extends ConfigurationSerializable {
          * @return true if correct for drops, false otherwise, or null to
          * fallback to vanilla tool checking behavior
          */
-        @Nullable
-        Boolean isCorrectForDrops();
+        @Nullable Boolean isCorrectForDrops();
 
         /**
          * Set whether or not this rule is considered the optimal tool for the

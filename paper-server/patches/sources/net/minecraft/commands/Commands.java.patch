@@ -1,54 +1,54 @@
 --- a/net/minecraft/commands/Commands.java
 +++ b/net/minecraft/commands/Commands.java
-@@ -159,6 +_,7 @@
- import org.slf4j.Logger;
+@@ -147,15 +_,37 @@
+         dispatcher.setConsumer(ExecutionCommandSource.resultConsumer());
+         this.suggestionBox = SuggestionBox.fromFullTree(dispatcher);
+         this.parseBox = ParseBox.fromFullTree(dispatcher);
++        // Paper start - Brigadier API - store upstream dispatcher
++        this.upstreamDispatcher = new CommandDispatcher<>(new io.papermc.paper.command.brigadier.UpstreamRootNode(
++            dispatcher.getRoot(),
++            java.util.List.of(
++                new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(parseBox.dispatcher.getRoot(), parseBox.nodeConverter),
++                new io.papermc.paper.command.brigadier.UpstreamRootNode.DownstreamRootNode<>(suggestionBox.dispatcher.getRoot(), suggestionBox.nodeConverter)
++            )
++        ));
++        // Paper end - Brigadier API - store upstream dispatcher
+     }
  
- public class Commands {
-+    public interface RestrictedMarker { boolean restricted(); } // Paper - restricted api
-     public static final String COMMAND_PREFIX = "/";
-     private static final ThreadLocal<@Nullable ExecutionContext<CommandSourceStack>> CURRENT_EXECUTION_CONTEXT = new ThreadLocal<>();
-     private static final Logger LOGGER = LogUtils.getLogger();
-@@ -173,6 +_,12 @@
-         @Override
-         public @Nullable Identifier suggestionId(final ArgumentCommandNode<CommandSourceStack, ?> node) {
-             SuggestionProvider<CommandSourceStack> suggestionProvider = node.getCustomSuggestions();
-+            // Paper start - Server-side dimension suggestions
-+            if (suggestionProvider == null && node.getType() instanceof net.minecraft.commands.arguments.DimensionArgument
-+                && io.papermc.paper.configuration.GlobalConfiguration.get().commands.serverSideDimensionSuggestions) {
-+                return SuggestionProviders.getName(SuggestionProviders.ASK_SERVER);
-+            }
-+            // Paper end - Server-side dimension suggestions
-             return suggestionProvider != null ? SuggestionProviders.getName(suggestionProvider) : null;
-         }
- 
-@@ -183,6 +_,7 @@
- 
-         @Override
-         public boolean isRestricted(final CommandNode<CommandSourceStack> node) {
-+            if (node.getRequirement() instanceof RestrictedMarker marker) return marker.restricted(); // Paper - restricted api
-             Predicate<CommandSourceStack> requirement = node.getRequirement();
-             return !requirement.test(this.noPermissionSource);
-         }
-@@ -190,6 +_,11 @@
-     private final CommandDispatcher<CommandSourceStack> dispatcher = new CommandDispatcher<>();
- 
-     public Commands(final Commands.CommandSelection commandSelection, final CommandBuildContext context) {
+     public static Commands createVanilla(final Commands.CommandSelection commandSelection, final CommandBuildContext context) {
+-        return new Commands(dispatcher -> registerVanillaCommands(dispatcher, commandSelection, context));
 +    // Paper start - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
-+        this(commandSelection, context, false);
++        return createVanilla(commandSelection, context, false);
 +    }
-+    public Commands(final Commands.CommandSelection commandSelection, final CommandBuildContext context, final boolean modern) {
++    public final CommandDispatcher<CommandSourceStack> upstreamDispatcher;
++    public static Commands createVanilla(final Commands.CommandSelection commandSelection, final CommandBuildContext context, final boolean modernVanillaNamespacing) {
++        return new Commands(dispatcher -> registerVanillaCommands(dispatcher, commandSelection, context, modernVanillaNamespacing));
 +    // Paper end - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
-         AdvancementCommands.register(this.dispatcher);
-         AttributeCommand.register(this.dispatcher, context);
-         ExecuteCommand.register(this.dispatcher, context);
-@@ -304,6 +_,42 @@
-             UnpublishCommand.register(this.dispatcher);
-         }
+     }
  
+     public static void registerVanillaCommands(
+         final CommandDispatcher<CommandSourceStack> dispatcher, final Commands.CommandSelection commandSelection, final CommandBuildContext context
+     ) {
++    // Paper start - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
++        registerVanillaCommands(dispatcher, commandSelection, context, false);
++    }
++    public static void registerVanillaCommands(
++        final CommandDispatcher<CommandSourceStack> dispatcher, final Commands.CommandSelection commandSelection, final CommandBuildContext context, final boolean modernVanillaNamespacing
++    ) {
++    // Paper end - Brigadier API - modern minecraft overloads that do not use redirects but are copies instead
+         AdvancementCommands.register(dispatcher);
+         AttributeCommand.register(dispatcher);
+         ExecuteCommand.register(dispatcher);
+@@ -273,6 +_,44 @@
+             PublishCommand.register(dispatcher);
+             UnpublishCommand.register(dispatcher);
+         }
 +        // Paper start - Vanilla command permission fixes
-+        for (final CommandNode<CommandSourceStack> node : this.dispatcher.getRoot().getChildren()) {
++        for (final com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.CommandSourceStack> node : dispatcher.getRoot().getChildren()) {
 +            if (node.getRequirement() == com.mojang.brigadier.builder.ArgumentBuilder.<CommandSourceStack>defaultRequirement()) {
-+                node.requirement = stack -> stack.source == CommandSource.NULL || stack.getBukkitSender().hasPermission(org.bukkit.craftbukkit.command.VanillaCommandWrapper.getPermission(node));
++                final PermissionProviderCheck<CommandSourceStack> check = new PermissionProviderCheck<>(PermissionCheck.AlwaysPass.INSTANCE);
++                check.vanillaNode().set(node);
++                node.requirement = check;
 +            } else if (node.getRequirement() instanceof PermissionProviderCheck<CommandSourceStack> check) {
 +                check.vanillaNode().set(node);
 +            }
@@ -56,11 +56,11 @@
 +        // Paper end - Vanilla command permission fixes
 +        // Paper start - Brigadier Command API
 +        // Create legacy minecraft namespace commands
-+        for (final CommandNode<CommandSourceStack> node : new java.util.ArrayList<>(this.dispatcher.getRoot().getChildren())) {
-+            if (modern) {
++        for (final com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.CommandSourceStack> node : new java.util.ArrayList<>(dispatcher.getRoot().getChildren())) {
++            if (modernVanillaNamespacing) {
 +                // Modern behaviour that simply creates a full copy of the commands node.
 +                // Avoids plenty of issues around registering redirects *to* these nodes from the API
-+                this.dispatcher.getRoot().addChild(
++                dispatcher.getRoot().addChild(
 +                    io.papermc.paper.command.brigadier.PaperBrigadier.copyLiteral(
 +                        "minecraft:" + node.getName(),
 +                        (com.mojang.brigadier.tree.LiteralCommandNode<CommandSourceStack>) node
@@ -71,69 +71,69 @@
 +
 +            // Legacy behaviour of creating a flattened redirecting node.
 +            // Used by CommandArgumentUpgrader
-+            CommandNode<CommandSourceStack> flattenedAliasTarget = node;
++            com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.CommandSourceStack> flattenedAliasTarget = node;
 +            while (flattenedAliasTarget.getRedirect() != null) flattenedAliasTarget = flattenedAliasTarget.getRedirect();
 +
-+            this.dispatcher.register(
++            dispatcher.register(
 +                com.mojang.brigadier.builder.LiteralArgumentBuilder.<CommandSourceStack>literal("minecraft:" + node.getName())
 +                    .executes(flattenedAliasTarget.getCommand())
 +                    .requires(flattenedAliasTarget.getRequirement())
 +                    .redirect(flattenedAliasTarget));
 +        }
 +        // Paper end - Brigadier Command API
-         this.dispatcher.setConsumer(ExecutionCommandSource.resultConsumer());
      }
  
-@@ -323,6 +_,13 @@
+     public void performPrefixedCommand(final CommandSourceStack sender, String command) {
+@@ -285,6 +_,13 @@
      }
  
-     public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString) {
+     public static void performCommand(final CommandSourceStack executionContext, final ParseBox.Result command, final String commandString) {
 +        // Paper start
-+        this.performCommand(command, commandString, false);
++        performCommand(executionContext, command, commandString, false);
 +    }
 +
-+    public void performCommand(final ParseResults<CommandSourceStack> command, final String commandString, final boolean throwCommandError) {
++    public static void performCommand(final CommandSourceStack executionContext, final ParseBox.Result command, final String commandString, final boolean throwCommandError) {
 +        org.spigotmc.AsyncCatcher.catchOp("Cannot perform command async");
 +        // Paper end
-         CommandSourceStack sender = command.getContext().getSource();
          Profiler.get().push(() -> "/" + commandString);
-         ContextChain<CommandSourceStack> commandChain = finishParsing(command, commandString, sender);
-@@ -336,10 +_,12 @@
-                     )
+         ContextChain<CommandSourceStack> commandChain = finishParsing(command, executionContext);
+ 
+@@ -295,10 +_,12 @@
+                     ec -> ExecutionContext.queueInitialCommandExecution(ec, commandString, commandChain, executionContext, CommandResultCallback.EMPTY)
                  );
              }
 -        } catch (Exception e) {
-+            // Paper start
-+        } catch (Throwable e) { // always gracefully handle it, no matter how bad:tm:
++        } catch (Throwable e) { // Paper - always gracefully handle it, no matter how bad:tm:
 +            if (throwCommandError) throw e; // rethrow directly if requested
              MutableComponent hover = Component.literal(e.getMessage() == null ? e.getClass().getName() : e.getMessage());
 -            if (LOGGER.isDebugEnabled()) {
 -                LOGGER.error("Command exception: /{}", commandString, e);
-+            LOGGER.error("Command exception: /{}", commandString, e); // Paper - always show execution exception in console log
-+            if (sender.getServer().isDebugging() || LOGGER.isDebugEnabled()) { // Paper - Debugging
++            LOGGER.error("Command exception: /{}", commandString, e); // Paper - moved up from below
++            if (executionContext.getServer().isDebugging() || LOGGER.isDebugEnabled()) { // Paper - respect server debug flag
++                // Paper - moved up
                  StackTraceElement[] stackTrace = e.getStackTrace();
  
                  for (int i = 0; i < Math.min(stackTrace.length, 3); i++) {
-@@ -370,12 +_,16 @@
-             return ContextChain.tryFlatten(command.getContext().build(commandString))
-                 .orElseThrow(() -> CommandSyntaxException.BUILT_IN_EXCEPTIONS.dispatcherUnknownCommand().createWithContext(command.getReader()));
+@@ -325,12 +_,16 @@
+         try {
+             return command.unpack();
          } catch (CommandSyntaxException e) {
 -            sender.sendFailure(ComponentUtils.fromMessage(e.getRawMessage()));
 +            // Paper start - Add UnknownCommandEvent
 +            final net.kyori.adventure.text.TextComponent.Builder builder = net.kyori.adventure.text.Component.text();
-+            // sender.sendFailure(ComponentUtils.fromMessage(var7.getRawMessage()));
++            // sender.sendFailure(ComponentUtils.fromMessage(e.getRawMessage()));
 +            builder.color(net.kyori.adventure.text.format.NamedTextColor.RED).append(io.papermc.paper.command.brigadier.MessageComponentSerializer.message().deserialize(e.getRawMessage()));
 +            // Paper end - Add UnknownCommandEvent
              if (e.getInput() != null && e.getCursor() >= 0) {
                  int cursor = Math.min(e.getInput().length(), e.getCursor());
                  MutableComponent context = Component.empty()
                      .withStyle(ChatFormatting.GRAY)
--                    .withStyle(s -> s.withClickEvent(new ClickEvent.SuggestCommand("/" + commandString)));
-+                    .withStyle(s -> s.withClickEvent(new ClickEvent.SuggestCommand("/" + net.minecraft.util.StringUtil.filterText(commandString)))); // Paper - Filter out disallowed control chars
+-                    .withStyle(s -> s.withClickEvent(new ClickEvent.SuggestCommand("/" + command.commandString())));
++                    .withStyle(s -> s.withClickEvent(new ClickEvent.SuggestCommand("/" + net.minecraft.util.StringUtil.filterText(command.commandString())))); // Paper - Filter out disallowed control chars
                  if (cursor > 10) {
                      context.append(CommonComponents.ELLIPSIS);
                  }
-@@ -387,7 +_,17 @@
+@@ -342,7 +_,17 @@
                  }
  
                  context.append(Component.translatable("command.context.here").withStyle(ChatFormatting.RED, ChatFormatting.ITALIC));
@@ -144,34 +144,19 @@
 +                    .append(net.kyori.adventure.text.Component.newline())
 +                    .append(io.papermc.paper.adventure.PaperAdventure.asAdventure(context));
 +            }
-+            org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(sender, commandString, org.spigotmc.SpigotConfig.unknownCommandMessage.isEmpty() ? null : builder.build());
-+            org.bukkit.Bukkit.getServer().getPluginManager().callEvent(event);
++            org.bukkit.event.command.UnknownCommandEvent event = new org.bukkit.event.command.UnknownCommandEvent(sender, command.commandString(), !io.papermc.paper.configuration.GlobalConfiguration.get().messages.sendCommandParseFailureMessage ? null : builder.build());
++            event.callEvent();
 +            if (event.message() != null) {
 +                sender.sendFailure(io.papermc.paper.adventure.PaperAdventure.asVanilla(event.message()), false);
 +                // Paper end - Add UnknownCommandEvent
              }
  
              return null;
-@@ -415,10 +_,65 @@
+@@ -369,8 +_,52 @@
+         }
      }
  
-     public void sendCommands(final ServerPlayer player) {
-+        // Paper start - Send empty commands if tab completion is disabled
-+        if (org.spigotmc.SpigotConfig.tabComplete < 0) {
-+            player.connection.send(new ClientboundCommandsPacket(new RootCommandNode<>(), COMMAND_NODE_INSPECTOR));
-+            return;
-+        }
-+        // Paper end - Send empty commands if tab completion is disabled
-+        // CraftBukkit start
-+        // Register Vanilla commands into builtRoot as before
-+        // Paper start - Perf: Async command map building
-+        // Copy root node to avoid concurrent modification during building
-+        final RootCommandNode<CommandSourceStack> rootNode = new RootCommandNode<>();
-+        this.dispatcher.getRoot().getChildren().forEach(rootNode::addChild);
-+        COMMAND_SENDING_POOL.execute(() -> this.sendAsync(player, rootNode));
-+    }
-+
-+    // Fixed pool, but with discard policy
++    // Paper start - Perf: Async command map building
 +    public static final java.util.concurrent.ExecutorService COMMAND_SENDING_POOL = new java.util.concurrent.ThreadPoolExecutor(
 +        2, 2, 0, java.util.concurrent.TimeUnit.MILLISECONDS,
 +        new java.util.concurrent.LinkedBlockingQueue<>(),
@@ -181,92 +166,51 @@
 +            .build(),
 +        new java.util.concurrent.ThreadPoolExecutor.DiscardPolicy()
 +    );
++    // Paper end - Perf: Async command map building
 +
-+    private void sendAsync(ServerPlayer player, RootCommandNode<CommandSourceStack> dispatcherRoot) {
-+        // Paper end - Perf: Async command map building
-         Map<CommandNode<CommandSourceStack>, CommandNode<CommandSourceStack>> playerCommands = new HashMap<>();
-         RootCommandNode<CommandSourceStack> root = new RootCommandNode<>();
--        playerCommands.put(this.dispatcher.getRoot(), root);
--        fillUsableCommands(this.dispatcher.getRoot(), root, player.createCommandSourceStack(), playerCommands);
-+        // Paper start - Perf: Async command map building; pass copy of root
-+        playerCommands.put(dispatcherRoot, root);
-+        fillUsableCommands(dispatcherRoot, root, player.createCommandSourceStack(), playerCommands);
-+        // Paper end - Perf: Async command map building; pass copy of root
-+
-+        java.util.Collection<String> bukkit = new java.util.LinkedHashSet<>();
-+        for (CommandNode<?> node : root.getChildren()) {
-+            bukkit.add(node.getName());
+     public void sendCommands(final ServerPlayer player) {
+-        player.connection.send(this.suggestionBox.toPacket(player));
++        // Paper start - Send empty commands if tab completion is disabled
++        if (!io.papermc.paper.configuration.GlobalConfiguration.get().commands.tabCompletion) {
++            player.connection.send(new net.minecraft.network.protocol.game.ClientboundCommandsPacket(new com.mojang.brigadier.tree.RootCommandNode<>(), SuggestionBox.COMMAND_NODE_INSPECTOR));
++            return;
 +        }
++        // Paper end - Send empty commands if tab completion is disabled
 +        // Paper start - Perf: Async command map building
-+        new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), root, false).callEvent(); // Paper - Brigadier API
-+        net.minecraft.server.MinecraftServer.getServer().execute(() -> {
-+            runSync(player, bukkit, root);
-+        });
-+    }
++        COMMAND_SENDING_POOL.execute(() -> {
++            final com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> usableCommandRoot = this.suggestionBox.buildUsableCommandRoot(player);
 +
-+    private void runSync(ServerPlayer player, java.util.Collection<String> bukkit, RootCommandNode<CommandSourceStack> root) {
-+        // Paper end - Perf: Async command map building
-+        new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), root, true).callEvent(); // Paper - Brigadier API
-+        org.bukkit.event.player.PlayerCommandSendEvent event = new org.bukkit.event.player.PlayerCommandSendEvent(player.getBukkitEntity(), new java.util.LinkedHashSet<>(bukkit));
-+        event.getPlayer().getServer().getPluginManager().callEvent(event);
-+
-+        // Remove labels that were removed during the event
-+        for (String orig : bukkit) {
-+            if (!event.getCommands().contains(orig)) {
-+                root.removeCommand(orig);
++            final java.util.Collection<String> bukkit = new java.util.LinkedHashSet<>();
++            for (final com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.suggestions.SuggestionContext> node : usableCommandRoot.getChildren()) {
++                bukkit.add(node.getName());
 +            }
-+        }
-+        // CraftBukkit end
-         player.connection.send(new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR));
++
++            new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), usableCommandRoot, false).callEvent(); // Paper - Brigadier API
++
++            net.minecraft.server.MinecraftServer.getServer().execute(() -> {
++                new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), usableCommandRoot, true).callEvent(); // Paper - Brigadier API
++                org.bukkit.event.player.PlayerCommandSendEvent event = new org.bukkit.event.player.PlayerCommandSendEvent(player.getBukkitEntity(), new java.util.LinkedHashSet<>(bukkit));
++                event.getPlayer().getServer().getPluginManager().callEvent(event);
++
++                // Remove labels that were removed during the event
++                for (String orig : bukkit) {
++                    if (!event.getCommands().contains(orig)) {
++                        usableCommandRoot.removeCommand(orig);
++                    }
++                }
++
++                player.connection.send(new net.minecraft.network.protocol.game.ClientboundCommandsPacket(usableCommandRoot, SuggestionBox.COMMAND_NODE_INSPECTOR));
++            });
++        });
++        // Paper end - Perf: Async command map building
      }
  
-@@ -426,8 +_,49 @@
-         final CommandNode<S> source, final CommandNode<S> target, final S commandFilter, final Map<CommandNode<S>, CommandNode<S>> converted
-     ) {
-         for (CommandNode<S> child : source.getChildren()) {
-+            // Paper start - Brigadier API
-+            if (child.clientNode != null) {
-+                child = child.clientNode;
-+            }
-+            // Paper end - Brigadier API
-+            if (!org.spigotmc.SpigotConfig.sendNamespaced && child.getName().contains(":")) continue; // Spigot
-             if (child.canUse(commandFilter)) {
-                 ArgumentBuilder<S, ?> builder = child.createBuilder();
-+                // Paper start
-+                /*
-+                Because of how commands can be yeeted right left and center due to bad bukkit practices
-+                we need to be able to ensure that ALL commands are registered (even redirects).
-+
-+                What this will do is IF the redirect seems to be "dead" it will create a builder and essentially populate (flatten)
-+                all the children from the dead redirect to the node.
-+
-+                So, if minecraft:msg redirects to msg but the original msg node has been overriden minecraft:msg will now act as msg and will explicilty inherit its children.
-+
-+                The only way to fix this is to either:
-+                - Send EVERYTHING flattened, don't use redirects
-+                - Don't allow command nodes to be deleted
-+                - Do this :)
-+                 */
-+                // Is there an invalid command redirect?
-+                if (builder.getRedirect() != null && converted.get(builder.getRedirect()) == null) {
-+                    // Create the argument builder with the same values as the specified node, but with a different literal and populated children
-+
-+                    final CommandNode<S> redirect = builder.getRedirect();
-+                    // Diff copied from LiteralCommand#createBuilder
-+                    final com.mojang.brigadier.builder.LiteralArgumentBuilder<S> redirectBuilder = com.mojang.brigadier.builder.LiteralArgumentBuilder.literal(child.getName());
-+                    redirectBuilder.requires(redirect.getRequirement());
-+                    // builder.forward(redirect.getRedirect(), redirect.getRedirectModifier(), redirect.isFork()); We don't want to migrate the forward, since it's invalid.
-+                    if (redirect.getCommand() != null) {
-+                        redirectBuilder.executes(redirect.getCommand());
-+                    }
-+                    // Diff copied from LiteralCommand#createBuilder
-+                    for (final CommandNode<S> redirectChild : redirect.getChildren()) {
-+                        redirectBuilder.then(redirectChild);
-+                    }
-+
-+                    builder = redirectBuilder;
-+                }
-+                // Paper end
-                 if (builder.getRedirect() != null) {
-                     builder.redirect(converted.get(builder.getRedirect()));
-                 }
+     public static LiteralArgumentBuilder<CommandSourceStack> literal(final String literal) {
+@@ -431,6 +_,7 @@
+             PlaceholderRegistries.create(RegistryDataLoader.allKnownRegistries(), PlaceholderRegistries.PlaceholderBehavior.REJECT_ALL),
+             FeatureFlags.REGISTRY.allFlags(),
+             ValidationWrapper.Provider.LAZY
++            , new CommandSourceStack(CommandSource.NULL, net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec2.ZERO, null, PermissionSet.ALL_PERMISSIONS, CommonComponents.EMPTY, null) // Paper - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
+         );
+         parseBox.findAmbiguities(parseContext);
+     }

@@ -1,0 +1,26 @@
+--- a/net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/InsertIntoContainerDispenseBehavior.java
+@@ -25,8 +_,21 @@
+         if (into == null) {
+             return DispenseBehavior.DispenseResult.failure();
+         } else {
+-            ItemStack remaining = HopperBlockEntity.addItem(source.blockEntity(), into, dispensed.copyWithCount(1), direction.getOpposite());
+-            if (remaining.isEmpty()) {
++            // CraftBukkit start - Fire event when pushing items into other inventories
++            org.bukkit.inventory.ItemStack originalItemStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(dispensed.copyWithCount(1));
++
++            final org.bukkit.inventory.Inventory destinationInventory = switch (into) {
++                case final net.minecraft.world.CompoundContainer compoundContainer -> new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
++                default -> into.getOwner().getInventory();
++            };
++
++            final org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(source.blockEntity().getOwner().getInventory(), originalItemStack, destinationInventory, true);
++            if (!event.callEvent()) {
++                return DispenseResult.stoppingFailure();
++            }
++            ItemStack remaining = HopperBlockEntity.addItem(source.blockEntity(), into, org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem()), direction.getOpposite());
++            if (event.getItem().equals(originalItemStack) && remaining.isEmpty()) {
++                // CraftBukkit end
+                 remaining = dispensed.copy();
+                 remaining.shrink(1);
+                 return DispenseBehavior.DispenseResult.success(remaining);

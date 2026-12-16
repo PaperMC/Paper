@@ -132,4 +132,6 @@ public interface InternalAPIBridge {
     <C> PersistentDataKey<C> createPersistentDataKey(Key key, PersistentDataType<?, C> type);
 
     @Nullable EnchantmentOffer[] rollEnchantmentOffers(ItemStack targetStack, int seed, int bookshelfCount, int offerAmount);
+
+    Predicate<CommandSourceStack> hasPermission(String permission);
 }

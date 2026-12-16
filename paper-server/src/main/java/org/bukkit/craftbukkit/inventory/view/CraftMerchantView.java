@@ -1,6 +1,9 @@
 package org.bukkit.craftbukkit.inventory.view;
 
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.inventory.MerchantMenu;
+import org.bukkit.craftbukkit.entity.CraftHumanEntity;
 import org.bukkit.craftbukkit.inventory.CraftInventoryView;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.Merchant;
@@ -21,5 +24,17 @@ public class CraftMerchantView extends CraftInventoryView<MerchantMenu, Merchant
     @Override
     public Merchant getMerchant() {
         return this.trader.getCraftMerchant();
+    }
+
+    @Override
+    public void updateRecipes() {
+        if (!(((CraftHumanEntity) this.getPlayer()).getHandle() instanceof final ServerPlayer player) || player.containerMenu != this.container) {
+            return;
+        }
+
+        // Copy of the end of Villager#updateSpecialPrices
+        this.container.updateSellItem();
+        final int level = this.trader instanceof final Villager villager ? villager.getVillagerData().level() : 1;
+        player.sendMerchantOffers(this.container.containerId, this.trader.getOffers(), level, this.trader.getVillagerXp(), this.trader.showProgressBar(), this.trader.canRestock());
     }
 }

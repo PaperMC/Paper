@@ -50,7 +50,6 @@ public enum Particle implements Keyed {
      * Uses {@link DustOptions} as DataType
      */
     DUST("dust", DustOptions.class),
-    ITEM_SNOWBALL("item_snowball"),
     ITEM_SLIME("item_slime"),
     HEART("heart"),
     /**
@@ -78,8 +77,14 @@ public enum Particle implements Keyed {
     SPIT("spit"),
     SQUID_INK("squid_ink"),
     BUBBLE_POP("bubble_pop"),
-    CURRENT_DOWN("current_down"),
-    BUBBLE_COLUMN_UP("bubble_column_up"),
+    /**
+     * Uses {@link Float} as DataType, for the radius, non-negative
+     */
+    CURRENT_DOWN("current_down", Float.class),
+    /**
+     * Uses {@link Float} as DataType, for the pop chance (0-1)
+     */
+    BUBBLE_COLUMN_UP("bubble_column_up", Float.class),
     NAUTILUS("nautilus"),
     DOLPHIN("dolphin"),
     SNEEZE("sneeze"),
@@ -204,6 +209,7 @@ public enum Particle implements Keyed {
      * Uses {@link GeyserBase} as DataType
      */
     GEYSER_POOF("geyser_poof", GeyserBase.class),
+    FREEZING("freezing")
     ;
 
     private final NamespacedKey key;
