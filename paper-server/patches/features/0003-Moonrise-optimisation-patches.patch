@@ -26965,7 +26965,7 @@ index dcdb14a8edb5d06b3c4995479d941f85fc5ffdc6..754009501b9d92ab25a6d3beec2a8d7a
      public @Nullable Tag readNbt(final NbtAccounter accounter) {
          return readNbt(this, accounter);
 diff --git a/net/minecraft/resources/Identifier.java b/net/minecraft/resources/Identifier.java
-index df28b83ab34b2e44a6ce2dbb903ef94db5496aaa..f961326218d56f1455df8d3b7b6079e2126fb8ed 100644
+index 28f364eb3de12e8cf3d8bd0c06c7d77119cb82e1..1fc3bc4bd98d297bac53866eac164fb6a1ed9227 100644
 --- a/net/minecraft/resources/Identifier.java
 +++ b/net/minecraft/resources/Identifier.java
 @@ -15,7 +15,7 @@ import net.minecraft.network.codec.ByteBufCodecs;
@@ -26994,9 +26994,9 @@ index df28b83ab34b2e44a6ce2dbb903ef94db5496aaa..f961326218d56f1455df8d3b7b6079e2
 +    }
 +    // Paper end - optimise TypedInstance
 +
-     private Identifier(final String namespace, final String path) {
-         assert isValidNamespace(namespace);
-         assert isValidPath(path);
+     public static StreamCodec<ByteBuf, Identifier> streamCodec(final int maxSize) {
+         return ByteBufCodecs.stringUtf8(maxSize).map(Identifier::parse, Identifier::toString);
+     }
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
 index 5f835b52630f22ecb031cda8380c3a74ccf0d132..870717fa9906eb6db73be2ddc7d0512bca724878 100644
 --- a/net/minecraft/server/MinecraftServer.java
@@ -31089,7 +31089,7 @@ index e24de8f105c9889b440c7ba482a0708ee22bb2a8..73b11ae5a52e760041ebe317470459b5
              "Server weather",
              () -> String.format(
 diff --git a/net/minecraft/server/level/ServerPlayer.java b/net/minecraft/server/level/ServerPlayer.java
-index 50bcc1f6a69c13402da8b4c1f789c4c45f685695..d630684d7302717251b591764396bc4b5b3b7c87 100644
+index 77a3903123dfaba978667cab5f501146159db18d..900db38d439e991ff8650c1b021eaf9e470432f8 100644
 --- a/net/minecraft/server/level/ServerPlayer.java
 +++ b/net/minecraft/server/level/ServerPlayer.java
 @@ -214,7 +214,7 @@ import net.minecraft.world.scores.criteria.ObjectiveCriteria;
@@ -36560,10 +36560,10 @@ index 5a702ce6cc9e0ab1a39a3f033ae0da7be75147bb..a1ffcd6dd68825f94b2f3768e3dd9dba
      public @Nullable BlockEntity getBlockEntity(final BlockPos pos) {
          return this.wrapped.getBlockEntity(pos);
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4e51a1fa4 100644
+index 9e8bbfcd90814e7590d69fb1a2fbb2a347a92915..b6eec82cb9d85cd8ed7acc5c3f12ab6c80416015 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
-@@ -62,7 +62,7 @@ import net.minecraft.world.ticks.TickContainerAccess;
+@@ -61,7 +61,7 @@ import net.minecraft.world.ticks.TickContainerAccess;
  import org.jspecify.annotations.Nullable;
  import org.slf4j.Logger;
  
@@ -36572,7 +36572,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
      private static final Logger LOGGER = LogUtils.getLogger();
      private static final TickingBlockEntity NULL_TICKER = new TickingBlockEntity() {
          @Override
-@@ -101,6 +101,43 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -100,6 +100,43 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
      // Paper start
      boolean loadedTicketLevel;
      // Paper end
@@ -36616,7 +36616,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
  
      public LevelChunk(final Level level, final ChunkPos pos) {
          this(level, pos, UpgradeData.EMPTY, new LevelChunkTicks<>(), new LevelChunkTicks<>(), 0L, null, null, null);
-@@ -130,6 +167,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -127,6 +164,13 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
          this.postLoad = postLoad;
          this.blockTicks = blockTicks;
          this.fluidTicks = fluidTicks;
@@ -36630,8 +36630,8 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
      }
  
      public LevelChunk(final ServerLevel level, final ProtoChunk protoChunk, final LevelChunk.@Nullable PostLoadProcessor postLoad) {
-@@ -167,13 +211,19 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
-             }
+@@ -162,13 +206,19 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+             this.setHeightmap(type, protoChunk.getHeightmap(type).getRawData());
          }
  
 -        this.skyLightSources = protoChunk.skyLightSources;
@@ -36651,7 +36651,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
      }
  
      public void setUnsavedListener(final LevelChunk.UnsavedListener unsavedListener) {
-@@ -334,7 +384,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -329,7 +379,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
          if (LightEngine.hasDifferentLightProperties(oldState, state)) {
              ProfilerFiller profiler = Profiler.get();
              profiler.push("updateSkyLightSources");
@@ -36660,7 +36660,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
              profiler.popPush("queueCheckLight");
              this.level.getChunkSource().getLightEngine().checkBlock(pos);
              profiler.pop();
-@@ -569,11 +619,12 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -564,11 +614,12 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
      // CraftBukkit start
      public void loadCallback() {
@@ -36674,7 +36674,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
          if (server != null) {
              /*
               * If it's a new world, the first few chunks are generated inside
-@@ -582,6 +633,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -577,6 +628,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
               */
              org.bukkit.Chunk bukkitChunk = new org.bukkit.craftbukkit.CraftChunk(this);
              server.getPluginManager().callEvent(new org.bukkit.event.world.ChunkLoadEvent(bukkitChunk, this.needsDecoration));
@@ -36682,7 +36682,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
  
              if (this.needsDecoration) {
                  this.needsDecoration = false;
-@@ -608,13 +660,15 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -603,13 +655,15 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
      }
  
      public void unloadCallback() {
@@ -36700,7 +36700,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
          // Paper start
          this.loadedTicketLevel = false;
          // Paper end
-@@ -622,8 +676,31 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -617,8 +671,31 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
      @Override
      public boolean isUnsaved() {
@@ -36733,7 +36733,7 @@ index a263d3bd1d9400ba21177bd3621ae963cad67439..862c1d47d4562329f45c14d261ef70f4
      // CraftBukkit end
  
      public boolean isEmpty() {
-@@ -704,6 +781,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -699,6 +776,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
          this.pendingBlockEntities.clear();
          this.upgradeData.upgrade(this);
