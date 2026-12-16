@@ -9,7 +9,7 @@
      private final EntityTickList entityTickList = new EntityTickList();
      private final ServerWaypointManager waypointManager;
      private EnvironmentAttributeSystem environmentAttributes;
-@@ -224,22 +_,199 @@
+@@ -224,22 +_,215 @@
      private final boolean tickTime;
      private final LevelDebugSynchronizers debugSynchronizers = new LevelDebugSynchronizers(this);
  
@@ -27,6 +27,22 @@
 +    public boolean hasEntityMoveEvent; // Paper - Add EntityMoveEvent
 +    private static final org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry DATA_TYPE_REGISTRY = new org.bukkit.craftbukkit.persistence.CraftPersistentDataTypeRegistry();
 +    public final org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer persistentDataContainer = new org.bukkit.craftbukkit.persistence.CraftPersistentDataContainer(DATA_TYPE_REGISTRY);
++
++    // Paper start - custom world formats
++    private io.papermc.paper.world.format.PaperWorldFormatSession paperWorldFormatSession;
++
++    public io.papermc.paper.world.format.@Nullable PaperWorldFormatSession getWorldFormatSession() {
++        return this.paperWorldFormatSession;
++    }
++
++    public void setWorldFormatSession(final io.papermc.paper.world.format.PaperWorldFormatSession session) {
++        if (this.paperWorldFormatSession != null) {
++            throw new IllegalStateException("A world format session is already attached to this level");
++        }
++        this.paperWorldFormatSession = session;
++        io.papermc.paper.world.format.PaperWorldFormatSession.attach(this, session);
++    }
++    // Paper end - custom world formats
 +
 +    @Override
 +    public @Nullable LevelChunk getChunkIfLoaded(int x, int z) {
@@ -570,7 +586,7 @@
              profiler.pop();
  
              for (Entity passenger : entity.getPassengers()) {
-@@ -882,6 +_,7 @@
+@@ -882,11 +_,14 @@
      public void save(final @Nullable ProgressListener progressListener, final boolean flush, final boolean noSave) {
          ServerChunkCache chunkSource = this.getChunkSource();
          if (!noSave) {
@@ -578,9 +594,29 @@
              if (progressListener != null) {
                  progressListener.progressStartNoAbort(Component.translatable("menu.savingLevel"));
              }
-@@ -902,6 +_,7 @@
+ 
+-            this.saveLevelData(flush);
++            if (this.paperWorldFormatSession == null) {
++                this.saveLevelData(flush);
++            }
+             if (progressListener != null) {
+                 progressListener.progressStage(Component.translatable("menu.savingChunks"));
+             }
+@@ -897,11 +_,19 @@
+             } else {
+                 this.entityManager.autoSave();
+             }
++            if (this.paperWorldFormatSession != null) {
++                this.paperWorldFormatSession.save(this);
++            }
+         }
+     }
  
      private void saveLevelData(final boolean sync) {
++        if (this.paperWorldFormatSession != null) {
++            this.paperWorldFormatSession.save(this);
++            return;
++        }
          SavedDataStorage savedDataStorage = this.getChunkSource().getDataStorage();
 +        savedDataStorage.computeIfAbsent(io.papermc.paper.world.saveddata.PaperWorldPDC.TYPE).setFrom(this.persistentDataContainer); // Paper
          if (sync) {

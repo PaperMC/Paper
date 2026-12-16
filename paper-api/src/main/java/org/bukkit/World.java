@@ -6,6 +6,7 @@ import io.papermc.paper.math.Position;
 import io.papermc.paper.raytracing.PositionedRayTraceConfigurationBuilder;
 import io.papermc.paper.world.WorldClock;
 import io.papermc.paper.world.chunk.ChunkGenerationState;
+import io.papermc.paper.world.format.WorldFormat;
 import java.io.File;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -3080,6 +3081,30 @@ public interface World extends RegionAccessor, WorldInfo, PluginMessageRecipient
      */
     @NotNull
     Path getWorldPath();
+
+    /**
+     * Gets the custom world format used by this world.
+     * <p>
+     * If this returns {@code null}, the world uses the default Anvil format.
+     *
+     * @return the custom world format, or {@code null} for the default format
+     */
+    @ApiStatus.Experimental
+    default @Nullable WorldFormat<?> getWorldFormat() {
+        return null;
+    }
+
+    /**
+     * Gets the format-specific options that were used to load this world.
+     *
+     * @param <O> the options type
+     * @return the format-specific options, or {@code null} if none were supplied
+     */
+    @ApiStatus.Experimental
+    @SuppressWarnings("unchecked")
+    default <O> @Nullable O getWorldFormatOptions() {
+        return null;
+    }
 
     /**
      * Gets the type of this world.

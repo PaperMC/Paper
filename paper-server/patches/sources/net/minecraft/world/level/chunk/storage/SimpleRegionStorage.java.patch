@@ -1,6 +1,26 @@
 --- a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 +++ b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
-@@ -44,7 +_,19 @@
+@@ -35,7 +_,19 @@
+         return this.worker.isOldChunkAround(pos, range);
+     }
+ 
++    private io.papermc.paper.world.format.PaperWorldFormatSession.@Nullable ChunkStorage formatStorage() {
++        return io.papermc.paper.world.format.PaperWorldFormatSession.getChunkStorage(this.storageInfo());
++    }
++
+     public CompletableFuture<Optional<CompoundTag>> read(final ChunkPos pos) {
++        final io.papermc.paper.world.format.PaperWorldFormatSession.ChunkStorage formatStorage = this.formatStorage();
++        if (formatStorage != null) {
++            try {
++                return CompletableFuture.completedFuture(Optional.ofNullable(formatStorage.read(pos.x(), pos.z())));
++            } catch (final IOException ex) {
++                return CompletableFuture.failedFuture(ex);
++            }
++        }
+         return this.worker.loadAsync(pos);
+     }
+ 
+@@ -44,7 +_,28 @@
      }
  
      public CompletableFuture<Void> write(final ChunkPos pos, final Supplier<CompoundTag> supplier) {
@@ -16,6 +36,15 @@
 +            }
 +            return nbt;
 +        };
++        final io.papermc.paper.world.format.PaperWorldFormatSession.ChunkStorage formatStorage = this.formatStorage();
++        if (formatStorage != null) {
++            try {
++                formatStorage.write(pos.x(), pos.z(), guardedPosCheck.get());
++                return CompletableFuture.completedFuture(null);
++            } catch (final IOException | RuntimeException ex) {
++                return CompletableFuture.failedFuture(ex);
++            }
++        }
 +        return this.worker.store(pos, guardedPosCheck);
 +        // Paper end - guard against possible chunk pos desync
      }
@@ -52,3 +81,24 @@
              removeDatafixingContext(chunkTag);
              NbtUtils.addDataVersion(chunkTag, targetVersion);
              return chunkTag;
+@@ -90,6 +_,9 @@
+     }
+ 
+     public CompletableFuture<Void> synchronize(final boolean flush) {
++        if (this.formatStorage() != null) {
++            return CompletableFuture.completedFuture(null);
++        }
+         return this.worker.synchronize(flush);
+     }
+ 
+@@ -99,6 +_,10 @@
+     }
+ 
+     public ChunkScanAccess chunkScanner() {
++        final io.papermc.paper.world.format.PaperWorldFormatSession.ChunkStorage formatStorage = this.formatStorage();
++        if (formatStorage != null) {
++            return formatStorage;
++        }
+         return this.worker;
+     }
+ 

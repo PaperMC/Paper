@@ -22,7 +22,7 @@
  
      public ServerChunkCache(
          final ServerLevel level,
-@@ -86,6 +_,7 @@
+@@ -86,19 +_,22 @@
          final int simulationDistance,
          final boolean syncWrites,
          final ChunkStatusUpdateListener chunkStatusListener
@@ -30,8 +30,19 @@
      ) {
          this.level = level;
          this.mainThreadProcessor = new ServerChunkCache.MainThreadExecutor(level);
-@@ -98,7 +_,7 @@
-             LOGGER.error("Failed to create dimension data storage directory", e);
+         this.mainThread = Thread.currentThread();
+         Path dataFolder = levelStorage.getDimensionPath(level.dimension()).resolve("data");
+ 
+-        try {
+-            FileUtil.createDirectoriesSafe(dataFolder);
+-        } catch (IOException e) {
+-            LOGGER.error("Failed to create dimension data storage directory", e);
++        if (!io.papermc.paper.world.format.PaperWorldFormatSession.isActive(level.dimension())) { // Paper - custom world formats
++            try {
++                FileUtil.createDirectoriesSafe(dataFolder);
++            } catch (IOException e) {
++                LOGGER.error("Failed to create dimension data storage directory", e);
++            }
          }
  
 -        this.savedDataStorage = new SavedDataStorage(dataFolder, fixerUpper, level.registryAccess());

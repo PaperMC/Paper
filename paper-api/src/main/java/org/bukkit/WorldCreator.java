@@ -3,6 +3,7 @@ package org.bukkit;
 import com.google.common.base.Preconditions;
 import java.util.Random;
 import io.papermc.paper.math.Position;
+import io.papermc.paper.world.format.WorldFormat;
 import org.bukkit.command.CommandSender;
 import org.bukkit.generator.BiomeProvider;
 import org.bukkit.generator.ChunkGenerator;
@@ -30,6 +31,8 @@ public class WorldCreator {
     private @Nullable Position spawnPositionOverride;
     private @Nullable Float spawnYawOverride;
     private @Nullable Float spawnPitchOverride;
+    private @Nullable WorldFormat<?> format;
+    private @Nullable Object formatOptions;
 
     /**
      * Creates an empty WorldCreationOptions for the given world name.
@@ -157,6 +160,8 @@ public class WorldCreator {
         generateStructures = world.canGenerateStructures();
         hardcore = world.isHardcore();
         bonusChest = world.hasBonusChest();
+        format = world.getWorldFormat();
+        formatOptions = world.getWorldFormatOptions();
 
         return this;
     }
@@ -180,6 +185,8 @@ public class WorldCreator {
         generatorSettings = creator.generatorSettings();
         hardcore = creator.hardcore();
         bonusChest = creator.bonusChest();
+        format = creator.format();
+        formatOptions = creator.formatOptions();
 
         return this;
     }
@@ -590,6 +597,72 @@ public class WorldCreator {
      */
     public boolean bonusChest() {
         return bonusChest;
+    }
+
+    /**
+     * Gets the custom world format that will be used to load this world.
+     * <p>
+     * If this returns {@code null}, the default Anvil format will be used.
+     *
+     * @return the custom world format, or {@code null} for the default format
+     * @see #format(WorldFormat)
+     */
+    @ApiStatus.Experimental
+    public @Nullable WorldFormat<?> format() {
+        return this.format;
+    }
+
+    /**
+     * Sets the custom world format that will be used to load this world.
+     * <p>
+     * Passing {@code null} restores the default Anvil format and clears any
+     * format options.
+     *
+     * @param format the custom world format, or {@code null} for the default format
+     * @return this object, for chaining
+     */
+    @ApiStatus.Experimental
+    @NotNull
+    public WorldCreator format(@Nullable WorldFormat<?> format) {
+        return this.format(format, null);
+    }
+
+    /**
+     * Sets the custom world format that will be used to load this world and
+     * the format-specific options passed to it.
+     * <p>
+     * The options object is passed back unchanged to the format's session
+     * context. Passing a {@code null} format restores the default Anvil
+     * format and clears any format options.
+     *
+     * @param format the custom world format, or {@code null} for the default format
+     * @param options format-specific options, or {@code null}
+     * @return this object, for chaining
+     */
+    @ApiStatus.Experimental
+    @NotNull
+    public <O> WorldCreator format(@Nullable WorldFormat<O> format, @Nullable O options) {
+        this.format = format;
+        this.formatOptions = format == null ? null : options;
+
+        return this;
+    }
+
+    /**
+     * Gets the format-specific options that will be passed to the custom
+     * world format.
+     * <p>
+     * This is the exact object supplied to {@link #format(WorldFormat, Object)},
+     * or {@code null} if none was supplied. Its meaning is defined by the
+     * format implementation.
+     *
+     * @return the format-specific options, or {@code null}
+     * @param <O> the options type
+     */
+    @ApiStatus.Experimental
+    @SuppressWarnings("unchecked")
+    public <O> @Nullable O formatOptions() {
+        return (O) this.formatOptions;
     }
 
     /**
