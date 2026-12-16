@@ -48,7 +48,7 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @param item the item being dispensed
      */
-    public void setItem(ItemStack item) {
+    public void setItem(final ItemStack item) {
         Preconditions.checkArgument(item != null, "item cannot be null");
         this.item = item;
     }
@@ -70,7 +70,7 @@ public class BlockDispenseEvent extends BlockEvent implements Cancellable {
      *
      * @param velocity the velocity of the item being dispensed
      */
-    public void setVelocity(Vector velocity) {
+    public void setVelocity(final Vector velocity) {
         this.velocity = velocity.clone();
     }
 
