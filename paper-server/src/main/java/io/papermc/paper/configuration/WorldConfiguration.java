@@ -1079,6 +1079,7 @@ public class WorldConfiguration extends ConfigurationPart {
         public boolean fixInvulnerableEndCrystalExploit = true;
         @Comment("Stops the ticking of the world when there are no players or force loaded chunks present in the world.")
         public boolean disableWorldTickingWhenEmpty = false;
+        public boolean deferEffectModificationsWhileTicking = true;
         public Ticking ticking;
 
         public class Ticking extends ConfigurationPart {
