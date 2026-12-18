@@ -50,7 +50,7 @@ public final class PaperVersionCommand {
 
     public static LiteralCommandNode<CommandSourceStack> create() {
         return Commands.literal("version")
-            .requires(source -> source.getSender().hasPermission("bukkit.command.version"))
+            .requires(Commands.hasPermission("bukkit.command.version"))
             .executes(PaperVersionCommand::serverVersion)
             .then(Commands.argument("plugin", StringArgumentType.word())
                 .suggests(PaperVersionCommand::suggestPlugins)

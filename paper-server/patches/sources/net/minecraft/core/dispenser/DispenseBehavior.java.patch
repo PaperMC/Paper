@@ -1,0 +1,60 @@
+--- a/net/minecraft/core/dispenser/DispenseBehavior.java
++++ b/net/minecraft/core/dispenser/DispenseBehavior.java
+@@ -17,11 +_,31 @@
+     Codec<List<DispenseBehavior>> LIST_CODEC = DIRECT_CODEC.listOf();
+     Codec<Holder<List<DispenseBehavior>>> CODEC = RegistryCodecs.holder(Registries.DISPENSE_BEHAVIOR, LIST_CODEC);
+ 
++    // Paper start - Dispense events
++    interface DispenseBehaviourLookup {
++        Iterable<DispenseBehavior> lookup(final ItemStack stack);
++
++        default @org.jspecify.annotations.Nullable DispenseBehavior peek(final ItemStack stack) {
++            final java.util.Iterator<DispenseBehavior> iterator = lookup(stack).iterator();
++            return iterator.hasNext() ? iterator.next() : null;
++        }
++
++        default boolean changedDispenseBehaviour(final ItemStack current, final ItemStack newStack) {
++            return !java.util.Objects.equals(lookup(current), lookup(newStack));
++        }
++    }
++    // Paper end - Dispense events
+     static ItemStack dispense(final Iterable<DispenseBehavior> behaviors, final BlockSource source, final ItemStack dispensed) {
+         Direction direction = source.state().getValue(DispenserBlock.FACING);
+ 
+         for (DispenseBehavior behavior : behaviors) {
+             DispenseBehavior.DispenseResult result = behavior.execute(source, dispensed);
++            // Paper start - BlockDispenseEvent
++            if (result instanceof DispenseResult.Redispense(final ItemStack newStack)) {
++                dispense(source.behaviourLookup().lookup(newStack), source, newStack);
++                return dispensed; // If the item changed, we do not shrink anymore. Just keep the item the same.
++            }
++            // Paper end - BlockDispenseEvent
+             if (result.shouldStop()) {
+                 behavior.playAnimation(source, direction);
+                 if (result instanceof DispenseBehavior.DispenseResult.Success(ItemStack remaining)) {
+@@ -88,6 +_,7 @@
+ 
+     sealed interface DispenseResult
+         permits DispenseBehavior.DispenseResult.Success,
++        DispenseBehavior.DispenseResult.Redispense, // Paper start - dispenser events
+         DispenseBehavior.DispenseResult.Failure,
+         DispenseBehavior.DispenseResult.StoppingFailure {
+         boolean shouldStop();
+@@ -134,5 +_,17 @@
+                 return true;
+             }
+         }
++
++        // Paper start - dispenser events
++        static Redispense redispense(final ItemStack itemStack) {
++            return new Redispense(itemStack);
++        }
++        record Redispense(ItemStack newStack) implements DispenseBehavior.DispenseResult {
++            @Override
++            public boolean shouldStop() {
++                return true;
++            }
++        }
++        // Paper end - dispenser events
+     }
+ }

@@ -25,8 +25,6 @@ import io.papermc.paper.math.Position;
 import io.papermc.paper.util.MCUtil;
 import it.unimi.dsi.fastutil.shorts.ShortArraySet;
 import it.unimi.dsi.fastutil.shorts.ShortSet;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.lang.ref.WeakReference;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -48,8 +46,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.CompletableFuture;
-import java.util.logging.Level;
-import java.util.logging.Logger;
 import java.util.stream.Collectors;
 import net.kyori.adventure.dialog.DialogLike;
 import net.kyori.adventure.identity.Identity;
@@ -325,15 +321,19 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
     // Paper end
 
     @Override
-    public InetSocketAddress getAddress() {
+    public SocketAddress getSocketAddress() {
         if (this.getHandle().connection == null) return null;
 
-        SocketAddress addr = this.getHandle().connection.getRemoteAddress();
-        if (addr instanceof InetSocketAddress) {
-            return (InetSocketAddress) addr;
-        } else {
-            return null;
-        }
+        return this.getHandle().connection.getRemoteAddress();
+    }
+
+    @Override
+    public InetSocketAddress getAddress() {
+        SocketAddress addr = this.getSocketAddress();
+        if (addr == null) return null;
+
+        if (addr instanceof InetSocketAddress inet) return inet;
+        return new InetSocketAddress(InetAddress.getLoopbackAddress(), 0);
     }
 
     // Paper start - Add API to get player's proxy address
@@ -2373,21 +2373,9 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
 
     public void sendSupportedChannels() {
         if (this.getHandle().connection == null) return;
-        Set<String> listening = this.server.getMessenger().getIncomingChannels();
-
-        if (!listening.isEmpty()) {
-            ByteArrayOutputStream stream = new ByteArrayOutputStream();
-
-            for (String channel : listening) {
-                try {
-                    stream.write(channel.getBytes(StandardCharsets.UTF_8));
-                    stream.write((byte) 0);
-                } catch (IOException ex) {
-                    Logger.getLogger(CraftPlayer.class.getName()).log(Level.SEVERE, "Could not send Plugin Channel REGISTER to " + this.getName(), ex);
-                }
-            }
-
-            this.sendCustomPayload(ServerGamePacketListenerImpl.CUSTOM_REGISTER, stream.toByteArray());
+        final byte[] payload = PluginMessageBridgeImpl.encodeSupportedChannels();
+        if (payload != null) {
+            this.sendCustomPayload(ServerGamePacketListenerImpl.CUSTOM_REGISTER, payload);
         }
     }
 
@@ -3054,7 +3042,6 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
         public void respawn() {
             if (CraftPlayer.this.getHealth() <= 0 && CraftPlayer.this.isOnline()) {
                 CraftPlayer.this.server.getServer().getPlayerList().respawn(CraftPlayer.this.getHandle(), false, Entity.RemovalReason.KILLED, org.bukkit.event.player.PlayerRespawnEvent.RespawnReason.PLUGIN);
-                CraftPlayer.this.getHandle().connection.restartClientLoadTimerAfterRespawn();
             }
         }
 
@@ -3125,7 +3112,7 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
         if (this.getHandle().connection == null) {
             return null;
         }
-        return this.getHandle().connection.clientBrand;
+        return this.getHandle().connection.debugInfo().getBrand();
     }
 
     // Paper start

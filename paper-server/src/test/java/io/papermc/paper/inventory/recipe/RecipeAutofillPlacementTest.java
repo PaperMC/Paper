@@ -1,16 +1,11 @@
 package io.papermc.paper.inventory.recipe;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertSame;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.when;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.recipebook.ServerPlaceRecipe;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.PlayerEquipment;
@@ -26,13 +21,17 @@ import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.PlacementInfo;
 import net.minecraft.world.item.crafting.RecipeHolder;
 import net.minecraft.world.item.crafting.ShapedRecipe;
-import net.minecraft.recipebook.ServerPlaceRecipe;
 import org.bukkit.support.environment.VanillaFeature;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
 @VanillaFeature
-@Disabled("The recipe placement tests are mostly AI generated and require feature patches")
+// @Disabled("The recipe placement tests are mostly AI generated and require feature patches")
 class RecipeAutofillPlacementTest {
 
     private static final boolean CRAFT_ONE = false;
@@ -144,8 +143,8 @@ class RecipeAutofillPlacementTest {
         }
 
         final SimpleContainer furnace = new SimpleContainer(3); // input=0, fuel=1, result=2
-        final Slot inputSlot = new Slot(furnace, 0, 0, 0);
-        final Slot resultSlot = new Slot(furnace, 2, 0, 0);
+        final Slot inputSlot = new Slot(furnace, 0, 0, 0, Slot.Section.INPUT);
+        final Slot resultSlot = new Slot(furnace, 2, 0, 0, Slot.Section.RESULT);
         final List<Slot> clear = List.of(inputSlot, resultSlot);
 
         final AbstractCookingRecipe recipe = mock(AbstractCookingRecipe.class);
@@ -193,7 +192,7 @@ class RecipeAutofillPlacementTest {
         }
         final List<Slot> slots = new ArrayList<>();
         for (int i = 0; i < gridW * gridH; i++) {
-            slots.add(new Slot(gridContainer, i, 0, 0));
+            slots.add(new Slot(gridContainer, i, 0, 0, Slot.Section.INVENTORY));
         }
 
         final RecipeHolder<CraftingRecipe> holder = new RecipeHolder<>(null, recipe);

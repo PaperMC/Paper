@@ -170,15 +170,18 @@
      }
  
      protected int getBurnDuration(final ServerLevel level, final ItemStack fuelItem) {
-@@ -274,7 +_,7 @@
-     }
- 
-     protected float getSpeedMultiplier(final ServerLevel level, final ItemStack fuelItem) {
--        return ResolvableFloat.getFromItem(fuelItem, DataComponents.COOKING_FUEL, CookingFuel::speedMultiplier, this.getLootContext(level), 1.0F);
-+        return ResolvableFloat.getFromItem(fuelItem, DataComponents.COOKING_FUEL, CookingFuel::speedMultiplier, this.getLootContext(level), 1.0F) / (float) this.cookSpeedMultiplier; // Paper - cook speed multiplier API
+@@ -278,6 +_,11 @@
      }
  
      private static int getTotalCookTime(final RecipeHolder<? extends AbstractCookingRecipe> recipe, final AbstractFurnaceBlockEntity entity) {
++    // Paper start - cook speed multiplier API
++        return entity.cookSpeedMultiplier != 1.0d ? (int) Math.ceil(getTotalCookTimeVanilla(recipe, entity) / entity.cookSpeedMultiplier) : getTotalCookTimeVanilla(recipe, entity);
++    }
++    private static int getTotalCookTimeVanilla(final RecipeHolder<? extends AbstractCookingRecipe> recipe, final AbstractFurnaceBlockEntity entity) {
++    // Paper end - cook speed multiplier API
+         int cookingTotalTime = recipe.value().cookingTime();
+         return entity.speedMultiplier > 0.0F ? (int)Math.ceil(cookingTotalTime / entity.speedMultiplier) : cookingTotalTime;
+     }
 @@ -368,8 +_,8 @@
      public void awardUsedRecipes(final Player player, final List<ItemStack> itemStacks) {
      }
@@ -190,7 +193,7 @@
          player.awardRecipes(recipesToAward);
  
          for (RecipeHolder<?> recipe : recipesToAward) {
-@@ -380,33 +_,60 @@
+@@ -380,13 +_,18 @@
      }
  
      public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position) {
@@ -199,17 +202,18 @@
 +    }
 +    public List<RecipeHolder<?>> getRecipesToAwardAndPopExperience(final ServerLevel level, final Vec3 position, final BlockPos blockPos, final @Nullable ServerPlayer serverPlayer, final @Nullable ItemStack itemStack, final int amount) {
 +        // CraftBukkit end
-         List<RecipeHolder<?>> recipesToAward = Lists.newArrayList();
+         List<RecipeHolder<?>> recipesToAward = new ArrayList<>();
  
          for (Entry<ResourceKey<Recipe<?>>> entry : this.recipesUsed.reference2IntEntrySet()) {
              level.recipeAccess().byKey(entry.getKey()).ifPresent(recipe -> {
-+                if (!(recipe.value() instanceof AbstractCookingRecipe)) return; // Paper - don't process non-cooking recipes
                  recipesToAward.add((RecipeHolder<?>)recipe);
--                createExperience(level, position, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience());
-+                createExperience(level, position, entry.getIntValue(), ((AbstractCookingRecipe)recipe.value()).experience(), blockPos, serverPlayer, itemStack, amount); // Paper - don't process non-cooking recipes
+                 if (recipe.value() instanceof AbstractCookingRecipe cookingRecipe) {
+-                    createExperience(level, position, entry.getIntValue(), cookingRecipe.experience());
++                    createExperience(level, position, entry.getIntValue(), cookingRecipe.experience(), blockPos, serverPlayer, itemStack, amount); // Paper - furnace events
+                 }
              });
          }
- 
+@@ -394,21 +_,42 @@
          return recipesToAward;
      }
  

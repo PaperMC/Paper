@@ -8,14 +8,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.Util;
 import org.bukkit.command.Command;
 import org.jspecify.annotations.NullMarked;
+import org.spigotmc.RestartCommand;
+import org.spigotmc.TicksPerSecondCommand;
 
 @NullMarked
 public final class PaperCommands {
 
     private PaperCommands() {
+    }
+
+    private static final Map<String, Command> COMMANDS = new HashMap<>();
+
+    public static void registerCommands(final MinecraftServer server) {
+        COMMANDS.put("tps", new TicksPerSecondCommand("tps")); // from spigot
+        COMMANDS.put("restart", new RestartCommand("restart")); // from spigot
+
+        COMMANDS.forEach((s, command) -> {
+            server.server.getCommandMap().register(s, "Paper", command);
+        });
     }
 
     public static void registerCommands() {
