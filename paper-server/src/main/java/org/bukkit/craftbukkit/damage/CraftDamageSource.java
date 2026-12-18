@@ -7,11 +7,13 @@ import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.entity.CraftEntity;
+import org.bukkit.craftbukkit.inventory.CraftItemStack;
 import org.bukkit.craftbukkit.util.CraftLocation;
 import org.bukkit.craftbukkit.util.Handleable;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
+import org.bukkit.inventory.ItemStack;
 
 public class CraftDamageSource implements DamageSource, Handleable<net.minecraft.world.damagesource.DamageSource> {
 
@@ -45,6 +47,11 @@ public class CraftDamageSource implements DamageSource, Handleable<net.minecraft
     @Override
     public org.bukkit.entity.Entity getDirectEntity() {
         return Optionull.map(this.getHandle().getDirectEntity(), net.minecraft.world.entity.Entity::getBukkitEntity);
+    }
+
+    @Override
+    public ItemStack getWeapon() {
+        return Optionull.map(this.getHandle().getWeaponItem(), CraftItemStack::asBukkitCopy);
     }
 
     @Override

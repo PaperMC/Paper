@@ -4,6 +4,7 @@ import io.papermc.paper.InternalAPIBridge;
 import net.kyori.adventure.pointer.Pointers;
 import org.bukkit.Location;
 import org.bukkit.entity.Entity;
+import org.bukkit.inventory.ItemStack;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +47,23 @@ public interface DamageSource {
      */
     @Nullable
     public Entity getDirectEntity();
+
+    /**
+     * Get the item the {@link #getDirectEntity() direct entity} is using as
+     * a weapon.
+     * <p>
+     * This is the {@link Entity#getWeapon() weapon} of the direct entity and
+     * not necessarily the item that inflicted the damage. If, for example,
+     * the receiver was damaged by an arrow, the item which fired the arrow
+     * would be returned.
+     *
+     * @return a copy of the weapon item, an empty item if the direct entity
+     *     is a living entity holding nothing, or null if there is no direct
+     *     entity or it does not have a weapon (for example an arrow that
+     *     was not fired from an item)
+     */
+    @Nullable
+    public ItemStack getWeapon();
 
     /**
      * Get the {@link Location} from where the damage originated. This will only
