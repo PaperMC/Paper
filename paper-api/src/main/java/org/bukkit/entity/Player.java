@@ -3845,7 +3845,10 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
     @Nullable String getClientBrandName();
 
     /**
-     * Returns the list of mods sent by the client.
+     * Returns the current list of mods sent by the client.
+     * <br>
+     * The client may update this information, so callers
+     * should not cache the returned list.
      * <br>
      * If the client didn't send this information, the list will be empty.
      *

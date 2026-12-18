@@ -55,7 +55,8 @@ public interface PlayerCommonConnection extends WritablePlayerCookieConnection, 
     @Nullable String getClientBrandName();
 
     /**
-     * Returns the list of mods sent by the client. If the client didn't send this information, the list will be empty.
+     * Returns the current list of mods sent by the client. The client may update this information, so callers
+     * should not cache the returned list. If the client didn't send this information, the list will be empty.
      *
      * @return list of mods
      */

@@ -17,7 +17,7 @@ public interface ModList {
      *
      * @return a collection of mods sent by the client
      */
-    @Unmodifiable Collection<ClientMod> mods();
+    @Unmodifiable Collection<? extends ClientMod> mods();
 
     /**
      * Returns a mod sent by the client.

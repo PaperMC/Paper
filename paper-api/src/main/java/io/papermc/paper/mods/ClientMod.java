@@ -11,9 +11,9 @@ import org.jspecify.annotations.Nullable;
 public interface ClientMod {
 
     /**
-     * Returns the key of this mod properties.
+     * Returns the key of this mod.
      *
-     * @return the key of this mod properties
+     * @return the key of this mod
      */
     Key key();
 
@@ -22,8 +22,7 @@ public interface ClientMod {
      *
      * @return a collection of properties sent by the client for this mod
      */
-    @Unmodifiable Collection<ModProperty> properties();
-
+    @Unmodifiable Collection<? extends ModProperty> properties();
 
     /**
      * Returns a property sent by the client for this mod.
