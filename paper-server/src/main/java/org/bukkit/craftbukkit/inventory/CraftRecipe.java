@@ -6,7 +6,6 @@ import io.papermc.paper.registry.data.util.Conversions;
 import io.papermc.paper.registry.set.PaperRegistrySets;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -53,7 +52,7 @@ public interface CraftRecipe extends Recipe {
         } else if (bukkit instanceof final RecipeChoice.ItemTypeChoice itemTypeChoice) {
             stack = Ingredient.of(PaperRegistrySets.convertToNms(Registries.ITEM, Conversions.global().lookup(), itemTypeChoice.itemTypes()));
         } else if (bukkit instanceof final RecipeChoice.PredicateChoice predicateChoice) {
-            stack = Ingredient.ofStacks(Collections.singletonList(CraftItemStack.asNMSCopy(predicateChoice.getItemStack())));
+            stack = Ingredient.ofStacks(predicateChoice.getExampleStacks().stream().map(CraftItemStack::asNMSCopy).toList());
             stack.stackPredicate = nmsStack -> predicateChoice.test(CraftItemStack.asBukkitCopy(nmsStack));
         } else if (bukkit instanceof RecipeChoice.MaterialChoice) {
             stack = Ingredient.of(((RecipeChoice.MaterialChoice) bukkit).getChoices().stream().map(CraftItemType::bukkitToMinecraft));
@@ -87,9 +86,12 @@ public interface CraftRecipe extends Recipe {
         }
 
         if (ingredient.stackPredicate != null) {
-            net.minecraft.world.item.ItemStack stack = ingredient.itemStacks().iterator().next();
+            final List<org.bukkit.inventory.ItemStack> choices = new ArrayList<>(ingredient.itemStacks().size());
+            for (final net.minecraft.world.item.ItemStack i : ingredient.itemStacks()) {
+                choices.add(CraftItemStack.asBukkitCopy(i));
+            }
             Predicate<org.bukkit.inventory.ItemStack> predicate = bukkitStack -> ingredient.stackPredicate.test(CraftItemStack.asNMSCopy(bukkitStack));
-            return RecipeChoice.predicateChoice(predicate, CraftItemStack.asBukkitCopy(stack));
+            return RecipeChoice.predicateChoice(predicate, choices);
         }
 
         if (ingredient.isExact()) {
