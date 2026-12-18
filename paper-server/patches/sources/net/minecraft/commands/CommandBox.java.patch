@@ -20,7 +20,7 @@
      protected static boolean canNodeRun(final CommandNode<? extends PermissionSetSupplier> node, final PermissionSetSupplier context) {
          if (node instanceof RootCommandNode) {
              return true;
-@@ -40,17 +_,45 @@
+@@ -40,17 +_,49 @@
              Predicate<? extends PermissionSetSupplier> requirement = node.getRequirement();
              if (requirement instanceof PermissionProviderCheck<?> check) {
                  return check.test(context);
@@ -37,7 +37,14 @@
 +                return legacyCommandSourceStackBasedRequirement.test(context);
 +                // Paper end - brigadier API - support legacy command source stack based requirements
              } else {
-                 throw new UnsupportedOperationException("Unsupported predicate: " + requirement + ", use PermissionProviderCheck instead");
+-                throw new UnsupportedOperationException("Unsupported predicate: " + requirement + ", use PermissionProviderCheck instead");
++                // Paper start - support nodes added while sending commands
++                try {
++                    return ((Predicate<PermissionSetSupplier>) requirement).test(context);
++                } catch (final ClassCastException ignored) {
++                    return true;
++                }
++                // Paper end - support nodes added while sending commands
              }
          }
      }

@@ -11,6 +11,8 @@ import java.util.Map;
 import java.util.function.Function;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
+import com.mojang.brigadier.tree.CommandNode;
+import java.util.List;
 import net.minecraft.advancements.predicates.MinMaxBounds;
 import net.minecraft.commands.arguments.BooleanArgument;
 import net.minecraft.commands.arguments.DoubleArgument;
@@ -81,7 +83,9 @@ public final class SerializableArgumentMapper {
     }
 
     public static <S, T> ArgumentCommandNode<S,T> serializableOrThrow(final ArgumentCommandNode<S,T> incoming) {
-        if (incoming.getType() instanceof SerializableArgument<?>) return incoming;
+        if (incoming.getType() instanceof SerializableArgument<?> || incoming.getType() instanceof SerializableArgument.BrigadierWrapper<?>) {
+            return incoming;
+        }
 
         // This will be the case for brigadier native but not nms native
         final RequiredArgumentBuilder<S, T> builder = RequiredArgumentBuilder.argument(incoming.getName(), serializableOrThrow(incoming.getType()));
@@ -94,6 +98,27 @@ public final class SerializableArgumentMapper {
         final ArgumentCommandNode<S, T> node = builder.build();
         incoming.getChildren().forEach(node::addChild);
         return node;
+    }
+
+    /**
+     * Walks the subtree under {@code parent} and replaces any {@link ArgumentCommandNode}
+     * whose {@link ArgumentType} is a mappable plain Brigadier type with its serializable
+     * equivalent so it can be sent in {@code ClientboundCommandsPacket}.
+     *
+     * @param parent the root or parent node to process
+     * @param <S> the command source type
+     */
+    public static <S> void ensureSerializableArguments(final CommandNode<S> parent) {
+        for (final CommandNode<S> child : List.copyOf(parent.getChildren())) {
+            ensureSerializableArguments(child);
+            if (child instanceof final ArgumentCommandNode<S, ?> argNode
+                && !(argNode.getType() instanceof SerializableArgument<?>)
+                && !(argNode.getType() instanceof SerializableArgument.BrigadierWrapper<?>)
+                && canMapToSerializable(argNode.getType())) {
+                parent.removeCommand(argNode.getName());
+                parent.addChild(serializableOrThrow(argNode));
+            }
+        }
     }
 
 }
