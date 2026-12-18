@@ -3,6 +3,7 @@ package org.bukkit.craftbukkit.inventory;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.AbstractFurnaceMenu;
 import net.minecraft.world.inventory.AnvilMenu;
 import net.minecraft.world.inventory.BeaconMenu;
 import net.minecraft.world.inventory.BlastFurnaceMenu;
@@ -33,7 +34,7 @@ import org.bukkit.inventory.MenuType;
 public class CraftContainer extends AbstractContainerMenu {
 
     private final InventoryView view;
-    private InventoryType cachedType;
+    private final InventoryType cachedType;
     private AbstractContainerMenu delegate;
 
     public CraftContainer(InventoryView view, Player player, int id) {
@@ -72,12 +73,10 @@ public class CraftContainer extends AbstractContainerMenu {
                 return inventory.getType();
             }
 
-            // Paper start
             @Override
             public net.kyori.adventure.text.Component title() {
                 return inventory instanceof CraftInventoryCustom custom ? custom.title() : inventory.getType().defaultTitle(); // Paper
             }
-            // Paper end
 
             @Override
             public String getTitle() {
@@ -156,7 +155,7 @@ public class CraftContainer extends AbstractContainerMenu {
                 this.delegate = new DispenserMenu(windowId, bottom, top);
                 break;
             case FURNACE:
-                this.delegate = new FurnaceMenu(windowId, bottom, top, new SimpleContainerData(4));
+                this.delegate = new FurnaceMenu(windowId, bottom, top, new SimpleContainerData(AbstractFurnaceMenu.DATA_COUNT));
                 break;
             case CRAFTING: // TODO: This should be an error?
             case WORKBENCH:
@@ -166,7 +165,7 @@ public class CraftContainer extends AbstractContainerMenu {
                 this.delegate = new EnchantmentMenu(windowId, bottom);
                 break;
             case BREWING:
-                this.delegate = new BrewingStandMenu(windowId, bottom, top, new io.papermc.paper.inventory.BrewingSimpleContainerData()); // Paper - Add recipeBrewTime
+                this.delegate = new BrewingStandMenu(windowId, bottom, top, new SimpleContainerData(BrewingStandMenu.DATA_COUNT));
                 break;
             case HOPPER:
                 this.delegate = new HopperMenu(windowId, bottom, top);
@@ -181,13 +180,13 @@ public class CraftContainer extends AbstractContainerMenu {
                 this.delegate = new ShulkerBoxMenu(windowId, bottom, top);
                 break;
             case BLAST_FURNACE:
-                this.delegate = new BlastFurnaceMenu(windowId, bottom, top, new SimpleContainerData(4));
+                this.delegate = new BlastFurnaceMenu(windowId, bottom, top, new SimpleContainerData(AbstractFurnaceMenu.DATA_COUNT));
                 break;
             case LECTERN:
-                this.delegate = new LecternMenu(windowId, top, new SimpleContainerData(1), bottom);
+                this.delegate = new LecternMenu(windowId, top, new SimpleContainerData(LecternMenu.DATA_COUNT), bottom);
                 break;
             case SMOKER:
-                this.delegate = new SmokerMenu(windowId, bottom, top, new SimpleContainerData(4));
+                this.delegate = new SmokerMenu(windowId, bottom, top, new SimpleContainerData(AbstractFurnaceMenu.DATA_COUNT));
                 break;
             case LOOM:
                 this.delegate = new LoomMenu(windowId, bottom);
@@ -235,91 +234,50 @@ public class CraftContainer extends AbstractContainerMenu {
     }
 
     private void setupWorkbench(Container top, Container bottom) {
-        // This code copied from ContainerWorkbench
-        this.addSlot(new Slot(top, 0, 124, 35));
+        // This code copied from CraftingMenu
+        this.addSlot(new Slot(top, 0, 124, 35, Slot.Section.RESULT));
 
         int row;
         int col;
 
         for (row = 0; row < 3; ++row) {
             for (col = 0; col < 3; ++col) {
-                this.addSlot(new Slot(top, 1 + col + row * 3, 30 + col * 18, 17 + row * 18));
+                this.addSlot(new Slot(top, 1 + col + row * 3, 30 + col * 18, 17 + row * 18, Slot.Section.INPUT));
             }
         }
+        // End copy from CraftingMenu
 
-        for (row = 0; row < 3; ++row) {
-            for (col = 0; col < 9; ++col) {
-                this.addSlot(new Slot(bottom, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
-            }
-        }
-
-        for (col = 0; col < 9; ++col) {
-            this.addSlot(new Slot(bottom, col, 8 + col * 18, 142));
-        }
-        // End copy from ContainerWorkbench
+        this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
     }
 
     private void setupAnvil(Container top, Container bottom) {
-        // This code copied from ContainerAnvilAbstract
-        this.addSlot(new Slot(top, 0, 27, 47));
-        this.addSlot(new Slot(top, 1, 76, 47));
-        this.addSlot(new Slot(top, 2, 134, 47));
+        // This code copied from AnvilMenu
+        this.addSlot(new Slot(top, 0, 27, 47, Slot.Section.INPUT));
+        this.addSlot(new Slot(top, 1, 76, 47, Slot.Section.SECOND_INPUT));
+        this.addSlot(new Slot(top, 2, 134, 47, Slot.Section.RESULT));
+        // End copy from AnvilMenu
 
-        int row;
-        int col;
-
-        for (row = 0; row < 3; ++row) {
-            for (col = 0; col < 9; ++col) {
-                this.addSlot(new Slot(bottom, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
-            }
-        }
-
-        for (row = 0; row < 9; ++row) {
-            this.addSlot(new Slot(bottom, row, 8 + row * 18, 142));
-        }
-        // End copy from ContainerAnvilAbstract
+        this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
     }
 
     private void setupSmithing(Container top, Container bottom) {
         // This code copied from ContainerSmithing
-        this.addSlot(new Slot(top, 0, 8, 48));
-        this.addSlot(new Slot(top, 1, 26, 48));
-        this.addSlot(new Slot(top, 2, 44, 48));
-        this.addSlot(new Slot(top, 3, 98, 48));
-
-        int row;
-        int col;
-
-        for (row = 0; row < 3; ++row) {
-            for (col = 0; col < 9; ++col) {
-                this.addSlot(new Slot(bottom, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
-            }
-        }
-
-        for (row = 0; row < 9; ++row) {
-            this.addSlot(new Slot(bottom, row, 8 + row * 18, 142));
-        }
+        this.addSlot(new Slot(top, 0, 8, 48, Slot.Section.INPUT));
+        this.addSlot(new Slot(top, 1, 26, 48, Slot.Section.INPUT));
+        this.addSlot(new Slot(top, 2, 44, 48, Slot.Section.INPUT));
+        this.addSlot(new Slot(top, 3, 98, 48, Slot.Section.RESULT));
         // End copy from ContainerSmithing
+
+        this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
     }
 
     private void setupStoneCutter(Container top, Container bottom) {
-        // This code copied from ContainerStonecutter
-        this.addSlot(new Slot(top, 0, 20, 33));
-        this.addSlot(new Slot(top, 1, 143, 33));
+        // This code copied from StonecutterMenu and
+        this.addSlot(new Slot(top, 0, 20, 33, Slot.Section.INPUT));
+        this.addSlot(new Slot(top, 1, 143, 33, Slot.Section.RESULT));
+        // End copy from StonecutterMenu
 
-        int row;
-        int col;
-
-        for (row = 0; row < 3; ++row) {
-            for (col = 0; col < 9; ++col) {
-                this.addSlot(new Slot(bottom, col + row * 9 + 9, 8 + col * 18, 84 + row * 18));
-            }
-        }
-
-        for (row = 0; row < 9; ++row) {
-            this.addSlot(new Slot(bottom, row, 8 + row * 18, 142));
-        }
-        // End copy from ContainerSmithing
+        this.addStandardInventorySlots(bottom, 8, 84); // Copy from ItemCombinerMenu
     }
 
     @Override

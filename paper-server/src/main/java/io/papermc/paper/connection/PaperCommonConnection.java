@@ -41,7 +41,7 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
 
     @Override
     public void transfer(final String host, final int port) {
-        this.packetListener.send(new ClientboundTransferPacket(host, port));
+        this.packetListener.send(new ClientboundTransferPacket(host, port, Map.of()));
     }
 
     @Override
@@ -68,6 +68,11 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
             return type.getType().cast(ClientOption.ParticleVisibility.valueOf(information.particleStatus().name()));
         }
         throw new RuntimeException("Unknown settings type");
+    }
+
+    @Override
+    public @Nullable String getClientBrandName() {
+        return this.packetListener.debugInfo().getBrand();
     }
 
     @Override

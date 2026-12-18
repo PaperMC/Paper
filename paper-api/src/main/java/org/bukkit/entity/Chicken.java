@@ -1,7 +1,10 @@
 package org.bukkit.entity;
 
 import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.ChickenSoundVariantRegistryEntry;
+import io.papermc.paper.registry.data.ChickenVariantRegistryEntry;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.Keyed;
@@ -72,7 +75,7 @@ public interface Chicken extends Animals {
     /**
      * Represents the variant of a chicken.
      */
-    interface Variant extends Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, ChickenVariantRegistryEntry, ChickenVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - ChickenVariant
         Variant COLD = getVariant("cold");
@@ -82,7 +85,7 @@ public interface Chicken extends Animals {
         Variant WARM = getVariant("warm");
         // End generate - ChickenVariant
 
-        private static Variant getVariant(@KeyPattern.Value String key) {
+        private static Variant getVariant(@KeyPattern.Value final String key) {
             return RegistryAccess.registryAccess().getRegistry(RegistryKey.CHICKEN_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }
@@ -90,7 +93,7 @@ public interface Chicken extends Animals {
     /**
      * Represents the sound variant of a chicken.
      */
-    interface SoundVariant extends Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, ChickenSoundVariantRegistryEntry, ChickenSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - ChickenSoundVariant
         SoundVariant CLASSIC = getSoundVariant("classic");
@@ -98,7 +101,7 @@ public interface Chicken extends Animals {
         SoundVariant PICKY = getSoundVariant("picky");
         // End generate - ChickenSoundVariant
 
-        private static SoundVariant getSoundVariant(final @KeyPattern.Value String key) {
+        private static SoundVariant getSoundVariant(@KeyPattern.Value final String key) {
             return RegistryAccess.registryAccess().getRegistry(RegistryKey.CHICKEN_SOUND_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }

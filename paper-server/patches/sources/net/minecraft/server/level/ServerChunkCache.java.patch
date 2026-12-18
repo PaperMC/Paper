@@ -1,8 +1,8 @@
 --- a/net/minecraft/server/level/ServerChunkCache.java
 +++ b/net/minecraft/server/level/ServerChunkCache.java
 @@ -66,6 +_,7 @@
+     private final SavedDataStorage savedDataStorage;
      private final TicketStorage ticketStorage;
-     private long lastInhabitedUpdate;
      public boolean spawnEnemies = true;
 +    public boolean spawnFriendlies = true; // Paper - add back spawnFriendlies field
      private static final int CACHE_SIZE = 4;
@@ -13,7 +13,7 @@
      @VisibleForDebug
      private NaturalSpawner.@Nullable SpawnState lastSpawnState;
 +    // Paper start
-+    public final ca.spottedleaf.concurrentutil.map.concurrent.longs.ConcurrentChainedLong2ReferenceHashTable<net.minecraft.world.level.chunk.LevelChunk> fullChunks = new ca.spottedleaf.concurrentutil.map.concurrent.longs.ConcurrentChainedLong2ReferenceHashTable<>();
++    public final ca.spottedleaf.concurrentutil.map.concurrent.longs.ConcurrentChainedLong2ReferenceHashTable<net.minecraft.world.level.chunk.LevelChunk> fullChunks = ca.spottedleaf.concurrentutil.map.concurrent.longs.ConcurrentChainedLong2ReferenceHashTable.createWithCapacity(ca.spottedleaf.concurrentutil.map.concurrent.longs.ConcurrentChainedLong2ReferenceHashTable.defaultCapacity(), 0.25f);
 +    public int getFullChunksCount() {
 +        return this.fullChunks.size();
 +    }
@@ -22,15 +22,15 @@
  
      public ServerChunkCache(
          final ServerLevel level,
-@@ -87,6 +_,7 @@
+@@ -86,6 +_,7 @@
+         final int simulationDistance,
          final boolean syncWrites,
-         final ChunkStatusUpdateListener chunkStatusListener,
-         final Supplier<SavedDataStorage> overworldDataStorage
+         final ChunkStatusUpdateListener chunkStatusListener
 +        , final SavedDataStorage savedDataStorage // Paper - initialize SavedDataStorage earlier
      ) {
          this.level = level;
          this.mainThreadProcessor = new ServerChunkCache.MainThreadExecutor(level);
-@@ -99,7 +_,7 @@
+@@ -98,7 +_,7 @@
              LOGGER.error("Failed to create dimension data storage directory", e);
          }
  
@@ -39,7 +39,7 @@
          this.ticketStorage = this.savedDataStorage.computeIfAbsent(TicketStorage.TYPE);
          this.chunkMap = new ChunkMap(
              level,
-@@ -122,6 +_,64 @@
+@@ -120,6 +_,64 @@
          this.clearCache();
      }
  
@@ -104,7 +104,7 @@
      @Override
      public ThreadedLevelLightEngine getLightEngine() {
          return this.lightEngine;
-@@ -156,7 +_,7 @@
+@@ -154,7 +_,7 @@
          for (int i = 0; i < 4; i++) {
              if (pos == this.lastChunkPos[i] && targetStatus == this.lastChunkStatus[i]) {
                  ChunkAccess chunkAccess = this.lastChunk[i];
@@ -113,7 +113,7 @@
                      return chunkAccess;
                  }
              }
-@@ -236,7 +_,15 @@
+@@ -233,7 +_,15 @@
          long key = pos.pack();
          int targetTicketLevel = ChunkLevel.byStatus(targetStatus);
          ChunkHolder chunkHolder = this.getVisibleChunkIfPresent(key);
@@ -130,7 +130,7 @@
              this.addTicket(new Ticket(TicketType.UNKNOWN, targetTicketLevel), pos);
              if (this.chunkAbsent(chunkHolder, targetTicketLevel)) {
                  ProfilerFiller profiler = Profiler.get();
-@@ -256,7 +_,7 @@
+@@ -253,7 +_,7 @@
      }
  
      private boolean chunkAbsent(final @Nullable ChunkHolder chunkHolder, final int targetTicketLevel) {
@@ -139,7 +139,7 @@
      }
  
      @Override
-@@ -310,17 +_,39 @@
+@@ -307,17 +_,39 @@
  
      @Override
      public void close() throws IOException {
@@ -177,22 +177,22 @@
          ProfilerFiller profiler = Profiler.get();
          profiler.push("purge");
 -        if (this.level.tickRateManager().runsNormally() || !tickChunks) {
-+        if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.spigotConfig.unloadFrozenChunks) { // Spigot
++        if (this.level.tickRateManager().runsNormally() || !tickChunks || this.level.paperConfig().chunks.unloadFrozenChunks) { // Spigot
              this.ticketStorage.purgeStaleTickets(this.chunkMap);
          }
  
-@@ -344,7 +_,7 @@
-         if (!this.level.isDebug()) {
-             ProfilerFiller profiler = Profiler.get();
-             profiler.push("pollingChunks");
--            if (this.level.tickRateManager().runsNormally()) {
-+            if (this.level.tickRateManager().runsNormally() && this.level.paperConfig().unsupportedSettings.ticking.chunks) { // Paper - option to disable ticking
-                 profiler.push("tickingChunks");
-                 this.tickChunks(profiler, timeDiff);
-                 profiler.pop();
-@@ -376,12 +_,20 @@
-             chunkCount, this.level.getAllEntities(), this::getFullChunk, new LocalMobCapCalculator(this.chunkMap)
-         );
+@@ -337,7 +_,7 @@
+     private void tickChunks() {
+         ProfilerFiller profiler = Profiler.get();
+         profiler.push("pollingChunks");
+-        if (this.level.tickRateManager().runsNormally()) {
++        if (this.level.tickRateManager().runsNormally() && this.level.paperConfig().unsupportedSettings.ticking.chunks) { // Paper - option to disable ticking
+             profiler.push("tickingChunks");
+             this.tickChunks(profiler);
+             profiler.pop();
+@@ -366,12 +_,20 @@
+         int chunkCount = this.distanceManager.getNaturalSpawnChunkCount();
+         NaturalSpawner.SpawnState spawnCookie = NaturalSpawner.createState(chunkCount, this.level, this::getFullChunk, new LocalMobCapCalculator(this.chunkMap));
          this.lastSpawnState = spawnCookie;
 -        boolean doMobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS);
 +        boolean doMobSpawning = this.level.getGameRules().get(GameRules.SPAWN_MOBS) && !this.level.players().isEmpty(); // CraftBukkit
@@ -200,11 +200,11 @@
          List<MobCategory> spawningCategories;
 -        if (doMobSpawning) {
 -            boolean spawnPersistent = this.level.getGameTime() % 400L == 0L;
--            spawningCategories = NaturalSpawner.getFilteredSpawningCategories(spawnCookie, true, this.spawnEnemies, spawnPersistent);
+-            spawningCategories = NaturalSpawner.getFilteredSpawningCategories(spawnCookie, this.spawnEnemies, spawnPersistent);
 +        if (doMobSpawning && (this.spawnEnemies || this.spawnFriendlies)) { // Paper
 +            // Paper start - PlayerNaturallySpawnCreaturesEvent
 +            for (ServerPlayer player : this.level.players()) {
-+                int chunkRange = Math.min(level.spigotConfig.mobSpawnRange, player.getBukkitEntity().getViewDistance());
++                int chunkRange = Math.min(level.paperConfig().entities.spawning.mobSpawnRange, player.getBukkitEntity().getViewDistance());
 +                chunkRange = Math.min(chunkRange, 8);
 +                player.playerNaturallySpawnedEvent = new com.destroystokyo.paper.event.entity.PlayerNaturallySpawnCreaturesEvent(player.getBukkitEntity(), (byte) chunkRange);
 +                player.playerNaturallySpawnedEvent.callEvent();
@@ -215,7 +215,7 @@
          } else {
              spawningCategories = List.of();
          }
-@@ -558,7 +_,13 @@
+@@ -556,7 +_,13 @@
  
      @Override
      public void setSpawnSettings(final boolean spawnEnemies) {
@@ -229,7 +229,7 @@
      }
  
      public String getChunkDebugData(final ChunkPos pos) {
-@@ -625,12 +_,18 @@
+@@ -623,12 +_,18 @@
  
          @Override
          protected boolean pollTask() {

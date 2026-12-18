@@ -1,5 +1,7 @@
 package org.bukkit;
 
+import io.papermc.paper.registry.RegistryElement;
+import io.papermc.paper.registry.data.GameEventRegistryEntry;
 import java.util.Collection;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
@@ -9,7 +11,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Represents a generic Mojang game event.
  */
-public abstract class GameEvent implements Keyed {
+public abstract class GameEvent implements RegistryElement.Modifiable<GameEvent, GameEventRegistryEntry, GameEventRegistryEntry.Builder>, Keyed {
 
     // Start generate - GameEvent
     public static final GameEvent BLOCK_ACTIVATE = getEvent("block_activate");
@@ -29,6 +31,8 @@ public abstract class GameEvent implements Keyed {
     public static final GameEvent BLOCK_OPEN = getEvent("block_open");
 
     public static final GameEvent BLOCK_PLACE = getEvent("block_place");
+
+    public static final GameEvent BOUNCE = getEvent("bounce");
 
     public static final GameEvent CONTAINER_CLOSE = getEvent("container_close");
 

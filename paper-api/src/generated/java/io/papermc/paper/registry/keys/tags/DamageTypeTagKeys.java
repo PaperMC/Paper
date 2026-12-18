@@ -82,6 +82,13 @@ public final class DamageTypeTagKeys {
     public static final TagKey<DamageType> BYPASSES_ARMOR = create(key("bypasses_armor"));
 
     /**
+     * {@code #minecraft:bypasses_cooldown}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> BYPASSES_COOLDOWN = create(key("bypasses_cooldown"));
+
+    /**
      * {@code #minecraft:bypasses_effects}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -129,6 +136,13 @@ public final class DamageTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<DamageType> CAN_BREAK_ARMOR_STAND = create(key("can_break_armor_stand"));
+
+    /**
+     * {@code #minecraft:cannot_hurt_perching_ender_dragon}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> CANNOT_HURT_PERCHING_ENDER_DRAGON = create(key("cannot_hurt_perching_ender_dragon"));
 
     /**
      * {@code #minecraft:damages_helmet}
@@ -215,6 +229,13 @@ public final class DamageTypeTagKeys {
     public static final TagKey<DamageType> NO_ANGER = create(key("no_anger"));
 
     /**
+     * {@code #minecraft:no_hurt_sound}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> NO_HURT_SOUND = create(key("no_hurt_sound"));
+
+    /**
      * {@code #minecraft:no_impact}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -229,6 +250,13 @@ public final class DamageTypeTagKeys {
     public static final TagKey<DamageType> NO_KNOCKBACK = create(key("no_knockback"));
 
     /**
+     * {@code #minecraft:no_wolf_retaliation}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> NO_WOLF_RETALIATION = create(key("no_wolf_retaliation"));
+
+    /**
      * {@code #minecraft:panic_causes}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -241,6 +269,13 @@ public final class DamageTypeTagKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TagKey<DamageType> PANIC_ENVIRONMENTAL_CAUSES = create(key("panic_environmental_causes"));
+
+    /**
+     * {@code #minecraft:sulfur_cube_with_block_immune_to}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TagKey<DamageType> SULFUR_CUBE_WITH_BLOCK_IMMUNE_TO = create(key("sulfur_cube_with_block_immune_to"));
 
     /**
      * {@code #minecraft:witch_resistant_to}

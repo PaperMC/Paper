@@ -3,7 +3,7 @@ package org.bukkit.inventory.meta.components;
 import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a component which determines the cooldown applied when using this item before it is available for use again.
@@ -32,8 +32,7 @@ public interface UseCooldownComponent extends ConfigurationSerializable {
      *
      * @return the cooldown group
      */
-    @Nullable
-    NamespacedKey getCooldownGroup();
+    @Nullable NamespacedKey getCooldownGroup();
 
     /**
      * Sets the custom cooldown group to be used for similar items.

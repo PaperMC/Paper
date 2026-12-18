@@ -1,11 +1,8 @@
 package io.papermc.paper.math;
 
-import org.jspecify.annotations.NullMarked;
-
 /**
  * Represents a rotation with specified pitch and yaw values.
  */
-@NullMarked
 public interface Rotation {
     /**
      * Creates a new rotation with the specified yaw and pitch values.
@@ -14,7 +11,7 @@ public interface Rotation {
      * @param pitch the pitch component of the rotation, measured in degrees
      * @return a new {@code Rotation} instance with the specified yaw and pitch
      */
-    static Rotation rotation(float yaw, float pitch) {
+    static Rotation rotation(final float yaw, final float pitch) {
         return new RotationImpl(yaw, pitch);
     }
 

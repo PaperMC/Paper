@@ -12,15 +12,21 @@ class PaperServerListPingEventImpl extends PaperServerListPingEvent {
 
     private final MinecraftServer server;
 
-    PaperServerListPingEventImpl(MinecraftServer server, StatusClient client, int protocolVersion, @Nullable CachedServerIcon icon) {
+    PaperServerListPingEventImpl(
+        final MinecraftServer server,
+        final StatusClient client,
+        final int protocolVersion,
+        final @Nullable CachedServerIcon icon,
+        final String contact
+    ) {
         super(client, server.motd(), server.getPlayerCount(), server.getMaxPlayers(),
-                server.getServerModName() + ' ' + server.getServerVersion(), protocolVersion, icon);
+                server.getServerModName() + ' ' + server.getServerVersion(), protocolVersion, icon, contact);
         this.server = server;
     }
 
     @Override
     protected final Object[] getOnlinePlayers() {
-        return this.server.getPlayerList().players.toArray();
+        return this.server.getPlayerList().getPlayers().toArray();
     }
 
     @Override

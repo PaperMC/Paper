@@ -197,7 +197,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
      *
      * @see MenuType
      */
-    @ApiStatus.Experimental
     Registry<MenuType> MENU = registryFor(RegistryKey.MENU);
     /**
      * Server mob effects.
@@ -501,9 +500,7 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
      * @throws NoSuchElementException if no tag with the given key is found
      * @throws UnsupportedOperationException    if this registry doesn't have or support tags
      * @see #hasTag(TagKey)
-     * @see #getTagValues(TagKey)
      */
-    @ApiStatus.Experimental
     Tag<T> getTag(TagKey<T> key);
 
     /**
@@ -514,12 +511,13 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
      * @throws NoSuchElementException        if no tag with the given key is found
      * @throws UnsupportedOperationException if this registry doesn't have or support tags
      * @see #getTag(TagKey)
-     * @see Tag#resolve(Registry)
+     * @see Tag#resolve()
+     * @deprecated use {@link Tag#resolve()} on the fetched tag
      */
-    @ApiStatus.Experimental
+    @Deprecated(since = "26.4", forRemoval = true)
     default Collection<T> getTagValues(final TagKey<T> key) {
-        Tag<T> tag = this.getTag(key);
-        return tag.resolve(this);
+        final Tag<T> tag = this.getTag(key);
+        return tag.resolve();
     }
 
     /**
@@ -528,7 +526,6 @@ public interface Registry<T extends Keyed> extends Iterable<T> {
      * @return a stream of all tags in this registry
      * @throws UnsupportedOperationException if this registry doesn't have or support tags
      */
-    @ApiStatus.Experimental
     Collection<Tag<T>> getTags();
     // Paper end - RegistrySet API
 

@@ -1,0 +1,48 @@
+--- a/net/minecraft/commands/ParseContext.java
++++ b/net/minecraft/commands/ParseContext.java
+@@ -14,7 +_,8 @@
+ 
+ public interface ParseContext extends PermissionSetSupplier {
+     default boolean allowsSelectors() {
+-        return this.permissions().hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS);
++        if (this instanceof net.minecraft.commands.CommandSourceStack stack && stack.bypassSelectorPermissions) return true; // Paper - Fix EntityArgument permissions
++        return this.hasPermission(Permissions.COMMANDS_ENTITY_SELECTORS, "minecraft.command.selector"); // Paper - Fix EntityArgument permissions
+     }
+ 
+     HolderGetter.Provider holderGetters();
+@@ -30,6 +_,7 @@
+             sender.getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+             ValidationWrapper.Provider.IMMEDIATE
++            , sender // Paper - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
+         );
+     }
+ 
+@@ -40,6 +_,7 @@
+             sender.level().getServer().reloadableRegistries().lookup().filterFeatures(enabledFeatures),
+             enabledFeatures,
+             ValidationWrapper.Provider.IMMEDIATE
++            , sender.createCommandSourceStack() // Paper - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
+         );
+     }
+ 
+@@ -48,7 +_,19 @@
+         @Override HolderGetter.Provider holderGetters,
+         @Override FeatureFlagSet enabledFeatures,
+         ValidationWrapper.Provider validationWrapperProvider
++        , CommandSourceStack legacyCommandSourceStack // Paper - brigadier API - yield back command source stack for too wide suggestions and requirement blocks
+     ) implements ParseContext {
++        // Paper start - respect bukkit permissions
++        @Override
++        public boolean hasPermission(final net.minecraft.server.permissions.Permission permission, final String bukkitPermission) {
++            return this.legacyCommandSourceStack.hasPermission(permission, bukkitPermission);
++        }
++
++        @Override
++        public boolean hasBukkitPermission(final String bukkitPermission) {
++            return this.legacyCommandSourceStack.hasBukkitPermission(bukkitPermission);
++        }
++        // Paper end - respect bukkit permissions
+         @Override
+         public <T extends Validatable> ValidationWrapper<T> getOrCreateValidationWrapper(final Holder<T> element, final ContextKeySet contextKeySet) throws CommandSyntaxException {
+             return this.validationWrapperProvider.getOrCreate(element, contextKeySet);

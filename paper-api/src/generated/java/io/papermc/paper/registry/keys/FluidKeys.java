@@ -33,20 +33,6 @@ public final class FluidKeys {
     public static final TypedKey<Fluid> EMPTY = create(key("empty"));
 
     /**
-     * {@code minecraft:flowing_lava}
-     *
-     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
-     */
-    public static final TypedKey<Fluid> FLOWING_LAVA = create(key("flowing_lava"));
-
-    /**
-     * {@code minecraft:flowing_water}
-     *
-     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
-     */
-    public static final TypedKey<Fluid> FLOWING_WATER = create(key("flowing_water"));
-
-    /**
      * {@code minecraft:lava}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions

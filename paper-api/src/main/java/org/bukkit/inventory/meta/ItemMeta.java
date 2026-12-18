@@ -183,8 +183,9 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
      *
      * @param name the name to set, null to remove it
      */
-    void itemName(@Nullable final Component name);
+    void itemName(@Nullable Component name);
     // Paper end
+
     /**
      * Gets the item name that is set.
      * <br>
@@ -985,7 +986,7 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
      * This will return false if nothing was removed.
      *
      * @param attribute attribute to remove
-     * @return  true if all modifiers were removed from a given
+     * @return true if all modifiers were removed from a given
      *                  Attribute. Returns false if no attributes were
      *                  removed.
      * @throws NullPointerException if Attribute is null

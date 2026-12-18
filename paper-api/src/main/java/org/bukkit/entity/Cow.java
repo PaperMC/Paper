@@ -1,7 +1,10 @@
 package org.bukkit.entity;
 
 import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.CowSoundVariantRegistryEntry;
+import io.papermc.paper.registry.data.CowVariantRegistryEntry;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.Keyed;
@@ -44,7 +47,7 @@ public interface Cow extends AbstractCow {
     /**
      * Represents the variant of a cow.
      */
-    interface Variant extends Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, CowVariantRegistryEntry, CowVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - CowVariant
         Variant COLD = getVariant("cold");
@@ -54,7 +57,7 @@ public interface Cow extends AbstractCow {
         Variant WARM = getVariant("warm");
         // End generate - CowVariant
 
-        private static Variant getVariant(@KeyPattern.Value String key) {
+        private static Variant getVariant(@KeyPattern.Value final String key) {
             return RegistryAccess.registryAccess().getRegistry(RegistryKey.COW_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }
@@ -62,7 +65,7 @@ public interface Cow extends AbstractCow {
     /**
      * Represents the sound variant of a cow.
      */
-    interface SoundVariant extends Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, CowSoundVariantRegistryEntry, CowSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - CowSoundVariant
         SoundVariant CLASSIC = getSoundVariant("classic");
@@ -70,7 +73,7 @@ public interface Cow extends AbstractCow {
         SoundVariant MOODY = getSoundVariant("moody");
         // End generate - CowSoundVariant
 
-        private static SoundVariant getSoundVariant(final @KeyPattern.Value String key) {
+        private static SoundVariant getSoundVariant(@KeyPattern.Value final String key) {
             return RegistryAccess.registryAccess().getRegistry(RegistryKey.COW_SOUND_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }

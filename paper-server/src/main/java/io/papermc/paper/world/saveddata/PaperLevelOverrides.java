@@ -77,6 +77,7 @@ public final class PaperLevelOverrides extends SavedData implements ServerLevelD
         if (levelData == null) {
             return new PaperLevelOverrides();
         }
+
         return new PaperLevelOverrides(
             RespawnData.fromVanilla(levelData.get("spawn").read(LevelData.RespawnData.CODEC).result().orElse(LevelData.RespawnData.DEFAULT)),
             levelData.get("Time").asLong(0L),
@@ -173,6 +174,13 @@ public final class PaperLevelOverrides extends SavedData implements ServerLevelD
     }
 
     @Override
+    public void setAllowCommands(final boolean allowCommands) {
+        if (this.isAllowCommands() != allowCommands) {
+            this.syncRootData(rootData -> rootData.setAllowCommands(allowCommands));
+        }
+    }
+
+    @Override
     public boolean isInitialized() {
         return this.initialized;
     }
@@ -230,12 +238,12 @@ public final class PaperLevelOverrides extends SavedData implements ServerLevelD
         ).apply(instance, RespawnData::new));
 
         public RespawnData normalized() {
-            return new RespawnData(this.pos.immutable(), Mth.wrapDegrees(this.yaw), Mth.clamp(this.pitch, -90.0F, 90.0F));
+            return new RespawnData(this.pos.immutable(), Mth.wrapDegrees(this.yaw), Math.clamp(this.pitch, -90.0F, 90.0F));
         }
 
         public LevelData.RespawnData toVanilla(final ResourceKey<Level> dimension) {
             final RespawnData normalized = this.normalized();
-            return LevelData.RespawnData.of(dimension, normalized.pos, normalized.yaw, normalized.pitch);
+            return LevelData.RespawnData.of(dimension, normalized.pos(), normalized.yaw(), normalized.pitch());
         }
 
         public static RespawnData fromVanilla(final LevelData.RespawnData respawnData) {

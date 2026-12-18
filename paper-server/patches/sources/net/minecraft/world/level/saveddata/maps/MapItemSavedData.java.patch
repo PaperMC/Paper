@@ -14,16 +14,15 @@
      public byte[] colors = new byte[16384];
      public boolean locked;
 +    private final org.bukkit.craftbukkit.map.RenderData vanillaRender = new org.bukkit.craftbukkit.map.RenderData(); // Paper - Use Vanilla map renderer when possible
-     public final List<MapItemSavedData.HoldingPlayer> carriedBy = Lists.newArrayList();
-     public final Map<Player, MapItemSavedData.HoldingPlayer> carriedByPlayers = Maps.newHashMap();
-     private final Map<String, MapBanner> bannerMarkers = Maps.newHashMap();
-@@ -76,6 +_,13 @@
-     private final Map<String, MapFrame> frameMarkers = Maps.newHashMap();
+     public final List<MapItemSavedData.HoldingPlayer> carriedBy = new ArrayList<>();
+     public final Map<Player, MapItemSavedData.HoldingPlayer> carriedByPlayers = new HashMap<>();
+     private final Map<String, MapBanner> bannerMarkers = new HashMap<>();
+@@ -76,6 +_,12 @@
+     private final Map<String, MapFrame> frameMarkers = new HashMap<>();
      private int trackedDecorationCount;
  
 +    // CraftBukkit start
 +    public final org.bukkit.craftbukkit.map.CraftMapView mapView;
-+    private final org.bukkit.craftbukkit.CraftServer server;
 +    public java.util.UUID uniqueId;
 +    public MapId id;
 +    // CraftBukkit end
@@ -31,14 +30,13 @@
      public static SavedDataType<MapItemSavedData> type(final MapId id) {
          return new SavedDataType<>(Identifier.withDefaultNamespace(id.key()), () -> {
              throw new IllegalStateException("Should never create an empty map saved data");
-@@ -98,7 +_,29 @@
+@@ -98,7 +_,28 @@
          this.trackingPosition = trackingPosition;
          this.unlimitedTracking = unlimitedTracking;
          this.locked = locked;
 -    }
 +        // CraftBukkit start
 +        this.mapView = new org.bukkit.craftbukkit.map.CraftMapView(this);
-+        this.server = (org.bukkit.craftbukkit.CraftServer) org.bukkit.Bukkit.getServer();
 +        this.vanillaRender.buffer = colors; // Paper - Use Vanilla map renderer when possible
 +        // CraftBukkit end
 +    }
@@ -96,10 +94,10 @@
      }
  
      public static void addTargetDecoration(final ItemStack itemStack, final BlockPos position, final String key, final Holder<MapDecorationType> decorationType) {
-@@ -375,7 +_,12 @@
+@@ -372,7 +_,12 @@
      }
  
-     public void setColorsDirty(final int x, final int y) {
+     private void setColorsDirty(final int x, final int y) {
 -        this.setDirty();
 +    // Paper start - Fix unnecessary map data saves
 +        this.setColorsDirty(x, y, true);
@@ -110,7 +108,7 @@
  
          for (MapItemSavedData.HoldingPlayer holdingPlayer : this.carriedBy) {
              holdingPlayer.markColorsDirty(x, y);
-@@ -416,7 +_,7 @@
+@@ -413,7 +_,7 @@
                  return true;
              }
  
@@ -119,7 +117,7 @@
                  this.bannerMarkers.put(banner.getId(), banner);
                  this.addDecoration(banner.getDecoration(), level, banner.getId(), xPos, zPos, 180.0, banner.name().orElse(null));
                  this.setDirty();
-@@ -518,7 +_,7 @@
+@@ -505,7 +_,7 @@
              this.player = player;
          }
  
@@ -128,7 +126,7 @@
              int startX = this.minDirtyX;
              int startY = this.minDirtyY;
              int width = this.maxDirtyX + 1 - this.minDirtyX;
-@@ -527,7 +_,7 @@
+@@ -514,7 +_,7 @@
  
              for (int x = 0; x < width; x++) {
                  for (int y = 0; y < height; y++) {
@@ -137,7 +135,7 @@
                  }
              }
  
-@@ -536,17 +_,38 @@
+@@ -523,17 +_,38 @@
  
          private @Nullable Packet<?> nextUpdatePacket(final MapId id) {
              MapItemSavedData.MapPatch patch;
@@ -179,7 +177,7 @@
              } else {
                  decorations = null;
              }
-@@ -574,6 +_,23 @@
+@@ -561,6 +_,27 @@
          private void markDecorationsDirty() {
              this.dirtyDecorations = true;
          }
@@ -188,11 +186,15 @@
 +        private void addSeenPlayers(java.util.Collection<MapDecoration> icons) {
 +            org.bukkit.entity.Player player = (org.bukkit.entity.Player) this.player.getBukkitEntity();
 +            MapItemSavedData.this.decorations.forEach((name, mapIcon) -> {
-+                // If this cursor is for a player check visibility with vanish system
-+                org.bukkit.entity.Player other = org.bukkit.Bukkit.getPlayerExact(name); // Spigot
-+                if (other == null || player.canSee(other)) {
-+                    icons.add(mapIcon);
++                if (org.bukkit.craftbukkit.map.CraftMapRenderer.isPlayerMarker(mapIcon.type())) {
++                    if (io.papermc.paper.FeatureHooks.isMapMarkerHiddenFrom(MapItemSavedData.this, name, player.getName())) return;
++                    // If this cursor is for a player check visibility with vanish system
++                    org.bukkit.entity.Player other = org.bukkit.Bukkit.getPlayerExact(name); // Spigot
++                    if (other != null && !player.canSee(other)) {
++                        return;
++                    }
 +                }
++                icons.add(mapIcon);
 +            });
 +        }
 +
@@ -203,7 +205,7 @@
      }
  
      private record MapDecorationLocation(Holder<MapDecorationType> type, byte x, byte y, byte rot) {
-@@ -618,4 +_,71 @@
+@@ -605,4 +_,71 @@
              }
          }
      }

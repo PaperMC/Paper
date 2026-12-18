@@ -1,9 +1,11 @@
 package org.bukkit.block;
 
+import io.papermc.paper.registry.RegistryElement;
 import java.util.Collection;
 import java.util.function.Consumer;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
+import org.bukkit.Instrument;
 import org.bukkit.Keyed;
 import org.bukkit.Material;
 import org.bukkit.Registry;
@@ -71,6 +73,8 @@ import org.bukkit.block.data.type.Grindstone;
 import org.bukkit.block.data.type.HangingMoss;
 import org.bukkit.block.data.type.HangingSign;
 import org.bukkit.block.data.type.Hopper;
+import org.bukkit.block.data.type.IceCrystal;
+import org.bukkit.block.data.type.Icicle;
 import org.bukkit.block.data.type.Jigsaw;
 import org.bukkit.block.data.type.Jukebox;
 import org.bukkit.block.data.type.Ladder;
@@ -87,7 +91,7 @@ import org.bukkit.block.data.type.Observer;
 import org.bukkit.block.data.type.Piston;
 import org.bukkit.block.data.type.PistonHead;
 import org.bukkit.block.data.type.PitcherCrop;
-import org.bukkit.block.data.type.PointedDripstone;
+import org.bukkit.block.data.type.PotentSulfur;
 import org.bukkit.block.data.type.RedstoneRail;
 import org.bukkit.block.data.type.RedstoneWallTorch;
 import org.bukkit.block.data.type.RedstoneWire;
@@ -102,11 +106,13 @@ import org.bukkit.block.data.type.SculkShrieker;
 import org.bukkit.block.data.type.SculkVein;
 import org.bukkit.block.data.type.SeaPickle;
 import org.bukkit.block.data.type.Shelf;
+import org.bukkit.block.data.type.ShelfMushroom;
 import org.bukkit.block.data.type.Sign;
 import org.bukkit.block.data.type.Skull;
 import org.bukkit.block.data.type.Slab;
 import org.bukkit.block.data.type.SmallDripleaf;
 import org.bukkit.block.data.type.Snow;
+import org.bukkit.block.data.type.Speleothem;
 import org.bukkit.block.data.type.Stairs;
 import org.bukkit.block.data.type.StructureBlock;
 import org.bukkit.block.data.type.Switch;
@@ -132,7 +138,7 @@ import org.jspecify.annotations.Nullable;
  * Represents a block type.
  */
 @NullMarked
-public interface BlockType extends Keyed, Translatable, net.kyori.adventure.translation.Translatable, io.papermc.paper.world.flag.FeatureDependant { // Paper - add translatable & feature flag API
+public interface BlockType extends RegistryElement<BlockType>, Keyed, Translatable, net.kyori.adventure.translation.Translatable, io.papermc.paper.world.flag.FeatureDependant { // Paper - add translatable & feature flag API
 
     /**
      * Typed represents a subtype of {@link BlockType}s that have a known block
@@ -372,6 +378,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> BLACK_CONCRETE_POWDER = getBlockType("black_concrete_powder");
 
+    BlockType.Typed<Slab> BLACK_CONCRETE_SLAB = getBlockType("black_concrete_slab");
+
+    BlockType.Typed<Stairs> BLACK_CONCRETE_STAIRS = getBlockType("black_concrete_stairs");
+
     BlockType.Typed<Directional> BLACK_GLAZED_TERRACOTTA = getBlockType("black_glazed_terracotta");
 
     BlockType.Typed<Directional> BLACK_SHULKER_BOX = getBlockType("black_shulker_box");
@@ -385,6 +395,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> BLACK_WALL_BANNER = getBlockType("black_wall_banner");
 
     BlockType.Typed<BlockData> BLACK_WOOL = getBlockType("black_wool");
+
+    BlockType.Typed<Slab> BLACK_WOOL_SLAB = getBlockType("black_wool_slab");
+
+    BlockType.Typed<Stairs> BLACK_WOOL_STAIRS = getBlockType("black_wool_stairs");
 
     BlockType.Typed<BlockData> BLACKSTONE = getBlockType("blackstone");
 
@@ -410,6 +424,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> BLUE_CONCRETE_POWDER = getBlockType("blue_concrete_powder");
 
+    BlockType.Typed<Slab> BLUE_CONCRETE_SLAB = getBlockType("blue_concrete_slab");
+
+    BlockType.Typed<Stairs> BLUE_CONCRETE_STAIRS = getBlockType("blue_concrete_stairs");
+
     BlockType.Typed<Directional> BLUE_GLAZED_TERRACOTTA = getBlockType("blue_glazed_terracotta");
 
     BlockType.Typed<BlockData> BLUE_ICE = getBlockType("blue_ice");
@@ -427,6 +445,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> BLUE_WALL_BANNER = getBlockType("blue_wall_banner");
 
     BlockType.Typed<BlockData> BLUE_WOOL = getBlockType("blue_wool");
+
+    BlockType.Typed<Slab> BLUE_WOOL_SLAB = getBlockType("blue_wool_slab");
+
+    BlockType.Typed<Stairs> BLUE_WOOL_STAIRS = getBlockType("blue_wool_stairs");
 
     BlockType.Typed<Orientable> BONE_BLOCK = getBlockType("bone_block");
 
@@ -450,6 +472,8 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> BRICKS = getBlockType("bricks");
 
+    BlockType.Typed<Ageable> BRITTLE_ICE = getBlockType("brittle_ice");
+
     BlockType.Typed<Rotatable> BROWN_BANNER = getBlockType("brown_banner");
 
     BlockType.Typed<Bed> BROWN_BED = getBlockType("brown_bed");
@@ -463,6 +487,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<BlockData> BROWN_CONCRETE = getBlockType("brown_concrete");
 
     BlockType.Typed<BlockData> BROWN_CONCRETE_POWDER = getBlockType("brown_concrete_powder");
+
+    BlockType.Typed<Slab> BROWN_CONCRETE_SLAB = getBlockType("brown_concrete_slab");
+
+    BlockType.Typed<Stairs> BROWN_CONCRETE_STAIRS = getBlockType("brown_concrete_stairs");
 
     BlockType.Typed<Directional> BROWN_GLAZED_TERRACOTTA = getBlockType("brown_glazed_terracotta");
 
@@ -481,6 +509,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> BROWN_WALL_BANNER = getBlockType("brown_wall_banner");
 
     BlockType.Typed<BlockData> BROWN_WOOL = getBlockType("brown_wool");
+
+    BlockType.Typed<Slab> BROWN_WOOL_SLAB = getBlockType("brown_wool_slab");
+
+    BlockType.Typed<Stairs> BROWN_WOOL_STAIRS = getBlockType("brown_wool_stairs");
 
     BlockType.Typed<BubbleColumn> BUBBLE_COLUMN = getBlockType("bubble_column");
 
@@ -503,6 +535,14 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Cake> CAKE = getBlockType("cake");
 
     BlockType.Typed<BlockData> CALCITE = getBlockType("calcite");
+
+    BlockType.Typed<Orientable> CALCITE_PILLAR = getBlockType("calcite_pillar");
+
+    BlockType.Typed<Slab> CALCITE_SLAB = getBlockType("calcite_slab");
+
+    BlockType.Typed<Stairs> CALCITE_STAIRS = getBlockType("calcite_stairs");
+
+    BlockType.Typed<Wall> CALCITE_WALL = getBlockType("calcite_wall");
 
     BlockType.Typed<CalibratedSculkSensor> CALIBRATED_SCULK_SENSOR = getBlockType("calibrated_sculk_sensor");
 
@@ -570,11 +610,15 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<ChiseledBookshelf> CHISELED_BOOKSHELF = getBlockType("chiseled_bookshelf");
 
+    BlockType.Typed<BlockData> CHISELED_CINNABAR = getBlockType("chiseled_cinnabar");
+
     BlockType.Typed<BlockData> CHISELED_COPPER = getBlockType("chiseled_copper");
 
     BlockType.Typed<BlockData> CHISELED_DEEPSLATE = getBlockType("chiseled_deepslate");
 
     BlockType.Typed<BlockData> CHISELED_NETHER_BRICKS = getBlockType("chiseled_nether_bricks");
+
+    BlockType.Typed<BlockData> CHISELED_PACKED_ICE = getBlockType("chiseled_packed_ice");
 
     BlockType.Typed<BlockData> CHISELED_POLISHED_BLACKSTONE = getBlockType("chiseled_polished_blackstone");
 
@@ -586,7 +630,11 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> CHISELED_SANDSTONE = getBlockType("chiseled_sandstone");
 
+    BlockType.Typed<BlockData> CHISELED_SOULSHALE = getBlockType("chiseled_soulshale");
+
     BlockType.Typed<BlockData> CHISELED_STONE_BRICKS = getBlockType("chiseled_stone_bricks");
+
+    BlockType.Typed<BlockData> CHISELED_SULFUR = getBlockType("chiseled_sulfur");
 
     BlockType.Typed<BlockData> CHISELED_TUFF = getBlockType("chiseled_tuff");
 
@@ -595,6 +643,22 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Ageable> CHORUS_FLOWER = getBlockType("chorus_flower");
 
     BlockType.Typed<MultipleFacing> CHORUS_PLANT = getBlockType("chorus_plant");
+
+    BlockType.Typed<BlockData> CINNABAR = getBlockType("cinnabar");
+
+    BlockType.Typed<Slab> CINNABAR_BRICK_SLAB = getBlockType("cinnabar_brick_slab");
+
+    BlockType.Typed<Stairs> CINNABAR_BRICK_STAIRS = getBlockType("cinnabar_brick_stairs");
+
+    BlockType.Typed<Wall> CINNABAR_BRICK_WALL = getBlockType("cinnabar_brick_wall");
+
+    BlockType.Typed<BlockData> CINNABAR_BRICKS = getBlockType("cinnabar_bricks");
+
+    BlockType.Typed<Slab> CINNABAR_SLAB = getBlockType("cinnabar_slab");
+
+    BlockType.Typed<Stairs> CINNABAR_STAIRS = getBlockType("cinnabar_stairs");
+
+    BlockType.Typed<Wall> CINNABAR_WALL = getBlockType("cinnabar_wall");
 
     BlockType.Typed<BlockData> CLAY = getBlockType("clay");
 
@@ -750,6 +814,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> CYAN_CONCRETE_POWDER = getBlockType("cyan_concrete_powder");
 
+    BlockType.Typed<Slab> CYAN_CONCRETE_SLAB = getBlockType("cyan_concrete_slab");
+
+    BlockType.Typed<Stairs> CYAN_CONCRETE_STAIRS = getBlockType("cyan_concrete_stairs");
+
     BlockType.Typed<Directional> CYAN_GLAZED_TERRACOTTA = getBlockType("cyan_glazed_terracotta");
 
     BlockType.Typed<Directional> CYAN_SHULKER_BOX = getBlockType("cyan_shulker_box");
@@ -763,6 +831,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> CYAN_WALL_BANNER = getBlockType("cyan_wall_banner");
 
     BlockType.Typed<BlockData> CYAN_WOOL = getBlockType("cyan_wool");
+
+    BlockType.Typed<Slab> CYAN_WOOL_SLAB = getBlockType("cyan_wool_slab");
+
+    BlockType.Typed<Stairs> CYAN_WOOL_STAIRS = getBlockType("cyan_wool_stairs");
 
     BlockType.Typed<Directional> DAMAGED_ANVIL = getBlockType("damaged_anvil");
 
@@ -1052,6 +1124,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> GRAY_CONCRETE_POWDER = getBlockType("gray_concrete_powder");
 
+    BlockType.Typed<Slab> GRAY_CONCRETE_SLAB = getBlockType("gray_concrete_slab");
+
+    BlockType.Typed<Stairs> GRAY_CONCRETE_STAIRS = getBlockType("gray_concrete_stairs");
+
     BlockType.Typed<Directional> GRAY_GLAZED_TERRACOTTA = getBlockType("gray_glazed_terracotta");
 
     BlockType.Typed<Directional> GRAY_SHULKER_BOX = getBlockType("gray_shulker_box");
@@ -1065,6 +1141,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> GRAY_WALL_BANNER = getBlockType("gray_wall_banner");
 
     BlockType.Typed<BlockData> GRAY_WOOL = getBlockType("gray_wool");
+
+    BlockType.Typed<Slab> GRAY_WOOL_SLAB = getBlockType("gray_wool_slab");
+
+    BlockType.Typed<Stairs> GRAY_WOOL_STAIRS = getBlockType("gray_wool_stairs");
 
     BlockType.Typed<Rotatable> GREEN_BANNER = getBlockType("green_banner");
 
@@ -1080,6 +1160,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> GREEN_CONCRETE_POWDER = getBlockType("green_concrete_powder");
 
+    BlockType.Typed<Slab> GREEN_CONCRETE_SLAB = getBlockType("green_concrete_slab");
+
+    BlockType.Typed<Stairs> GREEN_CONCRETE_STAIRS = getBlockType("green_concrete_stairs");
+
     BlockType.Typed<Directional> GREEN_GLAZED_TERRACOTTA = getBlockType("green_glazed_terracotta");
 
     BlockType.Typed<Directional> GREEN_SHULKER_BOX = getBlockType("green_shulker_box");
@@ -1093,6 +1177,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> GREEN_WALL_BANNER = getBlockType("green_wall_banner");
 
     BlockType.Typed<BlockData> GREEN_WOOL = getBlockType("green_wool");
+
+    BlockType.Typed<Slab> GREEN_WOOL_SLAB = getBlockType("green_wool_slab");
+
+    BlockType.Typed<Stairs> GREEN_WOOL_STAIRS = getBlockType("green_wool_stairs");
 
     BlockType.Typed<Grindstone> GRINDSTONE = getBlockType("grindstone");
 
@@ -1119,6 +1207,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<CoralWallFan> HORN_CORAL_WALL_FAN = getBlockType("horn_coral_wall_fan");
 
     BlockType.Typed<BlockData> ICE = getBlockType("ice");
+
+    BlockType.Typed<IceCrystal> ICE_CRYSTAL = getBlockType("ice_crystal");
+
+    BlockType.Typed<Icicle> ICICLE = getBlockType("icicle");
 
     BlockType.Typed<BlockData> INFESTED_CHISELED_STONE_BRICKS = getBlockType("infested_chiseled_stone_bricks");
 
@@ -1230,6 +1322,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> LIGHT_BLUE_CONCRETE_POWDER = getBlockType("light_blue_concrete_powder");
 
+    BlockType.Typed<Slab> LIGHT_BLUE_CONCRETE_SLAB = getBlockType("light_blue_concrete_slab");
+
+    BlockType.Typed<Stairs> LIGHT_BLUE_CONCRETE_STAIRS = getBlockType("light_blue_concrete_stairs");
+
     BlockType.Typed<Directional> LIGHT_BLUE_GLAZED_TERRACOTTA = getBlockType("light_blue_glazed_terracotta");
 
     BlockType.Typed<Directional> LIGHT_BLUE_SHULKER_BOX = getBlockType("light_blue_shulker_box");
@@ -1243,6 +1339,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> LIGHT_BLUE_WALL_BANNER = getBlockType("light_blue_wall_banner");
 
     BlockType.Typed<BlockData> LIGHT_BLUE_WOOL = getBlockType("light_blue_wool");
+
+    BlockType.Typed<Slab> LIGHT_BLUE_WOOL_SLAB = getBlockType("light_blue_wool_slab");
+
+    BlockType.Typed<Stairs> LIGHT_BLUE_WOOL_STAIRS = getBlockType("light_blue_wool_stairs");
 
     BlockType.Typed<Rotatable> LIGHT_GRAY_BANNER = getBlockType("light_gray_banner");
 
@@ -1258,6 +1358,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> LIGHT_GRAY_CONCRETE_POWDER = getBlockType("light_gray_concrete_powder");
 
+    BlockType.Typed<Slab> LIGHT_GRAY_CONCRETE_SLAB = getBlockType("light_gray_concrete_slab");
+
+    BlockType.Typed<Stairs> LIGHT_GRAY_CONCRETE_STAIRS = getBlockType("light_gray_concrete_stairs");
+
     BlockType.Typed<Directional> LIGHT_GRAY_GLAZED_TERRACOTTA = getBlockType("light_gray_glazed_terracotta");
 
     BlockType.Typed<Directional> LIGHT_GRAY_SHULKER_BOX = getBlockType("light_gray_shulker_box");
@@ -1271,6 +1375,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> LIGHT_GRAY_WALL_BANNER = getBlockType("light_gray_wall_banner");
 
     BlockType.Typed<BlockData> LIGHT_GRAY_WOOL = getBlockType("light_gray_wool");
+
+    BlockType.Typed<Slab> LIGHT_GRAY_WOOL_SLAB = getBlockType("light_gray_wool_slab");
+
+    BlockType.Typed<Stairs> LIGHT_GRAY_WOOL_STAIRS = getBlockType("light_gray_wool_stairs");
 
     BlockType.Typed<AnaloguePowerable> LIGHT_WEIGHTED_PRESSURE_PLATE = getBlockType("light_weighted_pressure_plate");
 
@@ -1296,6 +1404,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> LIME_CONCRETE_POWDER = getBlockType("lime_concrete_powder");
 
+    BlockType.Typed<Slab> LIME_CONCRETE_SLAB = getBlockType("lime_concrete_slab");
+
+    BlockType.Typed<Stairs> LIME_CONCRETE_STAIRS = getBlockType("lime_concrete_stairs");
+
     BlockType.Typed<Directional> LIME_GLAZED_TERRACOTTA = getBlockType("lime_glazed_terracotta");
 
     BlockType.Typed<Directional> LIME_SHULKER_BOX = getBlockType("lime_shulker_box");
@@ -1309,6 +1421,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> LIME_WALL_BANNER = getBlockType("lime_wall_banner");
 
     BlockType.Typed<BlockData> LIME_WOOL = getBlockType("lime_wool");
+
+    BlockType.Typed<Slab> LIME_WOOL_SLAB = getBlockType("lime_wool_slab");
+
+    BlockType.Typed<Stairs> LIME_WOOL_STAIRS = getBlockType("lime_wool_stairs");
 
     BlockType.Typed<BlockData> LODESTONE = getBlockType("lodestone");
 
@@ -1328,6 +1444,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> MAGENTA_CONCRETE_POWDER = getBlockType("magenta_concrete_powder");
 
+    BlockType.Typed<Slab> MAGENTA_CONCRETE_SLAB = getBlockType("magenta_concrete_slab");
+
+    BlockType.Typed<Stairs> MAGENTA_CONCRETE_STAIRS = getBlockType("magenta_concrete_stairs");
+
     BlockType.Typed<Directional> MAGENTA_GLAZED_TERRACOTTA = getBlockType("magenta_glazed_terracotta");
 
     BlockType.Typed<Directional> MAGENTA_SHULKER_BOX = getBlockType("magenta_shulker_box");
@@ -1341,6 +1461,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> MAGENTA_WALL_BANNER = getBlockType("magenta_wall_banner");
 
     BlockType.Typed<BlockData> MAGENTA_WOOL = getBlockType("magenta_wool");
+
+    BlockType.Typed<Slab> MAGENTA_WOOL_SLAB = getBlockType("magenta_wool_slab");
+
+    BlockType.Typed<Stairs> MAGENTA_WOOL_STAIRS = getBlockType("magenta_wool_stairs");
 
     BlockType.Typed<BlockData> MAGMA_BLOCK = getBlockType("magma_block");
 
@@ -1512,7 +1636,13 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> ORANGE_CONCRETE_POWDER = getBlockType("orange_concrete_powder");
 
+    BlockType.Typed<Slab> ORANGE_CONCRETE_SLAB = getBlockType("orange_concrete_slab");
+
+    BlockType.Typed<Stairs> ORANGE_CONCRETE_STAIRS = getBlockType("orange_concrete_stairs");
+
     BlockType.Typed<Directional> ORANGE_GLAZED_TERRACOTTA = getBlockType("orange_glazed_terracotta");
+
+    BlockType.Typed<Leaves> ORANGE_POPLAR_LEAVES = getBlockType("orange_poplar_leaves");
 
     BlockType.Typed<Directional> ORANGE_SHULKER_BOX = getBlockType("orange_shulker_box");
 
@@ -1527,6 +1657,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> ORANGE_WALL_BANNER = getBlockType("orange_wall_banner");
 
     BlockType.Typed<BlockData> ORANGE_WOOL = getBlockType("orange_wool");
+
+    BlockType.Typed<Slab> ORANGE_WOOL_SLAB = getBlockType("orange_wool_slab");
+
+    BlockType.Typed<Stairs> ORANGE_WOOL_STAIRS = getBlockType("orange_wool_stairs");
 
     BlockType.Typed<BlockData> OXEYE_DAISY = getBlockType("oxeye_daisy");
 
@@ -1561,6 +1695,14 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<LightningRod> OXIDIZED_LIGHTNING_ROD = getBlockType("oxidized_lightning_rod");
 
     BlockType.Typed<BlockData> PACKED_ICE = getBlockType("packed_ice");
+
+    BlockType.Typed<Slab> PACKED_ICE_BRICK_SLAB = getBlockType("packed_ice_brick_slab");
+
+    BlockType.Typed<Stairs> PACKED_ICE_BRICK_STAIRS = getBlockType("packed_ice_brick_stairs");
+
+    BlockType.Typed<Wall> PACKED_ICE_BRICK_WALL = getBlockType("packed_ice_brick_wall");
+
+    BlockType.Typed<BlockData> PACKED_ICE_BRICKS = getBlockType("packed_ice_bricks");
 
     BlockType.Typed<BlockData> PACKED_MUD = getBlockType("packed_mud");
 
@@ -1630,6 +1772,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> PINK_CONCRETE_POWDER = getBlockType("pink_concrete_powder");
 
+    BlockType.Typed<Slab> PINK_CONCRETE_SLAB = getBlockType("pink_concrete_slab");
+
+    BlockType.Typed<Stairs> PINK_CONCRETE_STAIRS = getBlockType("pink_concrete_stairs");
+
     BlockType.Typed<Directional> PINK_GLAZED_TERRACOTTA = getBlockType("pink_glazed_terracotta");
 
     BlockType.Typed<FlowerBed> PINK_PETALS = getBlockType("pink_petals");
@@ -1648,6 +1794,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> PINK_WOOL = getBlockType("pink_wool");
 
+    BlockType.Typed<Slab> PINK_WOOL_SLAB = getBlockType("pink_wool_slab");
+
+    BlockType.Typed<Stairs> PINK_WOOL_STAIRS = getBlockType("pink_wool_stairs");
+
     BlockType.Typed<Piston> PISTON = getBlockType("piston");
 
     BlockType.Typed<PistonHead> PISTON_HEAD = getBlockType("piston_head");
@@ -1662,7 +1812,7 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<Snowable> PODZOL = getBlockType("podzol");
 
-    BlockType.Typed<PointedDripstone> POINTED_DRIPSTONE = getBlockType("pointed_dripstone");
+    BlockType.Typed<Speleothem> POINTED_DRIPSTONE = getBlockType("pointed_dripstone");
 
     BlockType.Typed<BlockData> POLISHED_ANDESITE = getBlockType("polished_andesite");
 
@@ -1692,6 +1842,30 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<Wall> POLISHED_BLACKSTONE_WALL = getBlockType("polished_blackstone_wall");
 
+    BlockType.Typed<BlockData> POLISHED_CALCITE = getBlockType("polished_calcite");
+
+    BlockType.Typed<Slab> POLISHED_CALCITE_BRICK_SLAB = getBlockType("polished_calcite_brick_slab");
+
+    BlockType.Typed<Stairs> POLISHED_CALCITE_BRICK_STAIRS = getBlockType("polished_calcite_brick_stairs");
+
+    BlockType.Typed<Wall> POLISHED_CALCITE_BRICK_WALL = getBlockType("polished_calcite_brick_wall");
+
+    BlockType.Typed<BlockData> POLISHED_CALCITE_BRICKS = getBlockType("polished_calcite_bricks");
+
+    BlockType.Typed<Slab> POLISHED_CALCITE_SLAB = getBlockType("polished_calcite_slab");
+
+    BlockType.Typed<Stairs> POLISHED_CALCITE_STAIRS = getBlockType("polished_calcite_stairs");
+
+    BlockType.Typed<Wall> POLISHED_CALCITE_WALL = getBlockType("polished_calcite_wall");
+
+    BlockType.Typed<BlockData> POLISHED_CINNABAR = getBlockType("polished_cinnabar");
+
+    BlockType.Typed<Slab> POLISHED_CINNABAR_SLAB = getBlockType("polished_cinnabar_slab");
+
+    BlockType.Typed<Stairs> POLISHED_CINNABAR_STAIRS = getBlockType("polished_cinnabar_stairs");
+
+    BlockType.Typed<Wall> POLISHED_CINNABAR_WALL = getBlockType("polished_cinnabar_wall");
+
     BlockType.Typed<BlockData> POLISHED_DEEPSLATE = getBlockType("polished_deepslate");
 
     BlockType.Typed<Slab> POLISHED_DEEPSLATE_SLAB = getBlockType("polished_deepslate_slab");
@@ -1712,6 +1886,14 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<Stairs> POLISHED_GRANITE_STAIRS = getBlockType("polished_granite_stairs");
 
+    BlockType.Typed<BlockData> POLISHED_SULFUR = getBlockType("polished_sulfur");
+
+    BlockType.Typed<Slab> POLISHED_SULFUR_SLAB = getBlockType("polished_sulfur_slab");
+
+    BlockType.Typed<Stairs> POLISHED_SULFUR_STAIRS = getBlockType("polished_sulfur_stairs");
+
+    BlockType.Typed<Wall> POLISHED_SULFUR_WALL = getBlockType("polished_sulfur_wall");
+
     BlockType.Typed<BlockData> POLISHED_TUFF = getBlockType("polished_tuff");
 
     BlockType.Typed<Slab> POLISHED_TUFF_SLAB = getBlockType("polished_tuff_slab");
@@ -1720,9 +1902,45 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<Wall> POLISHED_TUFF_WALL = getBlockType("polished_tuff_wall");
 
+    BlockType.Typed<Switch> POPLAR_BUTTON = getBlockType("poplar_button");
+
+    BlockType.Typed<Door> POPLAR_DOOR = getBlockType("poplar_door");
+
+    BlockType.Typed<Fence> POPLAR_FENCE = getBlockType("poplar_fence");
+
+    BlockType.Typed<Gate> POPLAR_FENCE_GATE = getBlockType("poplar_fence_gate");
+
+    BlockType.Typed<HangingSign> POPLAR_HANGING_SIGN = getBlockType("poplar_hanging_sign");
+
+    BlockType.Typed<Orientable> POPLAR_LOG = getBlockType("poplar_log");
+
+    BlockType.Typed<BlockData> POPLAR_PLANKS = getBlockType("poplar_planks");
+
+    BlockType.Typed<Powerable> POPLAR_PRESSURE_PLATE = getBlockType("poplar_pressure_plate");
+
+    BlockType.Typed<Sapling> POPLAR_SAPLING = getBlockType("poplar_sapling");
+
+    BlockType.Typed<Shelf> POPLAR_SHELF = getBlockType("poplar_shelf");
+
+    BlockType.Typed<Sign> POPLAR_SIGN = getBlockType("poplar_sign");
+
+    BlockType.Typed<Slab> POPLAR_SLAB = getBlockType("poplar_slab");
+
+    BlockType.Typed<Stairs> POPLAR_STAIRS = getBlockType("poplar_stairs");
+
+    BlockType.Typed<TrapDoor> POPLAR_TRAPDOOR = getBlockType("poplar_trapdoor");
+
+    BlockType.Typed<WallHangingSign> POPLAR_WALL_HANGING_SIGN = getBlockType("poplar_wall_hanging_sign");
+
+    BlockType.Typed<WallSign> POPLAR_WALL_SIGN = getBlockType("poplar_wall_sign");
+
+    BlockType.Typed<Orientable> POPLAR_WOOD = getBlockType("poplar_wood");
+
     BlockType.Typed<BlockData> POPPY = getBlockType("poppy");
 
     BlockType.Typed<Ageable> POTATOES = getBlockType("potatoes");
+
+    BlockType.Typed<PotentSulfur> POTENT_SULFUR = getBlockType("potent_sulfur");
 
     BlockType.Typed<BlockData> POTTED_ACACIA_SAPLING = getBlockType("potted_acacia_sapling");
 
@@ -1782,6 +2000,8 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> POTTED_PINK_TULIP = getBlockType("potted_pink_tulip");
 
+    BlockType.Typed<BlockData> POTTED_POPLAR_SAPLING = getBlockType("potted_poplar_sapling");
+
     BlockType.Typed<BlockData> POTTED_POPPY = getBlockType("potted_poppy");
 
     BlockType.Typed<BlockData> POTTED_RED_MUSHROOM = getBlockType("potted_red_mushroom");
@@ -1838,6 +2058,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> PURPLE_CONCRETE_POWDER = getBlockType("purple_concrete_powder");
 
+    BlockType.Typed<Slab> PURPLE_CONCRETE_SLAB = getBlockType("purple_concrete_slab");
+
+    BlockType.Typed<Stairs> PURPLE_CONCRETE_STAIRS = getBlockType("purple_concrete_stairs");
+
     BlockType.Typed<Directional> PURPLE_GLAZED_TERRACOTTA = getBlockType("purple_glazed_terracotta");
 
     BlockType.Typed<Directional> PURPLE_SHULKER_BOX = getBlockType("purple_shulker_box");
@@ -1851,6 +2075,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> PURPLE_WALL_BANNER = getBlockType("purple_wall_banner");
 
     BlockType.Typed<BlockData> PURPLE_WOOL = getBlockType("purple_wool");
+
+    BlockType.Typed<Slab> PURPLE_WOOL_SLAB = getBlockType("purple_wool_slab");
+
+    BlockType.Typed<Stairs> PURPLE_WOOL_STAIRS = getBlockType("purple_wool_stairs");
 
     BlockType.Typed<BlockData> PURPUR_BLOCK = getBlockType("purpur_block");
 
@@ -1892,6 +2120,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> RED_CONCRETE_POWDER = getBlockType("red_concrete_powder");
 
+    BlockType.Typed<Slab> RED_CONCRETE_SLAB = getBlockType("red_concrete_slab");
+
+    BlockType.Typed<Stairs> RED_CONCRETE_STAIRS = getBlockType("red_concrete_stairs");
+
     BlockType.Typed<Directional> RED_GLAZED_TERRACOTTA = getBlockType("red_glazed_terracotta");
 
     BlockType.Typed<BlockData> RED_MUSHROOM = getBlockType("red_mushroom");
@@ -1906,6 +2138,8 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> RED_NETHER_BRICKS = getBlockType("red_nether_bricks");
 
+    BlockType.Typed<Leaves> RED_POPLAR_LEAVES = getBlockType("red_poplar_leaves");
+
     BlockType.Typed<BlockData> RED_SAND = getBlockType("red_sand");
 
     BlockType.Typed<BlockData> RED_SANDSTONE = getBlockType("red_sandstone");
@@ -1915,6 +2149,8 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Stairs> RED_SANDSTONE_STAIRS = getBlockType("red_sandstone_stairs");
 
     BlockType.Typed<Wall> RED_SANDSTONE_WALL = getBlockType("red_sandstone_wall");
+
+    BlockType.Typed<BlockData> RED_SHRUB = getBlockType("red_shrub");
 
     BlockType.Typed<Directional> RED_SHULKER_BOX = getBlockType("red_shulker_box");
 
@@ -1929,6 +2165,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> RED_WALL_BANNER = getBlockType("red_wall_banner");
 
     BlockType.Typed<BlockData> RED_WOOL = getBlockType("red_wool");
+
+    BlockType.Typed<Slab> RED_WOOL_SLAB = getBlockType("red_wool_slab");
+
+    BlockType.Typed<Stairs> RED_WOOL_STAIRS = getBlockType("red_wool_stairs");
 
     BlockType.Typed<BlockData> REDSTONE_BLOCK = getBlockType("redstone_block");
 
@@ -1994,6 +2234,8 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> SEAGRASS = getBlockType("seagrass");
 
+    BlockType.Typed<ShelfMushroom> SHELF_MUSHROOM = getBlockType("shelf_mushroom");
+
     BlockType.Typed<BlockData> SHORT_DRY_GRASS = getBlockType("short_dry_grass");
 
     BlockType.Typed<BlockData> SHORT_GRASS = getBlockType("short_grass");
@@ -2045,6 +2287,14 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Snow> SNOW = getBlockType("snow");
 
     BlockType.Typed<BlockData> SNOW_BLOCK = getBlockType("snow_block");
+
+    BlockType.Typed<Slab> SNOW_BRICK_SLAB = getBlockType("snow_brick_slab");
+
+    BlockType.Typed<Stairs> SNOW_BRICK_STAIRS = getBlockType("snow_brick_stairs");
+
+    BlockType.Typed<Wall> SNOW_BRICK_WALL = getBlockType("snow_brick_wall");
+
+    BlockType.Typed<BlockData> SNOW_BRICKS = getBlockType("snow_bricks");
 
     BlockType.Typed<Campfire> SOUL_CAMPFIRE = getBlockType("soul_campfire");
 
@@ -2124,6 +2374,8 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<Directional> STONECUTTER = getBlockType("stonecutter");
 
+    BlockType.Typed<Bed> STRAW_BED = getBlockType("straw_bed");
+
     BlockType.Typed<Orientable> STRIPPED_ACACIA_LOG = getBlockType("stripped_acacia_log");
 
     BlockType.Typed<Orientable> STRIPPED_ACACIA_WOOD = getBlockType("stripped_acacia_wood");
@@ -2162,6 +2414,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<Orientable> STRIPPED_PALE_OAK_WOOD = getBlockType("stripped_pale_oak_wood");
 
+    BlockType.Typed<Orientable> STRIPPED_POPLAR_LOG = getBlockType("stripped_poplar_log");
+
+    BlockType.Typed<Orientable> STRIPPED_POPLAR_WOOD = getBlockType("stripped_poplar_wood");
+
     BlockType.Typed<Orientable> STRIPPED_SPRUCE_LOG = getBlockType("stripped_spruce_log");
 
     BlockType.Typed<Orientable> STRIPPED_SPRUCE_WOOD = getBlockType("stripped_spruce_wood");
@@ -2175,6 +2431,24 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<BlockData> STRUCTURE_VOID = getBlockType("structure_void");
 
     BlockType.Typed<Ageable> SUGAR_CANE = getBlockType("sugar_cane");
+
+    BlockType.Typed<BlockData> SULFUR = getBlockType("sulfur");
+
+    BlockType.Typed<Slab> SULFUR_BRICK_SLAB = getBlockType("sulfur_brick_slab");
+
+    BlockType.Typed<Stairs> SULFUR_BRICK_STAIRS = getBlockType("sulfur_brick_stairs");
+
+    BlockType.Typed<Wall> SULFUR_BRICK_WALL = getBlockType("sulfur_brick_wall");
+
+    BlockType.Typed<BlockData> SULFUR_BRICKS = getBlockType("sulfur_bricks");
+
+    BlockType.Typed<Slab> SULFUR_SLAB = getBlockType("sulfur_slab");
+
+    BlockType.Typed<Speleothem> SULFUR_SPIKE = getBlockType("sulfur_spike");
+
+    BlockType.Typed<Stairs> SULFUR_STAIRS = getBlockType("sulfur_stairs");
+
+    BlockType.Typed<Wall> SULFUR_WALL = getBlockType("sulfur_wall");
 
     BlockType.Typed<Bisected> SUNFLOWER = getBlockType("sunflower");
 
@@ -2472,6 +2746,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> WHITE_CONCRETE_POWDER = getBlockType("white_concrete_powder");
 
+    BlockType.Typed<Slab> WHITE_CONCRETE_SLAB = getBlockType("white_concrete_slab");
+
+    BlockType.Typed<Stairs> WHITE_CONCRETE_STAIRS = getBlockType("white_concrete_stairs");
+
     BlockType.Typed<Directional> WHITE_GLAZED_TERRACOTTA = getBlockType("white_glazed_terracotta");
 
     BlockType.Typed<Directional> WHITE_SHULKER_BOX = getBlockType("white_shulker_box");
@@ -2487,6 +2765,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> WHITE_WALL_BANNER = getBlockType("white_wall_banner");
 
     BlockType.Typed<BlockData> WHITE_WOOL = getBlockType("white_wool");
+
+    BlockType.Typed<Slab> WHITE_WOOL_SLAB = getBlockType("white_wool_slab");
+
+    BlockType.Typed<Stairs> WHITE_WOOL_STAIRS = getBlockType("white_wool_stairs");
 
     BlockType.Typed<FlowerBed> WILDFLOWERS = getBlockType("wildflowers");
 
@@ -2510,7 +2792,13 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
 
     BlockType.Typed<BlockData> YELLOW_CONCRETE_POWDER = getBlockType("yellow_concrete_powder");
 
+    BlockType.Typed<Slab> YELLOW_CONCRETE_SLAB = getBlockType("yellow_concrete_slab");
+
+    BlockType.Typed<Stairs> YELLOW_CONCRETE_STAIRS = getBlockType("yellow_concrete_stairs");
+
     BlockType.Typed<Directional> YELLOW_GLAZED_TERRACOTTA = getBlockType("yellow_glazed_terracotta");
+
+    BlockType.Typed<Leaves> YELLOW_POPLAR_LEAVES = getBlockType("yellow_poplar_leaves");
 
     BlockType.Typed<Directional> YELLOW_SHULKER_BOX = getBlockType("yellow_shulker_box");
 
@@ -2523,6 +2811,10 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
     BlockType.Typed<Directional> YELLOW_WALL_BANNER = getBlockType("yellow_wall_banner");
 
     BlockType.Typed<BlockData> YELLOW_WOOL = getBlockType("yellow_wool");
+
+    BlockType.Typed<Slab> YELLOW_WOOL_SLAB = getBlockType("yellow_wool_slab");
+
+    BlockType.Typed<Stairs> YELLOW_WOOL_STAIRS = getBlockType("yellow_wool_stairs");
 
     BlockType.Typed<Skull> ZOMBIE_HEAD = getBlockType("zombie_head");
 
@@ -2748,4 +3040,12 @@ public interface BlockType extends Keyed, Translatable, net.kyori.adventure.tran
      * @return false if this block never has collision, true if it <b>might</b> have collision
      */
     boolean hasCollision();
+
+    /**
+     * Gets the {@link Instrument} associated with this block.
+     * This determines the instrument sound that would be played if a Note Block were placed directly above or below this block.
+     *
+     * @return the associated instrument
+     */
+    Instrument getInstrument();
 }

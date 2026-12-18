@@ -803,6 +803,41 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> BLOCK_BLASTFURNACE_FIRE_CRACKLE = create(key("block.blastfurnace.fire_crackle"));
 
     /**
+     * {@code minecraft:block.blue_ice.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BLUE_ICE_BREAK = create(key("block.blue_ice.break"));
+
+    /**
+     * {@code minecraft:block.blue_ice.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BLUE_ICE_FALL = create(key("block.blue_ice.fall"));
+
+    /**
+     * {@code minecraft:block.blue_ice.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BLUE_ICE_HIT = create(key("block.blue_ice.hit"));
+
+    /**
+     * {@code minecraft:block.blue_ice.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BLUE_ICE_PLACE = create(key("block.blue_ice.place"));
+
+    /**
+     * {@code minecraft:block.blue_ice.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BLUE_ICE_STEP = create(key("block.blue_ice.step"));
+
+    /**
      * {@code minecraft:block.bone_block.break}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -843,6 +878,48 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> BLOCK_BREWING_STAND_BREW = create(key("block.brewing_stand.brew"));
+
+    /**
+     * {@code minecraft:block.brittle_ice.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BRITTLE_ICE_BREAK = create(key("block.brittle_ice.break"));
+
+    /**
+     * {@code minecraft:block.brittle_ice.crack}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BRITTLE_ICE_CRACK = create(key("block.brittle_ice.crack"));
+
+    /**
+     * {@code minecraft:block.brittle_ice.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BRITTLE_ICE_FALL = create(key("block.brittle_ice.fall"));
+
+    /**
+     * {@code minecraft:block.brittle_ice.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BRITTLE_ICE_HIT = create(key("block.brittle_ice.hit"));
+
+    /**
+     * {@code minecraft:block.brittle_ice.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BRITTLE_ICE_PLACE = create(key("block.brittle_ice.place"));
+
+    /**
+     * {@code minecraft:block.brittle_ice.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_BRITTLE_ICE_STEP = create(key("block.brittle_ice.step"));
 
     /**
      * {@code minecraft:block.bubble_column.bubble_pop}
@@ -1363,6 +1440,41 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> BLOCK_CHISELED_BOOKSHELF_STEP = create(key("block.chiseled_bookshelf.step"));
 
     /**
+     * {@code minecraft:block.chiseled_soulshale.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CHISELED_SOULSHALE_BREAK = create(key("block.chiseled_soulshale.break"));
+
+    /**
+     * {@code minecraft:block.chiseled_soulshale.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CHISELED_SOULSHALE_FALL = create(key("block.chiseled_soulshale.fall"));
+
+    /**
+     * {@code minecraft:block.chiseled_soulshale.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CHISELED_SOULSHALE_HIT = create(key("block.chiseled_soulshale.hit"));
+
+    /**
+     * {@code minecraft:block.chiseled_soulshale.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CHISELED_SOULSHALE_PLACE = create(key("block.chiseled_soulshale.place"));
+
+    /**
+     * {@code minecraft:block.chiseled_soulshale.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CHISELED_SOULSHALE_STEP = create(key("block.chiseled_soulshale.step"));
+
+    /**
      * {@code minecraft:block.chorus_flower.death}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -1375,6 +1487,41 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> BLOCK_CHORUS_FLOWER_GROW = create(key("block.chorus_flower.grow"));
+
+    /**
+     * {@code minecraft:block.cinnabar.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CINNABAR_BREAK = create(key("block.cinnabar.break"));
+
+    /**
+     * {@code minecraft:block.cinnabar.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CINNABAR_FALL = create(key("block.cinnabar.fall"));
+
+    /**
+     * {@code minecraft:block.cinnabar.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CINNABAR_HIT = create(key("block.cinnabar.hit"));
+
+    /**
+     * {@code minecraft:block.cinnabar.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CINNABAR_PLACE = create(key("block.cinnabar.place"));
+
+    /**
+     * {@code minecraft:block.cinnabar.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_CINNABAR_STEP = create(key("block.cinnabar.step"));
 
     /**
      * {@code minecraft:block.cobweb.break}
@@ -2329,6 +2476,41 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> BLOCK_FROGSPAWN_STEP = create(key("block.frogspawn.step"));
 
     /**
+     * {@code minecraft:block.frosted_ice.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_FROSTED_ICE_BREAK = create(key("block.frosted_ice.break"));
+
+    /**
+     * {@code minecraft:block.frosted_ice.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_FROSTED_ICE_FALL = create(key("block.frosted_ice.fall"));
+
+    /**
+     * {@code minecraft:block.frosted_ice.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_FROSTED_ICE_HIT = create(key("block.frosted_ice.hit"));
+
+    /**
+     * {@code minecraft:block.frosted_ice.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_FROSTED_ICE_PLACE = create(key("block.frosted_ice.place"));
+
+    /**
+     * {@code minecraft:block.frosted_ice.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_FROSTED_ICE_STEP = create(key("block.frosted_ice.step"));
+
+    /**
      * {@code minecraft:block.fungus.break}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -2677,6 +2859,132 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> BLOCK_HONEY_BLOCK_STEP = create(key("block.honey_block.step"));
+
+    /**
+     * {@code minecraft:block.ice.ambient}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_AMBIENT = create(key("block.ice.ambient"));
+
+    /**
+     * {@code minecraft:block.ice.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_BREAK = create(key("block.ice.break"));
+
+    /**
+     * {@code minecraft:block.ice.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_FALL = create(key("block.ice.fall"));
+
+    /**
+     * {@code minecraft:block.ice.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_HIT = create(key("block.ice.hit"));
+
+    /**
+     * {@code minecraft:block.ice.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_PLACE = create(key("block.ice.place"));
+
+    /**
+     * {@code minecraft:block.ice.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_STEP = create(key("block.ice.step"));
+
+    /**
+     * {@code minecraft:block.ice_crystal.ambient}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_CRYSTAL_AMBIENT = create(key("block.ice_crystal.ambient"));
+
+    /**
+     * {@code minecraft:block.ice_crystal.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_CRYSTAL_BREAK = create(key("block.ice_crystal.break"));
+
+    /**
+     * {@code minecraft:block.ice_crystal.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_CRYSTAL_FALL = create(key("block.ice_crystal.fall"));
+
+    /**
+     * {@code minecraft:block.ice_crystal.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_CRYSTAL_HIT = create(key("block.ice_crystal.hit"));
+
+    /**
+     * {@code minecraft:block.ice_crystal.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_CRYSTAL_PLACE = create(key("block.ice_crystal.place"));
+
+    /**
+     * {@code minecraft:block.ice_crystal.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICE_CRYSTAL_STEP = create(key("block.ice_crystal.step"));
+
+    /**
+     * {@code minecraft:block.icicle.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICICLE_BREAK = create(key("block.icicle.break"));
+
+    /**
+     * {@code minecraft:block.icicle.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICICLE_FALL = create(key("block.icicle.fall"));
+
+    /**
+     * {@code minecraft:block.icicle.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICICLE_HIT = create(key("block.icicle.hit"));
+
+    /**
+     * {@code minecraft:block.icicle.land}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICICLE_LAND = create(key("block.icicle.land"));
+
+    /**
+     * {@code minecraft:block.icicle.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICICLE_PLACE = create(key("block.icicle.place"));
+
+    /**
+     * {@code minecraft:block.icicle.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_ICICLE_STEP = create(key("block.icicle.step"));
 
     /**
      * {@code minecraft:block.iron.break}
@@ -3778,6 +4086,41 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> BLOCK_NYLIUM_STEP = create(key("block.nylium.step"));
 
     /**
+     * {@code minecraft:block.packed_ice.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_PACKED_ICE_BREAK = create(key("block.packed_ice.break"));
+
+    /**
+     * {@code minecraft:block.packed_ice.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_PACKED_ICE_FALL = create(key("block.packed_ice.fall"));
+
+    /**
+     * {@code minecraft:block.packed_ice.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_PACKED_ICE_HIT = create(key("block.packed_ice.hit"));
+
+    /**
+     * {@code minecraft:block.packed_ice.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_PACKED_ICE_PLACE = create(key("block.packed_ice.place"));
+
+    /**
+     * {@code minecraft:block.packed_ice.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_PACKED_ICE_STEP = create(key("block.packed_ice.step"));
+
+    /**
      * {@code minecraft:block.packed_mud.break}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -4009,6 +4352,48 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> BLOCK_POLISHED_TUFF_STEP = create(key("block.polished_tuff.step"));
 
     /**
+     * {@code minecraft:block.poplar_leaves.ambient}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POPLAR_LEAVES_AMBIENT = create(key("block.poplar_leaves.ambient"));
+
+    /**
+     * {@code minecraft:block.poplar_leaves.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POPLAR_LEAVES_BREAK = create(key("block.poplar_leaves.break"));
+
+    /**
+     * {@code minecraft:block.poplar_leaves.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POPLAR_LEAVES_FALL = create(key("block.poplar_leaves.fall"));
+
+    /**
+     * {@code minecraft:block.poplar_leaves.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POPLAR_LEAVES_HIT = create(key("block.poplar_leaves.hit"));
+
+    /**
+     * {@code minecraft:block.poplar_leaves.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POPLAR_LEAVES_PLACE = create(key("block.poplar_leaves.place"));
+
+    /**
+     * {@code minecraft:block.poplar_leaves.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POPLAR_LEAVES_STEP = create(key("block.poplar_leaves.step"));
+
+    /**
      * {@code minecraft:block.portal.ambient}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -4028,6 +4413,76 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> BLOCK_PORTAL_TRIGGER = create(key("block.portal.trigger"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_BREAK = create(key("block.potent_sulfur.break"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_FALL = create(key("block.potent_sulfur.fall"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.geyser_continuous_eruption}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_GEYSER_CONTINUOUS_ERUPTION = create(key("block.potent_sulfur.geyser_continuous_eruption"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.geyser_continuous_eruption_active}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_GEYSER_CONTINUOUS_ERUPTION_ACTIVE = create(key("block.potent_sulfur.geyser_continuous_eruption_active"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.geyser_eruption}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_GEYSER_ERUPTION = create(key("block.potent_sulfur.geyser_eruption"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.geyser_eruption_active}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_GEYSER_ERUPTION_ACTIVE = create(key("block.potent_sulfur.geyser_eruption_active"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_HIT = create(key("block.potent_sulfur.hit"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.noxious_gas}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_NOXIOUS_GAS = create(key("block.potent_sulfur.noxious_gas"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_PLACE = create(key("block.potent_sulfur.place"));
+
+    /**
+     * {@code minecraft:block.potent_sulfur.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_POTENT_SULFUR_STEP = create(key("block.potent_sulfur.step"));
 
     /**
      * {@code minecraft:block.powder_snow.break}
@@ -4070,6 +4525,20 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> BLOCK_PUMPKIN_CARVE = create(key("block.pumpkin.carve"));
+
+    /**
+     * {@code minecraft:block.red_shrub.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_RED_SHRUB_BREAK = create(key("block.red_shrub.break"));
+
+    /**
+     * {@code minecraft:block.red_shrub.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_RED_SHRUB_PLACE = create(key("block.red_shrub.place"));
 
     /**
      * {@code minecraft:block.redstone_torch.burnout}
@@ -4611,6 +5080,41 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> BLOCK_SHELF_TAKE_ITEM = create(key("block.shelf.take_item"));
 
     /**
+     * {@code minecraft:block.shelf_mushroom.bounce}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SHELF_MUSHROOM_BOUNCE = create(key("block.shelf_mushroom.bounce"));
+
+    /**
+     * {@code minecraft:block.shelf_mushroom.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SHELF_MUSHROOM_BREAK = create(key("block.shelf_mushroom.break"));
+
+    /**
+     * {@code minecraft:block.shelf_mushroom.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SHELF_MUSHROOM_FALL = create(key("block.shelf_mushroom.fall"));
+
+    /**
+     * {@code minecraft:block.shelf_mushroom.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SHELF_MUSHROOM_PLACE = create(key("block.shelf_mushroom.place"));
+
+    /**
+     * {@code minecraft:block.shelf_mushroom.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SHELF_MUSHROOM_STEP = create(key("block.shelf_mushroom.step"));
+
+    /**
      * {@code minecraft:block.shroomlight.break}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -5099,6 +5603,125 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> BLOCK_STONE_PRESSURE_PLATE_CLICK_ON = create(key("block.stone_pressure_plate.click_on"));
+
+    /**
+     * {@code minecraft:block.straw_bed.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_STRAW_BED_BREAK = create(key("block.straw_bed.break"));
+
+    /**
+     * {@code minecraft:block.straw_bed.break_leave}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_STRAW_BED_BREAK_LEAVE = create(key("block.straw_bed.break_leave"));
+
+    /**
+     * {@code minecraft:block.straw_bed.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_STRAW_BED_FALL = create(key("block.straw_bed.fall"));
+
+    /**
+     * {@code minecraft:block.straw_bed.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_STRAW_BED_HIT = create(key("block.straw_bed.hit"));
+
+    /**
+     * {@code minecraft:block.straw_bed.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_STRAW_BED_PLACE = create(key("block.straw_bed.place"));
+
+    /**
+     * {@code minecraft:block.straw_bed.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_STRAW_BED_STEP = create(key("block.straw_bed.step"));
+
+    /**
+     * {@code minecraft:block.sulfur.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_BREAK = create(key("block.sulfur.break"));
+
+    /**
+     * {@code minecraft:block.sulfur.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_FALL = create(key("block.sulfur.fall"));
+
+    /**
+     * {@code minecraft:block.sulfur.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_HIT = create(key("block.sulfur.hit"));
+
+    /**
+     * {@code minecraft:block.sulfur.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_PLACE = create(key("block.sulfur.place"));
+
+    /**
+     * {@code minecraft:block.sulfur.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_STEP = create(key("block.sulfur.step"));
+
+    /**
+     * {@code minecraft:block.sulfur_spike.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_SPIKE_BREAK = create(key("block.sulfur_spike.break"));
+
+    /**
+     * {@code minecraft:block.sulfur_spike.fall}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_SPIKE_FALL = create(key("block.sulfur_spike.fall"));
+
+    /**
+     * {@code minecraft:block.sulfur_spike.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_SPIKE_HIT = create(key("block.sulfur_spike.hit"));
+
+    /**
+     * {@code minecraft:block.sulfur_spike.land}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_SPIKE_LAND = create(key("block.sulfur_spike.land"));
+
+    /**
+     * {@code minecraft:block.sulfur_spike.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_SPIKE_PLACE = create(key("block.sulfur_spike.place"));
+
+    /**
+     * {@code minecraft:block.sulfur_spike.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> BLOCK_SULFUR_SPIKE_STEP = create(key("block.sulfur_spike.step"));
 
     /**
      * {@code minecraft:block.suspicious_gravel.break}
@@ -6935,6 +7558,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> ENTITY_CHICKEN_PICKY_HURT = create(key("entity.chicken_picky.hurt"));
 
     /**
+     * {@code minecraft:entity.chicken_picky.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_CHICKEN_PICKY_STEP = create(key("entity.chicken_picky.step"));
+
+    /**
      * {@code minecraft:entity.cod.ambient}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -7257,6 +7887,34 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> ENTITY_CREEPER_PRIMED = create(key("entity.creeper.primed"));
 
     /**
+     * {@code minecraft:entity.cushion.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_CUSHION_BREAK = create(key("entity.cushion.break"));
+
+    /**
+     * {@code minecraft:entity.cushion.get_up}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_CUSHION_GET_UP = create(key("entity.cushion.get_up"));
+
+    /**
+     * {@code minecraft:entity.cushion.place}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_CUSHION_PLACE = create(key("entity.cushion.place"));
+
+    /**
+     * {@code minecraft:entity.cushion.sit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_CUSHION_SIT = create(key("entity.cushion.sit"));
+
+    /**
      * {@code minecraft:entity.dolphin.ambient}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -7395,6 +8053,13 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> ENTITY_DROWNED_AMBIENT_WATER = create(key("entity.drowned.ambient_water"));
+
+    /**
+     * {@code minecraft:entity.drowned.converted_to_zombie}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_DROWNED_CONVERTED_TO_ZOMBIE = create(key("entity.drowned.converted_to_zombie"));
 
     /**
      * {@code minecraft:entity.drowned.death}
@@ -7934,6 +8599,48 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> ENTITY_FROG_TONGUE = create(key("entity.frog.tongue"));
+
+    /**
+     * {@code minecraft:entity.frostbite.ambient}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_FROSTBITE_AMBIENT = create(key("entity.frostbite.ambient"));
+
+    /**
+     * {@code minecraft:entity.frostbite.converted_to_zombie}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_FROSTBITE_CONVERTED_TO_ZOMBIE = create(key("entity.frostbite.converted_to_zombie"));
+
+    /**
+     * {@code minecraft:entity.frostbite.death}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_FROSTBITE_DEATH = create(key("entity.frostbite.death"));
+
+    /**
+     * {@code minecraft:entity.frostbite.hurt}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_FROSTBITE_HURT = create(key("entity.frostbite.hurt"));
+
+    /**
+     * {@code minecraft:entity.frostbite.step}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_FROSTBITE_STEP = create(key("entity.frostbite.step"));
+
+    /**
+     * {@code minecraft:entity.frostbite.throw}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_FROSTBITE_THROW = create(key("entity.frostbite.throw"));
 
     /**
      * {@code minecraft:entity.generic.big_fall}
@@ -8606,6 +9313,20 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> ENTITY_HUSK_STEP = create(key("entity.husk.step"));
+
+    /**
+     * {@code minecraft:entity.ice_ball.break}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_ICE_BALL_BREAK = create(key("entity.ice_ball.break"));
+
+    /**
+     * {@code minecraft:entity.ice_ball.throw}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_ICE_BALL_THROW = create(key("entity.ice_ball.throw"));
 
     /**
      * {@code minecraft:entity.illusioner.ambient}
@@ -9327,6 +10048,13 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> ENTITY_PARROT_IMITATE_EVOKER = create(key("entity.parrot.imitate.evoker"));
+
+    /**
+     * {@code minecraft:entity.parrot.imitate.frostbite}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_PARROT_IMITATE_FROSTBITE = create(key("entity.parrot.imitate.frostbite"));
 
     /**
      * {@code minecraft:entity.parrot.imitate.ghast}
@@ -10463,6 +11191,41 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> ENTITY_SLIME_SQUISH_SMALL = create(key("entity.slime.squish_small"));
 
     /**
+     * {@code minecraft:entity.small_sulfur_cube.death}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SMALL_SULFUR_CUBE_DEATH = create(key("entity.small_sulfur_cube.death"));
+
+    /**
+     * {@code minecraft:entity.small_sulfur_cube.eat}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SMALL_SULFUR_CUBE_EAT = create(key("entity.small_sulfur_cube.eat"));
+
+    /**
+     * {@code minecraft:entity.small_sulfur_cube.hurt}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SMALL_SULFUR_CUBE_HURT = create(key("entity.small_sulfur_cube.hurt"));
+
+    /**
+     * {@code minecraft:entity.small_sulfur_cube.jump}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SMALL_SULFUR_CUBE_JUMP = create(key("entity.small_sulfur_cube.jump"));
+
+    /**
+     * {@code minecraft:entity.small_sulfur_cube.squish}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SMALL_SULFUR_CUBE_SQUISH = create(key("entity.small_sulfur_cube.squish"));
+
+    /**
      * {@code minecraft:entity.sniffer.death}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -10748,6 +11511,223 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> ENTITY_STRIDER_STEP_LAVA = create(key("entity.strider.step_lava"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.absorb}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_ABSORB = create(key("entity.sulfur_cube.absorb"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.bounce}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_BOUNCE = create(key("entity.sulfur_cube.bounce"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.bouncy.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_BOUNCY_HIT = create(key("entity.sulfur_cube.bouncy.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.bouncy.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_BOUNCY_PUSH = create(key("entity.sulfur_cube.bouncy.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.death}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_DEATH = create(key("entity.sulfur_cube.death"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.eject}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_EJECT = create(key("entity.sulfur_cube.eject"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.explosive.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_EXPLOSIVE_HIT = create(key("entity.sulfur_cube.explosive.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.explosive.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_EXPLOSIVE_PUSH = create(key("entity.sulfur_cube.explosive.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.fast_flat.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_FAST_FLAT_HIT = create(key("entity.sulfur_cube.fast_flat.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.fast_flat.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_FAST_FLAT_PUSH = create(key("entity.sulfur_cube.fast_flat.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.fast_sliding.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_FAST_SLIDING_HIT = create(key("entity.sulfur_cube.fast_sliding.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.fast_sliding.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_FAST_SLIDING_PUSH = create(key("entity.sulfur_cube.fast_sliding.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.high_resistance.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_HIGH_RESISTANCE_HIT = create(key("entity.sulfur_cube.high_resistance.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.high_resistance.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_HIGH_RESISTANCE_PUSH = create(key("entity.sulfur_cube.high_resistance.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.hot.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_HOT_HIT = create(key("entity.sulfur_cube.hot.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.hot.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_HOT_PUSH = create(key("entity.sulfur_cube.hot.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.hurt}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_HURT = create(key("entity.sulfur_cube.hurt"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.jump}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_JUMP = create(key("entity.sulfur_cube.jump"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.light.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_LIGHT_HIT = create(key("entity.sulfur_cube.light.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.light.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_LIGHT_PUSH = create(key("entity.sulfur_cube.light.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.regular.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_REGULAR_HIT = create(key("entity.sulfur_cube.regular.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.regular.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_REGULAR_PUSH = create(key("entity.sulfur_cube.regular.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.slow_bouncy.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SLOW_BOUNCY_HIT = create(key("entity.sulfur_cube.slow_bouncy.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.slow_bouncy.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SLOW_BOUNCY_PUSH = create(key("entity.sulfur_cube.slow_bouncy.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.slow_flat.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SLOW_FLAT_HIT = create(key("entity.sulfur_cube.slow_flat.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.slow_flat.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SLOW_FLAT_PUSH = create(key("entity.sulfur_cube.slow_flat.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.slow_sliding.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SLOW_SLIDING_HIT = create(key("entity.sulfur_cube.slow_sliding.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.slow_sliding.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SLOW_SLIDING_PUSH = create(key("entity.sulfur_cube.slow_sliding.push"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.squish}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_SQUISH = create(key("entity.sulfur_cube.squish"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.sticky.hit}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_STICKY_HIT = create(key("entity.sulfur_cube.sticky.hit"));
+
+    /**
+     * {@code minecraft:entity.sulfur_cube.sticky.push}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_SULFUR_CUBE_STICKY_PUSH = create(key("entity.sulfur_cube.sticky.push"));
 
     /**
      * {@code minecraft:entity.tadpole.death}
@@ -11814,6 +12794,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> ENTITY_ZOMBIE_CONVERTED_TO_DROWNED = create(key("entity.zombie.converted_to_drowned"));
 
     /**
+     * {@code minecraft:entity.zombie.converted_to_frostbite}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_ZOMBIE_CONVERTED_TO_FROSTBITE = create(key("entity.zombie.converted_to_frostbite"));
+
+    /**
      * {@code minecraft:entity.zombie.death}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -11961,6 +12948,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> ENTITY_ZOMBIE_NAUTILUS_HURT_LAND = create(key("entity.zombie_nautilus.hurt_land"));
 
     /**
+     * {@code minecraft:entity.zombie_nautilus.riding}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ENTITY_ZOMBIE_NAUTILUS_RIDING = create(key("entity.zombie_nautilus.riding"));
+
+    /**
      * {@code minecraft:entity.zombie_nautilus.swim}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -12045,6 +13039,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> EVENT_MOB_EFFECT_BAD_OMEN = create(key("event.mob_effect.bad_omen"));
 
     /**
+     * {@code minecraft:event.mob_effect.freezing}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> EVENT_MOB_EFFECT_FREEZING = create(key("event.mob_effect.freezing"));
+
+    /**
      * {@code minecraft:event.mob_effect.raid_omen}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -12064,13 +13065,6 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> EVENT_RAID_HORN = create(key("event.raid.horn"));
-
-    /**
-     * {@code minecraft:intentionally_empty}
-     *
-     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
-     */
-    public static final TypedKey<Sound> INTENTIONALLY_EMPTY = create(key("intentionally_empty"));
 
     /**
      * {@code minecraft:item.armor.equip_chain}
@@ -12304,6 +13298,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> ITEM_BUCKET_EMPTY_POWDER_SNOW = create(key("item.bucket.empty_powder_snow"));
 
     /**
+     * {@code minecraft:item.bucket.empty_sulfur_cube}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ITEM_BUCKET_EMPTY_SULFUR_CUBE = create(key("item.bucket.empty_sulfur_cube"));
+
+    /**
      * {@code minecraft:item.bucket.empty_tadpole}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -12344,6 +13345,13 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> ITEM_BUCKET_FILL_POWDER_SNOW = create(key("item.bucket.fill_powder_snow"));
+
+    /**
+     * {@code minecraft:item.bucket.fill_sulfur_cube}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> ITEM_BUCKET_FILL_SULFUR_CUBE = create(key("item.bucket.fill_sulfur_cube"));
 
     /**
      * {@code minecraft:item.bucket.fill_tadpole}
@@ -13081,6 +14089,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> MUSIC_OVERWORLD_STONY_PEAKS = create(key("music.overworld.stony_peaks"));
 
     /**
+     * {@code minecraft:music.overworld.sulfur_caves}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> MUSIC_OVERWORLD_SULFUR_CAVES = create(key("music.overworld.sulfur_caves"));
+
+    /**
      * {@code minecraft:music.overworld.swamp}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -13123,6 +14138,13 @@ public final class SoundEventKeys {
     public static final TypedKey<Sound> MUSIC_DISC_BLOCKS = create(key("music_disc.blocks"));
 
     /**
+     * {@code minecraft:music_disc.bounce}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> MUSIC_DISC_BOUNCE = create(key("music_disc.bounce"));
+
+    /**
      * {@code minecraft:music_disc.cat}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
@@ -13156,6 +14178,13 @@ public final class SoundEventKeys {
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions
      */
     public static final TypedKey<Sound> MUSIC_DISC_FAR = create(key("music_disc.far"));
+
+    /**
+     * {@code minecraft:music_disc.flurry}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<Sound> MUSIC_DISC_FLURRY = create(key("music_disc.flurry"));
 
     /**
      * {@code minecraft:music_disc.lava_chicken}
