@@ -55,6 +55,7 @@ import io.papermc.paper.registry.data.util.Conversions;
 import io.papermc.paper.registry.set.PaperRegistrySets;
 import io.papermc.paper.registry.typed.PaperTypedDataAdapters;
 import io.papermc.paper.registry.typed.PaperTypedDataCollector;
+import io.papermc.paper.util.converter.CodecConverter;
 import io.papermc.paper.util.converter.Converter;
 import io.papermc.paper.util.converter.Converters;
 import java.util.Collections;
@@ -69,7 +70,6 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.component.InstrumentComponent;
 import org.bukkit.DyeColor;
-import org.bukkit.craftbukkit.CraftMusicInstrument;
 import org.bukkit.craftbukkit.CraftRegistry;
 import org.bukkit.craftbukkit.CraftSound;
 import org.bukkit.craftbukkit.inventory.CraftMetaFirework;
@@ -85,6 +85,7 @@ import org.bukkit.inventory.ItemRarity;
 import org.jspecify.annotations.Nullable;
 
 import static io.papermc.paper.util.converter.Converter.direct;
+import static io.papermc.paper.util.converter.Converters.holder;
 import static io.papermc.paper.util.converter.Converters.listOf;
 import static io.papermc.paper.util.converter.Converters.registryElement;
 import static io.papermc.paper.util.converter.Converters.sameName;
@@ -127,12 +128,12 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             );
             collector.register(DataComponents.USE_EFFECTS, wrapper(PaperUseEffects::new));
             register(collector, DataComponents.CUSTOM_NAME, PaperAdventure::asAdventure, PaperAdventure::asVanilla);
-            collector.register(DataComponents.DAMAGE_TYPE, registryElement(Registries.DAMAGE_TYPE));
+            collector.register(DataComponents.DAMAGE_TYPE, holder(Registries.DAMAGE_TYPE));
             register(collector, DataComponents.ITEM_NAME, PaperAdventure::asAdventure, PaperAdventure::asVanilla);
             register(collector, DataComponents.ITEM_MODEL, PaperAdventure::asAdventure, PaperAdventure::asVanilla);
             collector.register(DataComponents.LORE, wrapper(PaperItemLore::new));
             collector.register(DataComponents.RARITY, sameName(ItemRarity.class, Rarity.class));
-            collector.register(DataComponents.ENCHANTMENTS, wrapper(PaperItemEnchantments::of));
+            collector.register(DataComponents.ENCHANTMENTS, wrapper(PaperItemEnchantments::new));
             collector.register(DataComponents.CAN_PLACE_ON, wrapper(PaperItemAdventurePredicate::new));
             collector.register(DataComponents.CAN_BREAK, wrapper(PaperItemAdventurePredicate::new));
             collector.register(DataComponents.ATTRIBUTE_MODIFIERS, wrapper(PaperItemAttributeModifiers::new));
@@ -151,7 +152,7 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             collector.register(DataComponents.REPAIRABLE, wrapper(PaperRepairable::new));
             register(collector, DataComponents.TOOLTIP_STYLE, PaperAdventure::asAdventure, PaperAdventure::asVanilla);
             collector.register(DataComponents.DEATH_PROTECTION, wrapper(PaperDeathProtection::new));
-            collector.register(DataComponents.STORED_ENCHANTMENTS, wrapper(PaperItemEnchantments::of));
+            collector.register(DataComponents.STORED_ENCHANTMENTS, wrapper(PaperItemEnchantments::new));
             collector.register(DataComponents.DYE, dyeColor);
             collector.register(DataComponents.DYED_COLOR, wrapper(PaperDyedItemColor::new));
             collector.register(DataComponents.MAP_ID, wrapper(PaperMapId::new));
@@ -168,11 +169,11 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             // entity data
             // bucket entity data
             // block entity data
-            register(collector, DataComponents.INSTRUMENT, component -> CraftMusicInstrument.minecraftHolderToBukkit(component.instrument()), api -> new InstrumentComponent(CraftMusicInstrument.bukkitToMinecraftHolder(api)));
-            collector.register(DataComponents.PROVIDES_TRIM_MATERIAL, registryElement(Registries.TRIM_MATERIAL));
+            collector.register(DataComponents.INSTRUMENT, holder(Registries.INSTRUMENT, InstrumentComponent::instrument, InstrumentComponent::new));
+            collector.register(DataComponents.PROVIDES_TRIM_MATERIAL, holder(Registries.TRIM_MATERIAL));
             collector.register(DataComponents.OMINOUS_BOTTLE_AMPLIFIER, wrapper(PaperOminousBottleAmplifier::new));
             collector.register(DataComponents.JUKEBOX_PLAYABLE, wrapper(PaperJukeboxPlayable::new));
-            register(collector, DataComponents.PROVIDES_BANNER_PATTERNS, set -> PaperRegistrySets.convertToApi(RegistryKey.BANNER_PATTERN, set), set -> PaperRegistrySets.convertToNms(Registries.BANNER_PATTERN, Conversions.global().lookup(), set));
+            register(collector, DataComponents.PROVIDES_BANNER_PATTERNS, set -> PaperRegistrySets.convertToApi(RegistryKey.BANNER_PATTERN, set), set -> PaperRegistrySets.convertToNms(Registries.BANNER_PATTERN, Conversions.current().lookup(), set));
             collector.register(DataComponents.RECIPES, listOf(PaperAdventure::asAdventureKey, key -> PaperAdventure.asVanilla(Registries.RECIPE, key)));
             collector.register(DataComponents.LODESTONE_TRACKER, wrapper(PaperLodestoneTracker::new));
             collector.register(DataComponents.FIREWORK_EXPLOSION, CraftMetaFirework::getEffect, CraftMetaFirework::getExplosion);
@@ -198,9 +199,9 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             collector.register(DataComponents.VILLAGER_FOOD, wrapper(PaperVillagerFood::new));
             collector.register(DataComponents.MOB_VISIBILITY, wrapper(PaperMobVisibility::new));
             collector.register(DataComponents.VILLAGER_VARIANT, registryElement(Registries.VILLAGER_TYPE));
-            collector.register(DataComponents.WOLF_VARIANT, registryElement(Registries.WOLF_VARIANT));
+            collector.register(DataComponents.WOLF_VARIANT, holder(Registries.WOLF_VARIANT));
             collector.register(DataComponents.WOLF_COLLAR, dyeColor);
-            collector.register(DataComponents.WOLF_SOUND_VARIANT, registryElement(Registries.WOLF_SOUND_VARIANT));
+            collector.register(DataComponents.WOLF_SOUND_VARIANT, holder(Registries.WOLF_SOUND_VARIANT));
             collector.register(DataComponents.FOX_VARIANT, sameOrder(org.bukkit.entity.Fox.Type.class, net.minecraft.world.entity.animal.fox.Fox.Variant.class));
             collector.register(DataComponents.SALMON_SIZE, sameOrder(Salmon.Variant.class, net.minecraft.world.entity.animal.fish.Salmon.Variant.class));
             collector.register(DataComponents.PARROT_VARIANT, sameOrder(Parrot.Variant.class, net.minecraft.world.entity.animal.parrot.Parrot.Variant.class));
@@ -209,24 +210,24 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             collector.register(DataComponents.TROPICAL_FISH_PATTERN_COLOR, dyeColor);
             collector.register(DataComponents.MOOSHROOM_VARIANT, sameOrder(MushroomCow.Variant.class, net.minecraft.world.entity.animal.cow.MushroomCow.Variant.class));
             collector.register(DataComponents.RABBIT_VARIANT, sameOrder(Rabbit.Type.class, net.minecraft.world.entity.animal.rabbit.Rabbit.Variant.class));
-            collector.register(DataComponents.PIG_VARIANT, registryElement(Registries.PIG_VARIANT));
-            collector.register(DataComponents.PIG_SOUND_VARIANT, registryElement(Registries.PIG_SOUND_VARIANT));
-            collector.register(DataComponents.COW_VARIANT, registryElement(Registries.COW_VARIANT));
-            collector.register(DataComponents.COW_SOUND_VARIANT, registryElement(Registries.COW_SOUND_VARIANT));
-            collector.register(DataComponents.CHICKEN_VARIANT, registryElement(Registries.CHICKEN_VARIANT));
-            collector.register(DataComponents.CHICKEN_SOUND_VARIANT, registryElement(Registries.CHICKEN_SOUND_VARIANT));
-            collector.register(DataComponents.FROG_VARIANT, registryElement(Registries.FROG_VARIANT));
-            collector.register(DataComponents.ZOMBIE_NAUTILUS_VARIANT, registryElement(Registries.ZOMBIE_NAUTILUS_VARIANT));
+            collector.register(DataComponents.PIG_VARIANT, holder(Registries.PIG_VARIANT));
+            collector.register(DataComponents.PIG_SOUND_VARIANT, holder(Registries.PIG_SOUND_VARIANT));
+            collector.register(DataComponents.COW_VARIANT, holder(Registries.COW_VARIANT));
+            collector.register(DataComponents.COW_SOUND_VARIANT, holder(Registries.COW_SOUND_VARIANT));
+            collector.register(DataComponents.CHICKEN_VARIANT, holder(Registries.CHICKEN_VARIANT));
+            collector.register(DataComponents.CHICKEN_SOUND_VARIANT, holder(Registries.CHICKEN_SOUND_VARIANT));
+            collector.register(DataComponents.FROG_VARIANT, holder(Registries.FROG_VARIANT));
+            collector.register(DataComponents.ZOMBIE_NAUTILUS_VARIANT, holder(Registries.ZOMBIE_NAUTILUS_VARIANT));
             collector.register(DataComponents.HORSE_VARIANT, sameOrder(Horse.Color.class, net.minecraft.world.entity.animal.equine.Variant.class));
-            collector.register(DataComponents.PAINTING_VARIANT, registryElement(Registries.PAINTING_VARIANT));
+            collector.register(DataComponents.PAINTING_VARIANT, holder(Registries.PAINTING_VARIANT));
             collector.register(DataComponents.LLAMA_VARIANT, sameOrder(Llama.Color.class, net.minecraft.world.entity.animal.equine.Llama.Variant.class));
             collector.register(DataComponents.AXOLOTL_VARIANT, sameOrder(Axolotl.Variant.class, net.minecraft.world.entity.animal.axolotl.Axolotl.Variant.class));
-            collector.register(DataComponents.CAT_VARIANT, registryElement(Registries.CAT_VARIANT));
-            collector.register(DataComponents.CAT_SOUND_VARIANT, registryElement(Registries.CAT_SOUND_VARIANT));
+            collector.register(DataComponents.CAT_VARIANT, holder(Registries.CAT_VARIANT));
+            collector.register(DataComponents.CAT_SOUND_VARIANT, holder(Registries.CAT_SOUND_VARIANT));
             collector.register(DataComponents.CAT_COLLAR, dyeColor);
             collector.register(DataComponents.SHEEP_COLOR, dyeColor);
             collector.register(DataComponents.SHULKER_COLOR, dyeColor);
-            collector.register(DataComponents.PROVIDES_POTTERY_PATTERN, registryElement(Registries.DECORATED_POT_PATTERN));
+            collector.register(DataComponents.PROVIDES_POTTERY_PATTERN, holder(Registries.DECORATED_POT_PATTERN));
             collector.register(DataComponents.SIGN_TEXT_FRONT, wrapper(PaperSignText::new));
             collector.register(DataComponents.SIGN_TEXT_BACK, wrapper(PaperSignText::new));
             collector.register(DataComponents.CUSHION_COLOR, dyeColor);
@@ -271,6 +272,22 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
 
     public Converter<M, A> getConverter() {
         return this.converter;
+    }
+
+    /**
+     * Converts an API value to its vanilla value, validating that it can be encoded.
+     *
+     * @param value the API value
+     * @return the vanilla value
+     */
+    public M toVanilla(final A value) {
+        final M vanilla = this.converter.toVanilla(value);
+        if (this.converter instanceof final CodecConverter<M, A> codecConverter) {
+            codecConverter.validate(vanilla, true).ifPresent(message -> {
+                throw new IllegalArgumentException("Failed to encode data component %s (%s)".formatted(this.getKey().asString(), message));
+            });
+        }
+        return vanilla;
     }
 
     @SuppressWarnings("unchecked")
