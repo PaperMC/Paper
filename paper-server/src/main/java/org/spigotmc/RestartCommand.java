@@ -1,64 +1,63 @@
 package org.spigotmc;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
+import io.papermc.paper.configuration.GlobalConfiguration;
 import java.io.File;
 import java.util.Locale;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import org.bukkit.command.Command;
-import org.bukkit.command.CommandSender;
-import org.bukkit.craftbukkit.util.CraftChatMessage;
 
-public class RestartCommand extends Command {
+public final class RestartCommand {
 
-    public RestartCommand(String name) {
-        super(name);
-        this.description = "Restarts the server";
-        this.usageMessage = "/restart";
-        this.setPermission("bukkit.command.restart");
+    public static final String DESCRIPTION = "Restarts the server";
+
+    public static LiteralCommandNode<CommandSourceStack> create() {
+        return Commands.literal("restart")
+            .requires(Commands.hasPermission("bukkit.command.restart"))
+            .executes(RestartCommand::execute)
+            .build();
     }
 
-    @Override
-    public boolean execute(CommandSender sender, String currentAlias, String[] args) {
-        if (this.testPermission(sender)) {
-            MinecraftServer.getServer().processQueue.add(RestartCommand::restart);
-        }
-        return true;
+    private static int execute(final CommandContext<CommandSourceStack> context) {
+        MinecraftServer.getServer().processQueue.add(RestartCommand::restart);
+        return Command.SINGLE_SUCCESS;
     }
 
     public static void restart() {
-        RestartCommand.restart(io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.restartScript);
+        RestartCommand.restart(GlobalConfiguration.get().watchdog.restartScript);
     }
 
     private static void restart(final String restartScript) {
         try {
-            // Paper - extract method and cleanup
-            boolean isRestarting = addShutdownHook(restartScript);
+            final boolean isRestarting = addShutdownHook(restartScript);
             if (isRestarting) {
-                System.out.println("Attempting to restart with " + io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.restartScript);
+                System.out.println("Attempting to restart with " + GlobalConfiguration.get().watchdog.restartScript);
             } else {
-                System.out.println("Startup script '" + io.papermc.paper.configuration.GlobalConfiguration.get().watchdog.restartScript + "' does not exist! Stopping server.");
+                System.out.println("Startup script '" + GlobalConfiguration.get().watchdog.restartScript + "' does not exist! Stopping server.");
             }
-            // Stop the watchdog
+
             WatchdogThread.doStop();
 
             shutdownServer(isRestarting);
-            // Paper end
-        } catch (Exception ex) {
+        } catch (final Exception ex) {
             ex.printStackTrace();
         }
     }
 
-    // Paper start - sync copied from above with minor changes, async added
-    private static void shutdownServer(boolean isRestarting) {
+    private static void shutdownServer(final boolean isRestarting) {
         if (MinecraftServer.getServer().isSameThread()) {
             // Kick all players
-            for (ServerPlayer p : com.google.common.collect.ImmutableList.copyOf(MinecraftServer.getServer().getPlayerList().getPlayers())) {
-                p.connection.disconnect(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.restart, org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND); // Paper - kick event reason (cause is never used)
+            for (final ServerPlayer p : com.google.common.collect.ImmutableList.copyOf(MinecraftServer.getServer().getPlayerList().getPlayers())) {
+                p.connection.disconnect(io.papermc.paper.configuration.GlobalConfiguration.get().messages.kick.restart, org.bukkit.event.player.PlayerKickEvent.Cause.RESTART_COMMAND);
             }
             // Give the socket a chance to send the packets
             try {
                 Thread.sleep(100);
-            } catch (InterruptedException ex) {
+            } catch (final InterruptedException _) {
             }
 
             closeSocket();
@@ -66,7 +65,7 @@ public class RestartCommand extends Command {
             // Actually shutdown
             try {
                 MinecraftServer.getServer().close(); // calls stop()
-            } catch (Throwable t) {
+            } catch (final Throwable _) {
             }
 
             // Actually stop the JVM
@@ -82,16 +81,16 @@ public class RestartCommand extends Command {
 
             // Check if we've actually hit a state where the server is going to safely shutdown
             // if we have, let the server stop as usual
-            if (MinecraftServer.getServer().isStopped()) return;
+            if (MinecraftServer.getServer().isStopped()) {
+                return;
+            }
 
             // If the server hasn't stopped by now, assume worse case and kill
             closeSocket();
             System.exit(0);
         }
     }
-    // Paper end
 
-    // Paper - Split from moved code
     private static void closeSocket() {
         // Close the socket so we can rebind with the new process
         MinecraftServer.getServer().getConnection().stop();
@@ -99,22 +98,22 @@ public class RestartCommand extends Command {
         // Give time for it to kick in
         try {
             Thread.sleep(100);
-        } catch (InterruptedException ignored) {}
+        } catch (final InterruptedException ignored) {}
     }
-    // Paper end
 
-    // Paper start - copied from above and modified to return if the hook registered
-    public static boolean addShutdownHook(String restartScript) {
-        String[] split = restartScript.split(" ");
+    public static boolean addShutdownHook(final String restartScript) {
+        final String[] split = restartScript.split(" ");
         if (split.length > 0 && new File(split[0]).isFile()) {
-            Thread shutdownHook = new Thread(() -> {
+            final Thread shutdownHook = new Thread(() -> {
                 try {
-                    String os = System.getProperty("os.name").toLowerCase(Locale.ENGLISH);
+                    final String os = System.getProperty("os.name").toLowerCase(Locale.ENGLISH);
+                    String[] commands;
                     if (os.contains("win")) {
-                        Runtime.getRuntime().exec("cmd /c start " + restartScript);
+                        commands = new String[]{"cmd", "/c", "start", restartScript};
                     } else {
-                        Runtime.getRuntime().exec("sh " + restartScript);
+                        commands = new String[]{"sh", "-c", restartScript};
                     }
+                    new ProcessBuilder(commands).start();
                 } catch (Exception e) {
                     e.printStackTrace();
                 }
@@ -127,5 +126,4 @@ public class RestartCommand extends Command {
             return false;
         }
     }
-    // Paper end
 }
