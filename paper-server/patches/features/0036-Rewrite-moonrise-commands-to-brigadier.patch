@@ -5,6 +5,7 @@ Subject: [PATCH] Rewrite moonrise commands to brigadier
 
 
 diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.java
+index 3ea3d92e7ab4d521b2bb5a46f84dcaf5ffa88617..9276ae2a4be26ae813c4d23a46f120332ea31a4d 100644
 --- a/io/papermc/paper/FeatureHooks.java
 +++ b/io/papermc/paper/FeatureHooks.java
 @@ -1,11 +1,11 @@
@@ -21,7 +22,7 @@ diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.
  import it.unimi.dsi.fastutil.longs.LongSets;
  import it.unimi.dsi.fastutil.objects.ObjectOpenHashSet;
  import it.unimi.dsi.fastutil.objects.ObjectSet;
-@@ -41,9 +41,13 @@
+@@ -41,9 +41,13 @@ public final class FeatureHooks {
          ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.setUnloadDelay(ticks); // Paper - rewrite chunk system
      }
  
@@ -38,11 +39,11 @@ diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.
      }
  
      public static LevelChunkSection createSection(final PalettedContainerFactory palettedContainerFactory, final Level level, final ChunkPos chunkPos, final int chunkSection) {
-
 diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
+index d86bd11e0155f767c3bf66ac05fa4acf6d2bfccb..ecdbd8436d0e89aec4a6cf7f6308691ccf78458c 100644
 --- a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
 +++ b/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
-@@ -4,13 +4,17 @@
+@@ -4,13 +4,17 @@ import ca.spottedleaf.moonrise.common.util.JsonUtil;
  import ca.spottedleaf.moonrise.patches.chunk_system.level.ChunkSystemServerLevel;
  import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.ChunkTaskScheduler;
  import ca.spottedleaf.moonrise.patches.chunk_system.scheduling.NewChunkHolder;
@@ -65,7 +66,7 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
  import net.minecraft.server.MinecraftServer;
  import net.minecraft.server.level.ServerLevel;
  import net.minecraft.world.level.chunk.ChunkAccess;
-@@ -18,13 +22,11 @@
+@@ -18,13 +22,11 @@ import net.minecraft.world.level.chunk.ImposterProtoChunk;
  import net.minecraft.world.level.chunk.LevelChunk;
  import net.minecraft.world.level.chunk.ProtoChunk;
  import org.bukkit.Bukkit;
@@ -81,7 +82,7 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
  
  import static net.kyori.adventure.text.Component.text;
  import static net.kyori.adventure.text.format.NamedTextColor.BLUE;
-@@ -32,55 +34,73 @@
+@@ -32,55 +34,73 @@ import static net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA;
  import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
  import static net.kyori.adventure.text.format.NamedTextColor.RED;
  
@@ -95,45 +96,6 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 -            case "holderinfo" -> this.doHolderInfo(sender, args);
 -        }
 -        return true;
--    }
--
--    @Override
--    public List<String> tabComplete(final CommandSender sender, final String subCommand, final String[] args) {
--        return switch (subCommand) {
--            case "debug":
--                if (args.length == 1) {
--                    yield CommandUtil.getListMatchingLast(sender, args, "help", "chunks");
--                }
--            case "chunkinfo", "holderinfo":
--                if (args.length >= 1 && (args.length == 1 || !args[0].equals("*"))) {
--                    yield CommandUtil.getListMatchingLast(
--                        sender,
--                        args,
--                        CommandUtil.getWorldSuggestions(sender.getServer(), args.length == 1)
--                    );
--                }
--            default:
--                yield Collections.emptyList();
--        };
--    }
--
--    private void doChunkInfo(final CommandSender sender, final String[] args) {
--        List<World> worlds;
--        if (args.length < 1 || args[0].equals("*")) {
--            worlds = Bukkit.getServer().getWorlds();
--        } else {
--            worlds = new ArrayList<>(args.length);
--            for (final String arg : args) {
--                @Nullable NamespacedKey key = NamespacedKey.fromString(arg);
--                @Nullable World world = key == null ? null : sender.getServer().getWorld(key);
--                if (world == null) {
--                    sender.sendMessage(text("World '" + arg + "' is invalid", RED));
--                    return;
--                }
--                worlds.add(world);
--            }
--        }
--
 +@NullMarked
 +public final class ChunkDebugCommand {
 +    private static final Component DEBUG_HELP = text("Use /paper debug chunks to dump loaded chunk information to a file", RED);
@@ -169,8 +131,26 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 +                    })
 +                )
 +            );
-+    }
-+
+     }
+ 
+-    @Override
+-    public List<String> tabComplete(final CommandSender sender, final String subCommand, final String[] args) {
+-        return switch (subCommand) {
+-            case "debug":
+-                if (args.length == 1) {
+-                    yield CommandUtil.getListMatchingLast(sender, args, "help", "chunks");
+-                }
+-            case "chunkinfo", "holderinfo":
+-                if (args.length >= 1 && (args.length == 1 || !args[0].equals("*"))) {
+-                    yield CommandUtil.getListMatchingLast(
+-                        sender,
+-                        args,
+-                        CommandUtil.getWorldSuggestions(sender.getServer(), args.length == 1)
+-                    );
+-                }
+-            default:
+-                yield Collections.emptyList();
+-        };
 +    private static LiteralArgumentBuilder<CommandSourceStack> createWorldInfo(String name, ToIntBiFunction<CommandSender, List<World>> action) {
 +        return Commands.literal(name)
 +            .requires(PaperCommand.hasPermission(name))
@@ -190,8 +170,24 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 +                    return action.applyAsInt(context.getSource().getSender(), List.of(context.getArgument("world", World.class)));
 +                })
 +            );
-+    }
-+
+     }
+ 
+-    private void doChunkInfo(final CommandSender sender, final String[] args) {
+-        List<World> worlds;
+-        if (args.length < 1 || args[0].equals("*")) {
+-            worlds = Bukkit.getServer().getWorlds();
+-        } else {
+-            worlds = new ArrayList<>(args.length);
+-            for (final String arg : args) {
+-                @Nullable NamespacedKey key = NamespacedKey.fromString(arg);
+-                @Nullable World world = key == null ? null : sender.getServer().getWorld(key);
+-                if (world == null) {
+-                    sender.sendMessage(text("World '" + arg + "' is invalid", RED));
+-                    return;
+-                }
+-                worlds.add(world);
+-            }
+-        }
 +    public static LiteralArgumentBuilder<CommandSourceStack> createChunkInfo() {
 +        return createWorldInfo("chunkinfo", ChunkDebugCommand::doChunkInfo);
 +    }
@@ -199,30 +195,30 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 +    public static LiteralArgumentBuilder<CommandSourceStack> createHolderInfo() {
 +        return createWorldInfo("holderinfo", ChunkDebugCommand::doHolderInfo);
 +    }
-+
+ 
 +    private static int doChunkInfo(final CommandSender sender, final List<World> worlds) {
          int accumulatedTotal = 0;
          int accumulatedInactive = 0;
          int accumulatedBorder = 0;
-@@ -98,9 +118,9 @@
+@@ -98,9 +118,9 @@ public final class ChunkDebugCommand implements PaperSubcommand {
  
              for (final NewChunkHolder holder : ((ChunkSystemServerLevel)world).moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolders()) {
                  final NewChunkHolder.ChunkCompletion completion = holder.getLastChunkCompletion();
 -                final @Nullable ChunkAccess chunk = completion == null ? null : completion.chunk();
--
--                if (!(chunk instanceof LevelChunk fullChunk)) {
 +                final ChunkAccess chunk = completion == null ? null : completion.chunk();
-+
+ 
+-                if (!(chunk instanceof LevelChunk fullChunk)) {
 +                if (!(chunk instanceof LevelChunk)) {
                      continue;
                  }
  
-@@ -151,25 +171,10 @@
+@@ -151,25 +171,10 @@ public final class ChunkDebugCommand implements PaperSubcommand {
                  text(" Entity Ticking: ", BLUE), text(accumulatedEntityTicking)
              ));
          }
--    }
--
++        return worlds.size();
+     }
+ 
 -    private void doHolderInfo(final CommandSender sender, final String[] args) {
 -        List<World> worlds;
 -        if (args.length < 1 || args[0].equals("*")) {
@@ -240,14 +236,11 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 -            }
 -        }
 -
-+        return worlds.size();
-+    }
-+
 +    private static int doHolderInfo(final CommandSender sender, final List<World> worlds) {
          int accumulatedTotal = 0;
          int accumulatedCanUnload = 0;
          int accumulatedNull = 0;
-@@ -189,7 +194,7 @@
+@@ -189,7 +194,7 @@ public final class ChunkDebugCommand implements PaperSubcommand {
  
              for (final NewChunkHolder holder : ((ChunkSystemServerLevel)world).moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolders()) {
                  final NewChunkHolder.ChunkCompletion completion = holder.getLastChunkCompletion();
@@ -256,12 +249,13 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
  
                  ++total;
  
-@@ -236,34 +241,24 @@
+@@ -236,34 +241,24 @@ public final class ChunkDebugCommand implements PaperSubcommand {
                  text(" Full: ", BLUE), text(accumulatedFullChunk)
              ));
          }
--    }
--
++        return worlds.size();
+     }
+ 
 -    private void doDebug(final CommandSender sender, final String[] args) {
 -        if (args.length < 1) {
 -            sender.sendMessage(text("Use /paper debug [chunks] help for more information on a specific command", RED));
@@ -287,12 +281,6 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 -            }
 -            // "help" & default
 -            default -> sender.sendMessage(text("Use /paper debug [chunks] help for more information on a specific command", RED));
--        }
--    }
--
-+        return worlds.size();
-+    }
-+
 +    private static int debugDumpLoadedChunks(final CommandSender sender) {
 +        final File file = ChunkTaskScheduler.getChunkDebugFile();
 +        sender.sendMessage(
@@ -308,11 +296,12 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 +            MinecraftServer.LOGGER.warn("Failed to dump chunk information to file {}", file, thr);
 +            sender.sendMessage(text("Failed to dump chunk information, see console", RED));
 +            return 0;
-+        }
-+    }
+         }
+     }
+-
  }
-
 diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/papermc/paper/command/subcommands/FixLightCommand.java
+index c2254a04bc92c40f3fc7a006c24f70dc50bc2e66..ebb66edf6103daa1d12c552903040e1ac12f02e1 100644
 --- a/io/papermc/paper/command/subcommands/FixLightCommand.java
 +++ b/io/papermc/paper/command/subcommands/FixLightCommand.java
 @@ -1,84 +1,87 @@
@@ -363,31 +352,11 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 -    public boolean execute(final CommandSender sender, final String subCommand, final String[] args) {
 -        this.doFixLight(sender, args);
 -        return true;
+-    }
 +    private static final int MAX_RADIUS = 32;
 +    private static final ThreadLocal<DecimalFormat> ONE_DECIMAL_PLACES = ThreadLocal.withInitial(() -> {
 +        return new DecimalFormat("#,##0.0", DecimalFormatSymbols.getInstance(Locale.ROOT));
 +    });
-+
-+    public static LiteralArgumentBuilder<CommandSourceStack> create() {
-+        return Commands.literal("fixlight")
-+            .requires(PaperCommand.hasPermission("fixlight"))
-+            .executes(context -> {
-+                if (!(context.getSource().getExecutor() instanceof Player player)) {
-+                    throw net.minecraft.commands.CommandSourceStack.ERROR_NOT_PLAYER.create();
-+                }
-+                doFixLight(player, 2, context.getSource().getSender());
-+                return Command.SINGLE_SUCCESS;
-+            })
-+            .then(Commands.argument("radius", IntegerArgumentType.integer(0, MAX_RADIUS))
-+                .executes(context -> {
-+                    if (!(context.getSource().getExecutor() instanceof Player player)) {
-+                        throw net.minecraft.commands.CommandSourceStack.ERROR_NOT_PLAYER.create();
-+                    }
-+                    doFixLight(player, IntegerArgumentType.getInteger(context, "radius"), context.getSource().getSender());
-+                    return Command.SINGLE_SUCCESS;
-+                })
-+            );
-     }
  
 -    private void doFixLight(final CommandSender sender, final String[] args) {
 -        if (!(sender instanceof Player)) {
@@ -402,7 +371,13 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 -                if (parsed < 0) {
 -                    sender.sendMessage(text("Radius cannot be negative!", RED));
 -                    return;
--                }
++    public static LiteralArgumentBuilder<CommandSourceStack> create() {
++        return Commands.literal("fixlight")
++            .requires(PaperCommand.hasPermission("fixlight"))
++            .executes(context -> {
++                if (!(context.getSource().getExecutor() instanceof Player player)) {
++                    throw net.minecraft.commands.CommandSourceStack.ERROR_NOT_PLAYER.create();
+                 }
 -                final int maxRadius = 32;
 -                radius = Math.min(maxRadius, parsed);
 -                if (radius != parsed) {
@@ -413,7 +388,20 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 -                return;
 -            }
 -        }
--
++                doFixLight(player, 2, context.getSource().getSender());
++                return Command.SINGLE_SUCCESS;
++            })
++            .then(Commands.argument("radius", IntegerArgumentType.integer(0, MAX_RADIUS))
++                .executes(context -> {
++                    if (!(context.getSource().getExecutor() instanceof Player player)) {
++                        throw net.minecraft.commands.CommandSourceStack.ERROR_NOT_PLAYER.create();
++                    }
++                    doFixLight(player, IntegerArgumentType.getInteger(context, "radius"), context.getSource().getSender());
++                    return Command.SINGLE_SUCCESS;
++                })
++            );
++    }
+ 
 -        CraftPlayer player = (CraftPlayer) sender;
 -        ServerPlayer handle = player.getHandle();
 -        ServerLevel world = (ServerLevel) handle.level();
@@ -454,7 +442,7 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
                  iterator.remove();
                  continue;
              }
-@@ -87,25 +90,22 @@
+@@ -87,25 +90,22 @@ public final class FixLightCommand implements PaperSubcommand {
          }
  
          final int[] relitChunks = new int[1];
