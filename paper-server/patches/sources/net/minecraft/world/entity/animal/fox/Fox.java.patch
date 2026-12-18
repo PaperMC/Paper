@@ -70,21 +70,28 @@
      }
  
      private void wakeUp() {
-@@ -707,7 +_,13 @@
+@@ -706,12 +_,19 @@
+         return this.getTrustedEntities().anyMatch(trusted -> trusted.matches(entity));
      }
  
-     @Override
--    protected void dropAllDeathLoot(final ServerLevel level, final DamageSource source) {
 +    // Paper start - Fix MC-153010 (dropCustomDeathLoot is only called when shouldDropLoot = true)
++    @Override
 +    protected boolean guaranteedToDropUndamaged(final net.minecraft.world.entity.EquipmentSlot slot) {
 +        return slot == EquipmentSlot.MAINHAND;
 +    }
++    // Paper end - Fix MC-153010
 +
-+    protected void dropAllDeathLootDisabled(final ServerLevel level, final DamageSource source) {
-+        // Paper end
+     @Override
+     protected void dropAllDeathLoot(final ServerLevel level, final DamageSource source) {
          ItemStack itemStack = this.getItemBySlot(EquipmentSlot.MAINHAND);
-         if (!itemStack.isEmpty()) {
+-        if (!itemStack.isEmpty()) {
++        if (this.isBaby() && level.getGameRules().get(GameRules.MOB_DROPS) && !itemStack.isEmpty()) { // Paper - Baby foxes skip normal equipment drops and fix MC-153010 for GameRules.MOB_DROPS
              this.spawnAtLocation(level, itemStack);
+-            this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
++            this.postDeathEventTasks.add(() -> this.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY)); // Paper - Keep the item if death is cancelled
+         }
+ 
+         super.dropAllDeathLoot(level, source);
 @@ -887,6 +_,19 @@
                      offspring.addTrustedEntity(partnerLoveCause);
                  }
