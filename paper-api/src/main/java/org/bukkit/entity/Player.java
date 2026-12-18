@@ -2,6 +2,7 @@ package org.bukkit.entity;
 
 import com.destroystokyo.paper.ClientOption;
 import com.google.common.base.Preconditions;
+import io.papermc.paper.mods.ModList;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.entity.LookAnchor;
 import io.papermc.paper.entity.PlayerGiveResult;
@@ -3842,6 +3843,19 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
      * @see io.papermc.paper.connection.PlayerCommonConnection#getClientBrandName()
      */
     @Nullable String getClientBrandName();
+
+    /**
+     * Returns the current list of mods sent by the client.
+     * <br>
+     * The client may update this information, so callers
+     * should not cache the returned list.
+     * <br>
+     * If the client didn't send this information, the list will be empty.
+     *
+     * @return list of mods
+     * @see io.papermc.paper.connection.PlayerCommonConnection#getModList()
+     */
+    ModList getModList();
 
     // Paper start - Teleport API
     /**
