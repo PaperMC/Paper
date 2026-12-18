@@ -260,10 +260,11 @@ public class GlobalConfiguration extends ConfigurationPart {
     public Network network;
 
     public class Network extends ConfigurationPart {
+        @Comment("Whether to allow the server to use io_uring transport when available.")
         public boolean useIoUringTransport = false;
 
-        @PostProcess
-        private void postProcess() {
+        @SideEffect
+        private void apply(final MinecraftServer server) {
             if (!this.useIoUringTransport) return;
 
             if (!io.netty.channel.uring.IoUring.isAvailable()) {
@@ -271,7 +272,7 @@ public class GlobalConfiguration extends ConfigurationPart {
                 this.useIoUringTransport = false;
             }
 
-            if (!net.minecraft.server.MinecraftServer.getServer().useNativeTransport()) {
+            if (!server.useNativeTransport()) {
                 LOGGER.error("Linux io_uring transport is enabled but native transports are disabled in server.properties. Disabling io_uring...");
                 this.useIoUringTransport = false;
             }
