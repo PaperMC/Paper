@@ -124,6 +124,9 @@ dependencies {
         isTransitive = false
     }
     implementation("io.netty:netty-codec-haproxy:4.2.19.Final") // Add support for proxy protocol
+    implementation("io.netty:netty-transport-classes-io_uring:4.2.19.Final") // Add support for io_uring
+    implementation("io.netty:netty-transport-native-io_uring:4.2.19.Final:linux-x86_64")
+    implementation("io.netty:netty-transport-native-io_uring:4.2.19.Final:linux-aarch_64")
     implementation("org.apache.logging.log4j:log4j-iostreams:2.26.0")
     implementation("org.ow2.asm:asm-commons:9.11.1")
     implementation("org.geysermc.configurate:configurate-yaml:4.3.0")
