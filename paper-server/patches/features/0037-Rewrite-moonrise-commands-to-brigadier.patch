@@ -9,7 +9,7 @@ diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.
 +++ b/io/papermc/paper/FeatureHooks.java
 @@ -1,11 +1,11 @@
  package io.papermc.paper;
-
+ 
 -import io.papermc.paper.command.PaperSubcommand;
 +import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 +import io.papermc.paper.command.brigadier.CommandSourceStack;
@@ -24,7 +24,7 @@ diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.
 @@ -41,9 +41,13 @@
          ca.spottedleaf.moonrise.patches.chunk_system.player.RegionizedPlayerChunkLoader.setUnloadDelay(ticks); // Paper - rewrite chunk system
      }
-
+ 
 -    public static void registerPaperCommands(final Map<Set<String>, PaperSubcommand> commands) {
 -        commands.put(Set.of("fixlight"), new FixLightCommand()); // Paper - rewrite chunk system
 -        commands.put(Set.of("debug", "chunkinfo", "holderinfo"), new ChunkDebugCommand());  // Paper - rewrite chunk system
@@ -36,7 +36,7 @@ diff --git a/io/papermc/paper/FeatureHooks.java b/io/papermc/paper/FeatureHooks.
 +        commands.add(ChunkDebugCommand.createHolderInfo());
 +        // Paper end - Chunk system
      }
-
+ 
      public static LevelChunkSection createSection(final PalettedContainerFactory palettedContainerFactory, final Level level, final ChunkPos chunkPos, final int chunkSection) {
 
 diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/papermc/paper/command/subcommands/ChunkDebugCommand.java
@@ -78,13 +78,13 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 -import org.checkerframework.checker.nullness.qual.Nullable;
 -import org.checkerframework.framework.qual.DefaultQualifier;
 +import org.jspecify.annotations.NullMarked;
-
+ 
  import static net.kyori.adventure.text.Component.text;
  import static net.kyori.adventure.text.format.NamedTextColor.BLUE;
 @@ -32,55 +34,73 @@
  import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
  import static net.kyori.adventure.text.format.NamedTextColor.RED;
-
+ 
 -@DefaultQualifier(NonNull.class)
 -public final class ChunkDebugCommand implements PaperSubcommand {
 -    @Override
@@ -205,7 +205,7 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
          int accumulatedInactive = 0;
          int accumulatedBorder = 0;
 @@ -98,9 +118,9 @@
-
+ 
              for (final NewChunkHolder holder : ((ChunkSystemServerLevel)world).moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolders()) {
                  final NewChunkHolder.ChunkCompletion completion = holder.getLastChunkCompletion();
 -                final @Nullable ChunkAccess chunk = completion == null ? null : completion.chunk();
@@ -216,7 +216,7 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 +                if (!(chunk instanceof LevelChunk)) {
                      continue;
                  }
-
+ 
 @@ -151,25 +171,10 @@
                  text(" Entity Ticking: ", BLUE), text(accumulatedEntityTicking)
              ));
@@ -248,14 +248,14 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
          int accumulatedCanUnload = 0;
          int accumulatedNull = 0;
 @@ -189,7 +194,7 @@
-
+ 
              for (final NewChunkHolder holder : ((ChunkSystemServerLevel)world).moonrise$getChunkTaskScheduler().chunkHolderManager.getChunkHolders()) {
                  final NewChunkHolder.ChunkCompletion completion = holder.getLastChunkCompletion();
 -                final @Nullable ChunkAccess chunk = completion == null ? null : completion.chunk();
 +                final ChunkAccess chunk = completion == null ? null : completion.chunk();
-
+ 
                  ++total;
-
+ 
 @@ -236,34 +241,24 @@
                  text(" Full: ", BLUE), text(accumulatedFullChunk)
              ));
@@ -315,9 +315,9 @@ diff --git a/io/papermc/paper/command/subcommands/ChunkDebugCommand.java b/io/pa
 diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/papermc/paper/command/subcommands/FixLightCommand.java
 --- a/io/papermc/paper/command/subcommands/FixLightCommand.java
 +++ b/io/papermc/paper/command/subcommands/FixLightCommand.java
-@@ -1,84 +1,85 @@
+@@ -1,84 +1,87 @@
  package io.papermc.paper.command.subcommands;
-
+ 
 -import ca.spottedleaf.common.util.DecimalFormats;
  import ca.spottedleaf.moonrise.patches.starlight.light.StarLightLightingProvider;
 -import io.papermc.paper.command.PaperSubcommand;
@@ -329,8 +329,10 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 +import io.papermc.paper.command.brigadier.Commands;
  import io.papermc.paper.util.MCUtil;
 +import java.text.DecimalFormat;
++import java.text.DecimalFormatSymbols;
 +import java.util.Iterator;
 +import java.util.LinkedHashSet;
++import java.util.Locale;
 +import java.util.function.Consumer;
 +import net.kyori.adventure.text.ComponentLike;
  import net.minecraft.server.level.ServerLevel;
@@ -346,24 +348,24 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 -import org.checkerframework.checker.nullness.qual.Nullable;
 -import org.checkerframework.framework.qual.DefaultQualifier;
 +import org.jspecify.annotations.NullMarked;
-
+ 
  import static net.kyori.adventure.text.Component.text;
  import static net.kyori.adventure.text.format.NamedTextColor.BLUE;
  import static net.kyori.adventure.text.format.NamedTextColor.DARK_AQUA;
 -import static net.kyori.adventure.text.format.NamedTextColor.RED;
-
+ 
 -@DefaultQualifier(NonNull.class)
 -public final class FixLightCommand implements PaperSubcommand {
 +@NullMarked
 +public final class FixLightCommand {
-
+ 
 -    @Override
 -    public boolean execute(final CommandSender sender, final String subCommand, final String[] args) {
 -        this.doFixLight(sender, args);
 -        return true;
 +    private static final int MAX_RADIUS = 32;
 +    private static final ThreadLocal<DecimalFormat> ONE_DECIMAL_PLACES = ThreadLocal.withInitial(() -> {
-+        return new DecimalFormat("#,##0.0");
++        return new DecimalFormat("#,##0.0", DecimalFormatSymbols.getInstance(Locale.ROOT));
 +    });
 +
 +    public static LiteralArgumentBuilder<CommandSourceStack> create() {
@@ -386,7 +388,7 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 +                })
 +            );
      }
-
+ 
 -    private void doFixLight(final CommandSender sender, final String[] args) {
 -        if (!(sender instanceof Player)) {
 -            sender.sendMessage(text("Only players can use this command", RED));
@@ -423,7 +425,7 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
 +        ThreadedLevelLightEngine lightEngine = world.getChunkSource().getLightEngine();
 +        starlightFixLight(player, world, lightEngine, radius, sender::sendMessage);
      }
-
+ 
 -    private void starlightFixLight(
 -        final ServerPlayer sender,
 +    private static void starlightFixLight(
@@ -438,12 +440,12 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
          final long start = System.nanoTime();
 -        final java.util.LinkedHashSet<ChunkPos> chunks = new java.util.LinkedHashSet<>(MCUtil.getSpiralOutChunks(sender.blockPosition(), radius)); // getChunkCoordinates is actually just bad mappings, this function rets position as blockpos
 +        final LinkedHashSet<ChunkPos> chunks = new LinkedHashSet<>(MCUtil.getSpiralOutChunks(player.blockPosition(), radius)); // getChunkCoordinates is actually just bad mappings, this function rets position as blockpos
-
+ 
          final int[] pending = new int[1];
 -        for (java.util.Iterator<ChunkPos> iterator = chunks.iterator(); iterator.hasNext(); ) {
 +        for (Iterator<ChunkPos> iterator = chunks.iterator(); iterator.hasNext(); ) {
              final ChunkPos chunkPos = iterator.next();
-
+ 
 -            final @Nullable ChunkAccess chunk = (ChunkAccess) world.getChunkSource().getChunkForLighting(chunkPos.x(), chunkPos.z());
 -            if (chunk == null || !chunk.isLightCorrect() || !chunk.getPersistedStatus().isOrAfter(net.minecraft.world.level.chunk.status.ChunkStatus.LIGHT)) {
 -                // cannot relight this chunk
@@ -452,9 +454,9 @@ diff --git a/io/papermc/paper/command/subcommands/FixLightCommand.java b/io/pape
                  iterator.remove();
                  continue;
              }
-@@ -87,25 +88,22 @@
+@@ -87,25 +90,22 @@
          }
-
+ 
          final int[] relitChunks = new int[1];
 -        ((StarLightLightingProvider)lightengine).starlight$serverRelightChunks(chunks,
 +        ((StarLightLightingProvider) lightEngine).starlight$serverRelightChunks(chunks,
