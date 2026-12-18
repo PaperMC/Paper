@@ -15,7 +15,7 @@ plugins {
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.4+build.1")
+    mache("io.papermc:mache:26.4.1+build.1")
     paperclip("io.papermc:paperclip:3.0.4")
 }
 
@@ -295,6 +295,7 @@ tasks.registerRunTask("runServer") {
 tasks.registerRunTask("runDevServer") {
     description = "Spin up a test server without assembling a jar"
     classpath(sourceSets.main.map { it.runtimeClasspath })
+    systemProperty("paper.disableStartupVersionCheck", "")
 }
 
 tasks.registerRunTask("runBundler") {

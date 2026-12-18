@@ -1,8 +1,8 @@
 --- a/net/minecraft/server/network/ClientDebugInfo.java
 +++ b/net/minecraft/server/network/ClientDebugInfo.java
-@@ -12,6 +_,12 @@
-     private @Nullable String brand;
+@@ -13,6 +_,12 @@
      private @Nullable Map<ClientDebugInfo.PropertyKey, String> modProperties;
+     private long quota = 8388608L;
  
 +    // Paper start - Add getBrand
 +    public @Nullable String getBrand() {
@@ -13,3 +13,27 @@
      public void setBrand(final String brand) {
          if (this.brand != null) {
              throw new IllegalStateException("Brand already set to " + this.brand);
+@@ -28,7 +_,7 @@
+             }
+ 
+             entries.forEach((modId, propertyMap) -> propertyMap.properties().forEach((propertyId, propertyValue) -> {
+-                if (this.modProperties.size() >= 262144) {
++                if (this.modProperties.size() >= 16384) { // Paper - lower limit
+                     throw new IllegalStateException("Max number of mod properties reached");
+                 }
+ 
+@@ -70,6 +_,13 @@
+         return string.length();
+     }
+ 
+-    private record PropertyKey(Identifier mod, Identifier property) {
++    private record PropertyKey(Identifier mod, Identifier property) implements Comparable<ClientDebugInfo.PropertyKey> { // Paper
++        // Paper start
++        @Override
++        public int compareTo(final ClientDebugInfo.PropertyKey other) {
++            final int result = this.mod.compareTo(other.mod);
++            return result != 0 ? result : this.property.compareTo(other.property);
++        }
++        // Paper end
+     }
+ }

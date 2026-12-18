@@ -98,7 +98,7 @@ public final class PaperConfigurationsInitializer {
 
         if (hasLegacySpigotConfig && !legacyMerged) {
             final YamlConfiguration spigot = loadLegacyConfigFile(legacySpigotConfigPath);
-            if (spigot.contains("advancements.disabled")) {
+            if (spigot.isList("advancements.disabled")) { // keep the default for invalid values, matching the migration
                 configuration.advancements.disabled = Set.copyOf(spigot.getStringList("advancements.disabled"));
             }
             configuration.misc.belowZeroGenerationInExistingChunks = spigot.getBoolean("world-settings.default.below-zero-generation-in-existing-chunks", configuration.misc.belowZeroGenerationInExistingChunks);
