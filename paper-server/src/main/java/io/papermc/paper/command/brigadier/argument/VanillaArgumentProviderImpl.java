@@ -406,12 +406,12 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     }
 
     // expose to api?
+    @SuppressWarnings("unchecked")
     public static <T> ArgumentType<List<Holder<T>>> resourceOrTag(final ResourceKey<? extends Registry<T>> registryKey) {
+        final ArgumentType<ResourceOrTagArgument.Result<T>> base = (ArgumentType<ResourceOrTagArgument.Result<T>>) (ArgumentType<?>) ResourceOrTagArgument.resourceOrTag(registryKey);
         return new NativeWrapperArgumentType<>(
-            ResourceOrTagArgument.resourceOrTag(PaperCommands.INSTANCE.getBuildContext(), registryKey),
-            result -> result.unwrap().map(List::of, tag -> {
-                return tag.stream().toList();
-            })
+            base,
+            result -> result.unwrap().map(List::of, tag -> tag.stream().toList())
         );
     }
 
