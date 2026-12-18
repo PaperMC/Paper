@@ -4,8 +4,8 @@ import com.mojang.brigadier.ImmutableStringReader;
 import com.mojang.brigadier.Message;
 import com.mojang.brigadier.exceptions.CommandExceptionType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import java.util.function.Function;
 import io.papermc.paper.command.brigadier.MessageComponentSerializer;
+import java.util.function.Function;
 import net.kyori.adventure.text.Component;
 
 public class DynamicCommandExceptionType implements CommandExceptionType {
