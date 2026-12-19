@@ -37,11 +37,10 @@
      }
  
      public Optional<RecipeHolder<?>> byKey(final ResourceKey<Recipe<?>> recipeId) {
-@@ -165,6 +_,22 @@
-             recipes.forEach(e -> output.accept(e.display));
+@@ -166,17 +_,45 @@
          }
      }
-+
+ 
 +    // CraftBukkit start
 +    public boolean removeRecipe(ResourceKey<Recipe<?>> id) {
 +        boolean removed = this.recipes.removeRecipe(id);
@@ -57,6 +56,31 @@
 +        this.finalizeRecipeLoading();
 +    }
 +    // CraftBukkit end
- 
++
      public static <I extends RecipeInput, T extends Recipe<I>> RecipeManager.CachedCheck<I, T> createCheck(final RecipeType<T> type) {
          return new RecipeManager.CachedCheck<I, T>() {
+             private @Nullable ResourceKey<Recipe<?>> lastRecipe;
++            // Paper start - track last input for correct cache invalidation
++            private @Nullable I lastInput;
++            public boolean recipeInputEqual(final I first, final I second) {
++                if (first == null) return second == null;
++                if (first.size() != second.size()) return false;
++                for (int slot = 0; slot < first.size(); slot++) {
++                    if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(first.getItem(slot), second.getItem(slot))) return false;
++                }
++                return true;
++            }
++            // Paper end - track last input for correct cache invalidation
+ 
+             @Override
+             public Optional<RecipeHolder<T>> getRecipeFor(final I input, final ServerLevel level) {
+                 RecipeManager recipeManager = level.recipeAccess();
+-                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, this.lastRecipe);
++                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, recipeInputEqual(this.lastInput, input) ? this.lastRecipe : null); // Paper - only provide cached recipe if cache key matches
+                 if (result.isPresent()) {
+                     RecipeHolder<T> unpackedResult = result.get();
+                     this.lastRecipe = unpackedResult.id();
++                    this.lastInput = input; // Paper - track last input for correct cache invalidation
+                     return Optional.of(unpackedResult);
+                 } else {
+                     return Optional.empty();
