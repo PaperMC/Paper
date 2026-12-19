@@ -3,6 +3,7 @@ package io.papermc.paper.plugin.loader;
 import io.papermc.paper.plugin.bootstrap.PluginProviderContext;
 import io.papermc.paper.plugin.loader.library.ClassPathLibrary;
 import io.papermc.paper.plugin.loader.library.LibraryStore;
+import java.nio.file.Path;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 
@@ -29,6 +30,25 @@ public interface PluginClasspathBuilder {
      */
     @Contract("_ -> this")
     PluginClasspathBuilder addLibrary(ClassPathLibrary classPathLibrary);
+
+    /**
+     * Adds a jar file to the classpath of the plugin's own classloader.
+     * <p>
+     * Unlike {@link #addLibrary(ClassPathLibrary)}, which provides libraries through a separate classloader,
+     * classes from the given jar are loaded by the same classloader as the classes of the plugin jar. They can
+     * hence access the plugin's classes and are visible to other plugins exactly like the plugin's own classes.
+     * Unlike the classes of the plugin jar, they are not rewritten for compatibility with older API versions.
+     * <p>
+     * The plugin jar is always searched first, followed by the jars added through this method in the order
+     * they were added.
+     *
+     * @param jar the path to the jar file to add
+     * @return self
+     * @throws IllegalArgumentException if the path does not point to an existing regular file
+     */
+    @ApiStatus.Experimental
+    @Contract("_ -> this")
+    PluginClasspathBuilder addToPluginClasspath(Path jar);
 
     /**
      * Gets the context of the plugin this classpath is built for.
