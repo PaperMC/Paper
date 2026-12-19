@@ -83,7 +83,7 @@
                      if (carved && (block == null || !block.is(BlockTags.UNCARVABLE))) {
                          BlockState aquiferBlock = aquifer.computeSubstance(blockX, blockY, blockZ, 0.0);
                          if (aquiferBlock == NoiseColumn.AIR) {
-@@ -203,4 +_,137 @@
+@@ -203,4 +_,143 @@
          LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(blockY));
          section.setBlockState(x, SectionPos.sectionRelative(blockY), z, block, false);
      }
@@ -145,6 +145,11 @@
 +
 +        customGenerator.fillFromNoise(generatorStorage);
 +
++        // Plugin generators are not bound by the noise settings of a dimension. So we need our columns to instead be the entire world height.
++        final LevelHeightAccessor heightAccessor = chunk.getHeightAccessorForGeneration();
++        final int minBlockY = heightAccessor.getMinY();
++        final int maxBlockY = heightAccessor.getMaxY();
++
 +        // We will be reading these maxYs a total of 5 times per column.
 +        // Store them ahead of time instead.
 +        final int sizeX = volume.sizeX();
@@ -154,13 +159,14 @@
 +            final int localX = SectionPos.sectionRelative(volume.blockX(x));
 +            for (int z = 0; z < sizeZ; z++) {
 +                final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
-+                maxYs[x * sizeZ + z] = maxY(generatorStorage, volume.minBlockY(), volume.maxBlockY(), localX, localZ);
++                maxYs[x * sizeZ + z] = maxY(generatorStorage, minBlockY, maxBlockY, localX, localZ);
 +            }
 +        }
 +
 +        // Provide a different noise column here.
-+        // This is a lot more expensive than the vanilla flow
-+        final NoiseColumn column = new NoiseColumn(volume.minBlockY(), volume.sizeY());
++        // This is a lot more expensive than the vanilla flow.
++        // Also size the column across the entire dimension height to allow plugins writing noise outside of noise gen volume.
++        final NoiseColumn column = new NoiseColumn(minBlockY, heightAccessor.getHeight());
 +        return (x, z) -> {
 +            java.util.Arrays.fill(column.blocks, NoiseColumn.AIR);
 +            column.fluidUpdates.clear();
@@ -172,7 +178,7 @@
 +            if (topIndexY >= 0) {
 +                final int localX = SectionPos.sectionRelative(volume.blockX(x));
 +                final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
-+                visitColumnNonAirTopDown(generatorStorage, volume.minBlockY(), volume.blockY(topIndexY), localX, localZ, (y, noiseBlock) -> {
++                visitColumnNonAirTopDown(generatorStorage, minBlockY, minBlockY + topIndexY, localX, localZ, (y, noiseBlock) -> {
 +                    if (noiseBlock.liquid()) {
 +                        column.blocks[y] = noiseBlock;
 +                        if (noiseChunk.aquifer().shouldScheduleFluidUpdate()) column.fluidUpdates.set(y);
