@@ -88,7 +88,21 @@
          playerConnection.send(new ClientboundChangeDifficultyPacket(levelData.getDifficulty(), levelData.isDifficultyLocked()));
          playerConnection.send(new ClientboundPlayerAbilitiesPacket(player.getAbilities()));
          playerConnection.send(new ClientboundSetHeldSlotPacket(player.getInventory().getSelectedSlot()));
-@@ -206,25 +_,130 @@
+@@ -197,6 +_,13 @@
+         this.sendPlayerPermissionLevel(player);
+         player.getStats().markAllDirty();
+         player.getRecipeBook().sendInitialRecipeBook(player);
++        // Paper start - Configurable player collision; Add to collideRule team if needed
++        if (this.collideRuleTeamName != null && player.getTeam() == null) {
++            final PlayerTeam collideRuleTeam = new PlayerTeam(level.getScoreboard(), this.collideRuleTeamName);
++            collideRuleTeam.getPlayers().add(player.getScoreboardName());
++            player.connection.send(ClientboundSetPlayerTeamPacket.createAddOrModifyPacket(collideRuleTeam, true));
++        }
++        // Paper end - Configurable player collision
+         this.updateEntireScoreboard(level.getScoreboard(), player);
+         this.server.invalidateStatus();
+         MutableComponent component;
+@@ -206,25 +_,123 @@
              component = Component.translatable("multiplayer.player.joined.renamed", player.getDisplayName(), oldName);
          }
  
@@ -191,13 +205,6 @@
          player.initInventoryMenu();
          this.server.notificationManager().playerJoined(player);
          playerConnection.resumeFlushing();
-+        // Paper start - Configurable player collision; Add to collideRule team if needed
-+        final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
-+        final PlayerTeam collideRuleTeam = scoreboard.getPlayerTeam(this.collideRuleTeamName);
-+        if (this.collideRuleTeamName != null && collideRuleTeam != null && player.getTeam() == null) {
-+            scoreboard.addPlayerToTeam(player.getScoreboardName(), collideRuleTeam);
-+        }
-+        // Paper end - Configurable player collision
 +        // CraftBukkit start - moved down
 +        LOGGER.info(
 +            "{}[{}] logged in with entity id {} at ([{}]{}, {}, {})", // Paper - add world identifier
@@ -269,7 +276,7 @@
              }
  
              @Override
-@@ -294,65 +_,146 @@
+@@ -294,65 +_,136 @@
      }
  
      protected void save(final ServerPlayer player) {
@@ -308,16 +315,6 @@
 +        player.getBukkitEntity().disconnect();
 +
 +        // CraftBukkit end
-+
-+        // Paper start - Configurable player collision; Remove from collideRule team if needed
-+        if (this.collideRuleTeamName != null) {
-+            final net.minecraft.world.scores.Scoreboard scoreBoard = this.server.getLevel(Level.OVERWORLD).getScoreboard();
-+            final PlayerTeam team = scoreBoard.getPlayerTeam(this.collideRuleTeamName);
-+            if (player.getTeam() == team && team != null) {
-+                scoreBoard.removePlayerFromTeam(player.getScoreboardName(), team);
-+            }
-+        }
-+        // Paper end - Configurable player collision
 +
 +        // Paper - Drop carried item when player has disconnected
 +        if (!player.containerMenu.getCarried().isEmpty()) {
@@ -789,7 +786,7 @@
      }
  
      public int getPlayerCount() {
-@@ -712,9 +_,36 @@
+@@ -712,8 +_,27 @@
      }
  
      public void removeAllForShutdown() {
@@ -800,7 +797,6 @@
 +        // Paper end - restart reasons
          for (ServerPlayer player : List.copyOf(this.players)) {
 -            player.connection.disconnectForShutdown();
--        }
 +            // Paper start - restart reasons
 +            final Component reason = io.papermc.paper.adventure.PaperAdventure.asVanilla(
 +                java.util.Objects.requireNonNullElseGet(
@@ -816,18 +812,9 @@
 +            final net.minecraft.network.DisconnectionDetails disconnectionDetails = disconnectionReason.toDetails(reason);
 +            player.connection.disconnectForShutdown(disconnectionDetails);
 +            // Paper end - restart reasons
-+        }
-+
-+        // Paper start - Configurable player collision; Remove collideRule team if it exists
-+        if (this.collideRuleTeamName != null) {
-+            final net.minecraft.world.scores.Scoreboard scoreboard = this.getServer().getLevel(Level.OVERWORLD).getScoreboard();
-+            final PlayerTeam team = scoreboard.getPlayerTeam(this.collideRuleTeamName);
-+            if (team != null) scoreboard.removePlayerTeam(team);
-+        }
-+        // Paper end - Configurable player collision
+         }
      }
  
-     public void broadcastSystemMessage(final Component message, final boolean overlay) {
 @@ -737,20 +_,39 @@
      }
  
