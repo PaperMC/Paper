@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
 +++ b/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
-@@ -39,8 +_,9 @@
+@@ -39,27 +_,29 @@
          final MaterialRule materialRule,
          final BiomeResolver biomeResolver,
          final @Nullable Set<Holder<Biome>> possibleBiomes
@@ -11,3 +11,171 @@
          MaterialRule modifiedRule = SharedConstants.DEBUG_DISABLE_SURFACE ? DISABLED_MATERIAL_RULE : materialRule;
          this.ruleEvaluator = modifiedRule.compile(this.ruleContext);
          this.surfaceExtensions = randomState.materialSystem().surfaceExtensions();
+     }
+ 
+-    public void fillChunk(final ChunkAccess chunk, final NoiseChunk noiseChunk, final @Nullable CarvingMask carvingMask) {
++    public void fillChunk(final ChunkAccess chunk, final NoiseChunk noiseChunk, final @Nullable CarvingMask carvingMask, final net.minecraft.server.level.ServerLevel serverLevel, final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator) { // Paper - custom chunk generator support
+         DensityVolume volume = noiseChunk.volume();
+ 
+         for (LevelChunkSection section : chunk.getSections()) {
+             section.acquire();
+         }
+ 
++        final NoiseColumnProvider noiseColumnProvider = noiseColumnProviderFor(chunk, noiseChunk, serverLevel, customGenerator); // Paper - custom chunk generator support
+         try {
+             for (int x = 0; x < volume.sizeX(); x++) {
+                 int blockX = volume.blockX(x);
+ 
+                 for (int z = 0; z < volume.sizeZ(); z++) {
+                     int blockZ = volume.blockZ(z);
+-                    NoiseColumn column = noiseChunk.prepareColumn(x, z);
++                    NoiseColumn column = noiseColumnProvider.prepareColumn(x, z); // Paper - custom chunk generator support
+                     int initialHeight = column.topBlockY() + 1;
+                     Holder<Biome> surfaceBiome = chunk.getBiome(blockX, initialHeight, blockZ);
+                     if (surfaceBiome.is(Biomes.ERODED_BADLANDS)) {
+@@ -67,7 +_,7 @@
+                     }
+ 
+                     CarvingMask.Column carvingColumn = carvingMask != null ? carvingMask.getColumn(x, z) : null;
+-                    this.fillColumn(chunk, column, blockX, blockZ, carvingColumn, noiseChunk.aquifer());
++                    this.fillColumn(chunk, column, blockX, blockZ, carvingColumn, noiseChunk.aquifer(), customGenerator); // Paper - custom chunk generator support
+                     if (surfaceBiome.is(Biomes.FROZEN_OCEAN) || surfaceBiome.is(Biomes.DEEP_FROZEN_OCEAN)) {
+                         BlockColumn blockColumn = this.createBlockColumn(chunk, blockX, blockZ, carvingColumn);
+                         this.surfaceExtensions
+@@ -75,6 +_,13 @@
+                     }
+                 }
+             }
++
++            // Paper start - custom chunk generator support
++            if (customGenerator != null) {
++                customGenerator.buildSurface(chunk);
++                customGenerator.applyCarvers(chunk);
++            }
++            // Paper end - custom chunk generator support
+         } finally {
+             for (LevelChunkSection section : chunk.getSections()) {
+                 section.release();
+@@ -116,7 +_,12 @@
+         final int blockZ,
+         final CarvingMask.@Nullable Column carvingColumn,
+         final Aquifer aquifer
++        , final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator // Paper - custom chunk generator support
+     ) {
++        // Paper start - custom chunk generator support
++        final boolean skipSurfaceGeneration = customGenerator != null && !customGenerator.shouldGenerateSurface(chunk);
++        final BlockState noiseFallbackBlockState = customGenerator != null ? customGenerator.getLegacyDefaultNoiseBlockState() : null;
++        // Paper end - custom chunk generator support
+         BlockPos.MutableBlockPos mutablePos = this.mutablePos.setX(blockX).setZ(blockZ);
+         int localX = SectionPos.sectionRelative(blockX);
+         int localZ = SectionPos.sectionRelative(blockZ);
+@@ -161,7 +_,7 @@
+                 if (inReplaceableRange) {
+                     int solidBelowDepth = y - nextCeilingY + 1;
+                     this.ruleContext.updateY(solidAboveDepth, solidBelowDepth, fluidHeight, blockY);
+-                    BlockState block = this.ruleEvaluator.tryApply(blockX, blockY, blockZ);
++                    BlockState block = skipSurfaceGeneration ? noiseFallbackBlockState : this.ruleEvaluator.tryApply(blockX, blockY, blockZ); // Paper - custom chunk generator support
+                     if (carved && (block == null || !block.is(BlockTags.UNCARVABLE))) {
+                         BlockState aquiferBlock = aquifer.computeSubstance(blockX, blockY, blockZ, 0.0);
+                         if (aquiferBlock == NoiseColumn.AIR) {
+@@ -203,4 +_,100 @@
+         LevelChunkSection section = chunk.getSection(chunk.getSectionIndex(blockY));
+         section.setBlockState(x, SectionPos.sectionRelative(blockY), z, block, false);
+     }
++
++    // Paper start - custom chunk generator support - support legacy noise generation
++    // Mojang merged noise directly into a per-column generation. The legacy chunk generator however
++    // only knows how to apply noise to an entire chunk.
++    // To resolve this, if we have a custom generator available, we'll instead populate a fake proto chunk with the noise chunk data manually
++    // (if the generate requests it via shouldGenerateNoise), then run the chunk generator over the proto chunk and finally
++    // convert the proto chunks blocks back into noise block states between AIR, the fluids and SOLID for any other block.
++    interface NoiseColumnProvider {
++        NoiseColumn prepareColumn(int x, int z);
++    }
++
++    private NoiseColumnProvider noiseColumnProviderFor(
++        final ChunkAccess chunk,
++        final NoiseChunk noiseChunk,
++        final net.minecraft.server.level.ServerLevel serverLevel,
++        final org.bukkit.craftbukkit.generator.@Nullable CustomChunkGenerator customGenerator
++    ) {
++        if (customGenerator == null) return noiseChunk::prepareColumn;
++
++        final DensityVolume volume = noiseChunk.volume();
++        final net.minecraft.world.level.chunk.ProtoChunk generatorStorage = new net.minecraft.world.level.chunk.ProtoChunk(
++            chunk.getPos(),
++            net.minecraft.world.level.chunk.UpgradeData.EMPTY,
++            serverLevel,
++            serverLevel.palettedContainerFactory(),
++            null
++        );
++
++        // The generator wants a prefilled noise chunk from mojang.
++        // This concept no longer exists. So instead we just consider all SOLID blocks stone, no matter the dimension as a "good enough" fallback.
++        // We could attempt to parse a default block by dimension, however this is mutable by datapacks.
++        if (customGenerator.shouldGenerateNoise(chunk)) {
++            for (int x = 0; x < volume.sizeX(); x++) {
++                final int localX = SectionPos.sectionRelative(volume.blockX(x));
++
++                for (int z = 0; z < volume.sizeZ(); z++) {
++                    final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
++
++                    final NoiseColumn noiseColumn = noiseChunk.prepareColumn(x, z);
++                    for (int y = noiseColumn.topIndexY(); y >= 0; y--) {
++                        final BlockState noiseBlockState = java.util.Objects.requireNonNullElse(noiseColumn.getBlockForIndex(y), customGenerator.getLegacyDefaultNoiseBlockState());
++                        setBlock(
++                            generatorStorage,
++                            localX,
++                            noiseColumn.blockY(y),
++                            localZ,
++                            noiseBlockState
++                        );
++                    }
++                }
++            }
++        }
++
++        customGenerator.fillFromNoise(generatorStorage);
++
++        // Provide a different noise column here.
++        // This is a lot more expensive than the vanilla flow
++        final NoiseColumn column = new NoiseColumn(volume.minBlockY(), volume.sizeY());
++        return (x, z) -> {
++            java.util.Arrays.fill(column.blocks, NoiseColumn.AIR);
++            column.fluidUpdates.clear();
++            column.topIndexY = maxY(generatorStorage, noiseChunk.volume(), x, z);
++            column.surfaceGradientX = maxY(generatorStorage, volume, Math.min(x + 1, volume.sizeX() - 1), z) - maxY(generatorStorage, volume, Math.max(x - 1, 0), z);
++            column.surfaceGradientZ = maxY(generatorStorage, volume, x, Math.min(z + 1, volume.sizeZ() - 1)) - maxY(generatorStorage, volume, x, Math.max(z - 1, 0));
++
++            final int blockX = volume.blockX(x);
++            final int blockZ = volume.blockZ(z);
++            for (int y = 0; y < volume.sizeY(); y++) {
++                final int blockY = volume.blockY(y);
++
++                final BlockState noiseBlock = generatorStorage.getBlockState(blockX, blockY, blockZ);
++                if (noiseBlock == NoiseColumn.AIR) continue;
++                if (noiseBlock.liquid()) {
++                    column.blocks[y] = noiseBlock;
++                    if (noiseChunk.aquifer().shouldScheduleFluidUpdate()) column.fluidUpdates.set(y);
++                } else {
++                    column.blocks[y] = NoiseColumn.SOLID;
++                }
++            }
++
++            return column;
++        };
++    }
++
++    private static int maxY(final ChunkAccess generatorStorage, final DensityVolume volume, final int x, final int z) {
++        final int blockX = volume.blockX(x);
++        final int blockZ = volume.blockZ(z);
++        for (int y = volume.sizeY() - 1; y >= 0; y--) {
++            if (generatorStorage.getBlockState(blockX, volume.blockY(y), blockZ) != NoiseColumn.AIR) {
++                return y;
++            }
++        }
++
++        return -1;
++    }
++    // Paper end - custom chunk generator support - support legacy noise generation
+ }

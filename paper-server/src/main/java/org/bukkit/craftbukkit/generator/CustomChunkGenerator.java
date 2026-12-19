@@ -23,6 +23,7 @@ import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -132,6 +133,10 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
             return super.createStructures(registryAccess, state, structureManager, centerChunk, structureTemplateManager, level);
         }
         return CompletableFuture.completedFuture(centerChunk);
+    }
+
+    public BlockState getLegacyDefaultNoiseBlockState() {
+        return Blocks.STONE.defaultBlockState();
     }
 
     public boolean shouldGenerateSurface(ChunkAccess protoChunk) {
