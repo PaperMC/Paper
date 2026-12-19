@@ -154,7 +154,7 @@
 +            final int localX = SectionPos.sectionRelative(volume.blockX(x));
 +            for (int z = 0; z < sizeZ; z++) {
 +                final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
-+                maxYs[x * sizeZ + z] = maxY(generatorStorage, volume.minBlockY(), volume.sizeY(), localX, localZ);
++                maxYs[x * sizeZ + z] = maxY(generatorStorage, volume.minBlockY(), volume.maxBlockY(), localX, localZ);
 +            }
 +        }
 +
@@ -172,7 +172,7 @@
 +            if (topIndexY >= 0) {
 +                final int localX = SectionPos.sectionRelative(volume.blockX(x));
 +                final int localZ = SectionPos.sectionRelative(volume.blockZ(z));
-+                visitColumnNonAirTopDown(generatorStorage, volume.minBlockY(), topIndexY, localX, localZ, (y, noiseBlock) -> {
++                visitColumnNonAirTopDown(generatorStorage, volume.minBlockY(), volume.blockY(topIndexY), localX, localZ, (y, noiseBlock) -> {
 +                    if (noiseBlock.liquid()) {
 +                        column.blocks[y] = noiseBlock;
 +                        if (noiseChunk.aquifer().shouldScheduleFluidUpdate()) column.fluidUpdates.set(y);
@@ -187,8 +187,8 @@
 +        };
 +    }
 +
-+    private static int maxY(final ChunkAccess storage, final int minBlockY, final int sizeY, final int localX, final int localZ) {
-+        return visitColumnNonAirTopDown(storage, minBlockY, sizeY - 1, localX, localZ, (_, _) -> true);
++    private static int maxY(final ChunkAccess storage, final int minBlockY, final int maxBlockY, final int localX, final int localZ) {
++        return visitColumnNonAirTopDown(storage, minBlockY, maxBlockY, localX, localZ, (_, _) -> true);
 +    }
 +
 +    interface ColumnBlockVisitor {
@@ -196,17 +196,17 @@
 +    }
 +
 +    private static int visitColumnNonAirTopDown(
-+        final ChunkAccess generatorStorage, final int minBlockY, final int sizeY, final int localX, final int localZ,
++        final ChunkAccess generatorStorage, final int minBlockY, final int maxBlockY, final int localX, final int localZ,
 +        final ColumnBlockVisitor visitor
 +    ) {
 +        final int minSectionIdx = generatorStorage.getSectionIndex(minBlockY);
-+        final int maxSectionIdx = generatorStorage.getSectionIndex(minBlockY + sizeY - 1);
++        final int maxSectionIdx = generatorStorage.getSectionIndex(maxBlockY);
 +        for (int sectionIdx = maxSectionIdx; sectionIdx >= minSectionIdx; sectionIdx--) {
 +            final LevelChunkSection section = generatorStorage.getSection(sectionIdx);
 +            if (section.hasOnlyAir()) continue;
 +
-+            // Technically, sizeY and minBlockY could give us *partial* sections.
-+            // We hence *could* be reading blocks above the minBlockY + sizeY if said block is not the edge of a section.
++            // Technically, maxBlockY and minBlockY could give us *partial* sections.
++            // We hence *could* be reading blocks above the maxBlockY if said block is not the edge of a section.
 +            // However, this does not actually happen, generation is constraint to section steps.
 +            final int baseY = (sectionIdx - minSectionIdx) << 4;
 +            for (int y = baseY + 15; y >= baseY; y--) {
