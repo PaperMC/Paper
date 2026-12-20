@@ -1,5 +1,6 @@
 package org.bukkit.event.player;
 
+import org.bukkit.World;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
@@ -29,4 +30,15 @@ public abstract class PlayerEvent extends Event {
     public final Player getPlayer() {
         return this.player;
     }
+
+    // BEGIN Paper
+    /**
+     * Returns the World the player is located in
+     *
+     * @return World the player is located in
+     */
+    public final World getWorld() {
+        return this.player.getWorld();
+    }
+    // END Paper
 }

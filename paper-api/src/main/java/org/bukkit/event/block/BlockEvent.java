@@ -1,5 +1,6 @@
 package org.bukkit.event.block;
 
+import org.bukkit.World;
 import org.bukkit.block.Block;
 import org.bukkit.event.Event;
 import org.jetbrains.annotations.NotNull;
@@ -24,4 +25,16 @@ public abstract class BlockEvent extends Event {
     public final Block getBlock() {
         return this.block;
     }
+
+    // BEGIN Paper
+    /**
+     * Gets the World the block is located in
+     *
+     * @return World which the block is located in
+     */
+    @NotNull
+    public final World getWorld() {
+        return this.block.getWorld();
+    }
+    // END Paper
 }
