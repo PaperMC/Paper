@@ -49,8 +49,8 @@ public interface DamageSource {
     public Entity getDirectEntity();
 
     /**
-     * Get the item the {@link #getDirectEntity() direct entity} is using as
-     * a weapon.
+     * Get the item being used as a weapon by the
+     * {@link #getDirectEntity() direct entity}.
      * <p>
      * If, for example, the receiver was damaged by an arrow, the item which
      * fired the arrow would be returned.
