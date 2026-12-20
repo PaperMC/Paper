@@ -1,11 +1,15 @@
 package org.spigotmc;
 
+import com.mojang.brigadier.Command;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.JoinConfiguration;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
@@ -15,7 +19,7 @@ import org.jspecify.annotations.NullMarked;
 import static net.kyori.adventure.text.Component.text;
 
 @NullMarked
-public class TicksPerSecondCommand extends Command {
+public final class TicksPerSecondCommand {
 
     private static final ThreadLocal<DecimalFormat> ONE_DECIMAL_PLACES = ThreadLocal.withInitial(() -> new DecimalFormat("########0.0", DecimalFormatSymbols.getInstance(Locale.ROOT)));
     private static final Component WARN_MSG = text()
@@ -25,19 +29,19 @@ public class TicksPerSecondCommand extends Command {
 
     private boolean hasShownMemoryWarning;
 
-    public TicksPerSecondCommand(final String name) {
-        super(name);
-        this.description = "Gets the current ticks per second for the server";
-        this.usageMessage = "/tps [mem]";
-        this.setPermission("bukkit.command.tps");
+    public static final String DESCRIPTION = "Gets the current ticks per second for the server";
+
+    public static LiteralCommandNode<CommandSourceStack> create() {
+        final TicksPerSecondCommand command = new TicksPerSecondCommand();
+        return Commands.literal("tps")
+            .requires(Commands.hasPermission("bukkit.command.tps"))
+            .executes(command::execute)
+            .then(Commands.literal("mem").executes(command::execute))
+            .build();
     }
 
-    @Override
-    public boolean execute(final CommandSender sender, final String currentAlias, final String[] args) {
-        if (!this.testPermission(sender)) {
-            return true;
-        }
-
+    private int execute(final CommandContext<CommandSourceStack> context) {
+        final CommandSender sender = context.getSource().getSender();
         final double[] tps = org.bukkit.Bukkit.getTPS();
         final Component[] tpsAvg = new Component[tps.length];
 
@@ -49,7 +53,7 @@ public class TicksPerSecondCommand extends Command {
         builder.append(text("TPS from last 1m, 5m, 15m: ", NamedTextColor.GOLD));
         builder.append(Component.join(JoinConfiguration.commas(true), tpsAvg));
         sender.sendMessage(builder.asComponent());
-        if (args.length > 0 && args[0].equals("mem") && sender.hasPermission("bukkit.command.tpsmemory")) {
+        if (context.getNodes().stream().anyMatch(node -> node.getNode().getName().equals("mem")) && sender.hasPermission("bukkit.command.tpsmemory")) {
             sender.sendMessage(text()
                 .append(text("Current Memory Usage: ", NamedTextColor.GOLD))
                 .append(text(((Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / (1024 * 1024)) + "/" + (Runtime.getRuntime().totalMemory() / (1024 * 1024)) + " mb (Max: " + (Runtime.getRuntime().maxMemory() / (1024 * 1024)) + " mb)", NamedTextColor.GREEN))
@@ -60,7 +64,7 @@ public class TicksPerSecondCommand extends Command {
             }
         }
 
-        return true;
+        return Command.SINGLE_SUCCESS;
     }
 
     private static Component format(double tps) {
