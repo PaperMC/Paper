@@ -52,15 +52,11 @@ public interface DamageSource {
      * Get the item the {@link #getDirectEntity() direct entity} is using as
      * a weapon.
      * <p>
-     * This is the {@link Entity#getWeapon() weapon} of the direct entity and
-     * not necessarily the item that inflicted the damage. If, for example,
-     * the receiver was damaged by an arrow, the item which fired the arrow
-     * would be returned.
+     * If, for example, the receiver was damaged by an arrow, the item which
+     * fired the arrow would be returned.
      *
-     * @return a copy of the weapon item, an empty item if the direct entity
-     *     is a living entity holding nothing, or null if there is no direct
-     *     entity or it does not have a weapon (for example an arrow that
-     *     was not fired from an item)
+     * @return the weapon item or null
+     * @see Entity#getWeapon()
      */
     @Nullable
     public ItemStack getWeapon();
