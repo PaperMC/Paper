@@ -39362,7 +39362,7 @@ index 2c2dc13ba6755aa44390ac718a49bf15ff68ecbd..3e431cc62213d6f09cbc34cfac37f6e1
      private static float getBuryContribution(final float dx, final float dy, final float dz) {
          float distanceSq = Mth.lengthSquared(dx, dy, dz);
 diff --git a/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java b/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
-index c0039c4a2b738e554f57f4d108725a1b18e75a88..7e019ed9434322fe278b57e375f6bfbfd2a1106e 100644
+index 7b414a2c32a64d07bc11220f5bf295b16f813ac7..9791af06240b257501bbac4d429b5a4ae4153fda 100644
 --- a/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
 +++ b/net/minecraft/world/level/levelgen/ChunkTerrainBuilder.java
 @@ -31,6 +31,11 @@ public class ChunkTerrainBuilder {
@@ -39390,7 +39390,7 @@ index c0039c4a2b738e554f57f4d108725a1b18e75a88..7e019ed9434322fe278b57e375f6bfbf
          MaterialRule modifiedRule = SharedConstants.DEBUG_DISABLE_SURFACE ? DISABLED_MATERIAL_RULE : materialRule;
          this.ruleEvaluator = modifiedRule.compile(this.ruleContext);
          this.surfaceExtensions = randomState.materialSystem().surfaceExtensions();
-@@ -80,6 +91,13 @@ public class ChunkTerrainBuilder {
+@@ -96,6 +107,13 @@ public class ChunkTerrainBuilder {
              for (LevelChunkSection section : chunk.getSections()) {
                  section.release();
              }
@@ -39468,20 +39468,20 @@ index 6370f0f2b3a90f4054d07496e3cb70c431c65e2f..dfcba9561ae3df04dbb16260233ea990
  
      public enum Types implements StringRepresentable {
 diff --git a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
-index 646525dfc6c53ced0f65239bf905f5c10718ed6e..206e9b454b504988e1457995a8753e4cbf3e1f75 100644
+index d26c5572d6efc74d142d88db33954b6b09091e6a..e9afd43c46dbcfaf66e2913f39cf2ce065de5865 100644
 --- a/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
 +++ b/net/minecraft/world/level/levelgen/NoiseBasedChunkGenerator.java
 @@ -261,7 +261,7 @@ public final class NoiseBasedChunkGenerator extends ChunkGenerator {
          return noiseSettings.height() > 0 && !SharedConstants.debugVoidTerrain(chunk.getPos())
              ? CompletableFuture.supplyAsync(
-                 () -> this.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes, noiseSettings),
+                 () -> this.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes, noiseSettings, customGenerator), // Paper - custom chunk generator support
 -                Util.backgroundExecutor().forName("buildTerrain")
 +                Runnable::run // Paper - rewrite chunk system
              )
              : CompletableFuture.completedFuture(chunk);
      }
 diff --git a/net/minecraft/world/level/levelgen/NoiseChunk.java b/net/minecraft/world/level/levelgen/NoiseChunk.java
-index 35fe5f4993a7b1b3a49c62d958cc941ff86bae51..46c014a66a7c9e37364a75ccc0469b718ba7cf85 100644
+index df13dd538cd54257ffdc47cb8938f0551868c775..65cf3b2a6eceda12be14ee9c6bac56c9cc7c6ee0 100644
 --- a/net/minecraft/world/level/levelgen/NoiseChunk.java
 +++ b/net/minecraft/world/level/levelgen/NoiseChunk.java
 @@ -37,7 +37,10 @@ public class NoiseChunk implements AutoCloseable {
