@@ -1,5 +1,6 @@
 package org.bukkit.event.entity;
 
+import org.bukkit.World;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
 import org.bukkit.event.Event;
@@ -25,6 +26,18 @@ public abstract class EntityEvent extends Event {
     public Entity getEntity() {
         return this.entity;
     }
+
+    // BEGIN Paper
+    /**
+     * Returns the World the event took place in
+     *
+     * @return World the event took place in
+     */
+    @NotNull
+    public World getWorld() {
+        return this.entity.getWorld();
+    }
+    // END Paper
 
     /**
      * Gets the EntityType of the Entity involved in this event.
