@@ -5,6 +5,7 @@ import io.papermc.paper.mods.ModList;
 import java.util.Map;
 import org.bukkit.ServerLinks;
 import org.bukkit.plugin.messaging.PluginMessageRecipient;
+import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -55,10 +56,11 @@ public interface PlayerCommonConnection extends WritablePlayerCookieConnection, 
     @Nullable String getClientBrandName();
 
     /**
-     * Returns the current list of mods sent by the client. The client may update this information, so callers
-     * should not cache the returned list. If the client didn't send this information, the list will be empty.
+     * Returns the current list of mods sent by the client.
+     * If the client didn't send this information, the list will be empty.
      *
      * @return list of mods
      */
+    @ApiStatus.Experimental
     ModList getModList();
 }
