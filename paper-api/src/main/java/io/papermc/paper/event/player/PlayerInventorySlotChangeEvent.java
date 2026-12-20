@@ -5,6 +5,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.player.PlayerEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
+import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -21,16 +22,32 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
     private final ItemStack newItemStack;
     private boolean triggerAdvancements = true;
 
+    @Deprecated(forRemoval = true)
+    @ApiStatus.Internal
     public PlayerInventorySlotChangeEvent(final Player player, final int rawSlot, final ItemStack oldItemStack, final ItemStack newItemStack) {
+        this(player, rawSlot, player.getOpenInventory().convertSlot(rawSlot), oldItemStack, newItemStack);
+    }
+
+    @ApiStatus.Internal
+    public PlayerInventorySlotChangeEvent(final Player player, final int rawSlot, final int slot, final ItemStack oldItemStack, final ItemStack newItemStack) {
         super(player);
         this.rawSlot = rawSlot;
-        this.slot = player.getOpenInventory().convertSlot(rawSlot);
+        this.slot = slot;
         this.oldItemStack = oldItemStack;
         this.newItemStack = newItemStack;
     }
 
     /**
-     * The raw slot number that was changed.
+     * The raw slot number that was changed, relative to the inventory view
+     * that detected the change.
+     * <p>
+     * This is not necessarily the view the player currently has open. For
+     * example, changes to the armor and off-hand slots are detected by the
+     * player's own inventory view, even while another inventory is open.
+     * As the event does not expose which view detected the change, this value
+     * is not safe to use with {@link Player#getOpenInventory()}. Use
+     * {@link #getSlot()} to identify the changed slot regardless of the open
+     * view.
      *
      * @return The raw slot number.
      */
@@ -39,11 +56,11 @@ public class PlayerInventorySlotChangeEvent extends PlayerEvent {
     }
 
     /**
-     * The slot number that was changed, ready for passing to
-     * {@link Inventory#getItem(int)}. Note that there may be two slots with
-     * the same slot number, since a view links two different inventories.
+     * The slot number that was changed in the player's inventory, ready for
+     * passing to {@link Inventory#getItem(int)} on the inventory returned by
+     * {@link Player#getInventory()}.
      * <p>
-     * If no inventory is opened, internal crafting view is used for conversion.
+     * This does not depend on the inventory view the player currently has open.
      *
      * @return The slot number.
      */
