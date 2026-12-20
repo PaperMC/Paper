@@ -152,7 +152,7 @@
              }
  
              return null;
-@@ -369,8 +_,52 @@
+@@ -369,8 +_,61 @@
          }
      }
  
@@ -170,6 +170,13 @@
 +
      public void sendCommands(final ServerPlayer player) {
 -        player.connection.send(this.suggestionBox.toPacket(player));
++        // Paper start - Build command snapshots on the owning thread
++        final net.minecraft.server.MinecraftServer server = net.minecraft.server.MinecraftServer.getServer();
++        if (!server.isSameThread()) {
++            server.execute(() -> this.sendCommands(player));
++            return;
++        }
++        // Paper end - Build command snapshots on the owning thread
 +        // Paper start - Send empty commands if tab completion is disabled
 +        if (!io.papermc.paper.configuration.GlobalConfiguration.get().commands.tabCompletion) {
 +            player.connection.send(new net.minecraft.network.protocol.game.ClientboundCommandsPacket(new com.mojang.brigadier.tree.RootCommandNode<>(), SuggestionBox.COMMAND_NODE_INSPECTOR));
@@ -177,8 +184,10 @@
 +        }
 +        // Paper end - Send empty commands if tab completion is disabled
 +        // Paper start - Perf: Async command map building
++        // Requirements and the live dispatcher belong to the server thread. Only the
++        // detached client graph may be passed to the asynchronous event.
++        final com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> usableCommandRoot = this.suggestionBox.buildUsableCommandRoot(player);
 +        COMMAND_SENDING_POOL.execute(() -> {
-+            final com.mojang.brigadier.tree.RootCommandNode<net.minecraft.commands.suggestions.SuggestionContext> usableCommandRoot = this.suggestionBox.buildUsableCommandRoot(player);
 +
 +            final java.util.Collection<String> bukkit = new java.util.LinkedHashSet<>();
 +            for (final com.mojang.brigadier.tree.CommandNode<net.minecraft.commands.suggestions.SuggestionContext> node : usableCommandRoot.getChildren()) {
@@ -187,7 +196,7 @@
 +
 +            new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), usableCommandRoot, false).callEvent(); // Paper - Brigadier API
 +
-+            net.minecraft.server.MinecraftServer.getServer().execute(() -> {
++            server.execute(() -> {
 +                new com.destroystokyo.paper.event.brigadier.AsyncPlayerSendCommandsEvent<>(player.getBukkitEntity(), usableCommandRoot, true).callEvent(); // Paper - Brigadier API
 +                org.bukkit.event.player.PlayerCommandSendEvent event = new org.bukkit.event.player.PlayerCommandSendEvent(player.getBukkitEntity(), new java.util.LinkedHashSet<>(bukkit));
 +                event.getPlayer().getServer().getPluginManager().callEvent(event);

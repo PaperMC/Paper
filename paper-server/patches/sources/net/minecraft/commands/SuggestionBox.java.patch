@@ -43,7 +43,7 @@
              return !CommandBox.canNodeRun(node, this.noPermissionSource);
          }
      };
-@@ -90,28 +_,89 @@
+@@ -90,28 +_,120 @@
          super(dispatcher);
      }
  
@@ -71,8 +71,39 @@
          fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
 -        return new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR);
 +    // Paper start - Perf: Async command map building
-+        return root;
++        // The dead-redirect fallback below can retain children from the live tree.
++        // Detach the entire reachable graph, including redirects, before publishing it.
++        return (RootCommandNode<SuggestionContext>) copyClientGraph(root, new java.util.IdentityHashMap<>());
 +    }
++    private static <S> CommandNode<S> copyClientGraph(final CommandNode<S> source, final Map<CommandNode<S>, CommandNode<S>> copies) {
++        final CommandNode<S> existing = copies.get(source);
++        if (existing != null) {
++            return existing;
++        }
++
++        final CommandNode<S> copy;
++        if (source instanceof RootCommandNode<S>) {
++            copy = new RootCommandNode<>();
++        } else {
++            final ArgumentBuilder<S, ?> builder = source.createBuilder();
++            if (source.getRedirect() != null) {
++                builder.forward(copyClientGraph(source.getRedirect(), copies), source.getRedirectModifier(), source.isFork());
++                // Following a forward redirect may have already reached this node
++                // through the destination's children.
++                final CommandNode<S> resolved = copies.get(source);
++                if (resolved != null) {
++                    return resolved;
++                }
++            }
++            copy = builder.build();
++        }
++        copies.put(source, copy);
++        for (final CommandNode<S> child : source.getChildren()) {
++            copy.addChild(copyClientGraph(child, copies));
++        }
++        return copy;
++    }
++
 +    public ClientboundCommandsPacket toPacket(final ServerPlayer player) {
 +        return new ClientboundCommandsPacket(buildUsableCommandRoot(player), COMMAND_NODE_INSPECTOR);
 +    // Paper end - Perf: Async command map building
