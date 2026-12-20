@@ -54,6 +54,11 @@ public interface DamageSource {
      * <p>
      * If, for example, the receiver was damaged by an arrow, the item which
      * fired the arrow would be returned.
+     * <p>
+     * The weapon is looked up when this method is called. If it is called
+     * after the damage was dealt, for example on the damage source of a
+     * {@link io.papermc.paper.world.damagesource.CombatEntry}, a living
+     * entity may already hold a different item.
      *
      * @return the weapon item or null
      * @see Entity#getWeapon()
