@@ -28,6 +28,7 @@ import net.minecraft.world.phys.Vec3;
 import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
 import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
 @NullMarked
 public class CommandSourceStackSuggestionContext implements SuggestionContext {
@@ -47,6 +48,16 @@ public class CommandSourceStackSuggestionContext implements SuggestionContext {
     @Override
     public PermissionSet permissions() {
         return this.commandSourceStack.permissions();
+    }
+
+    @Override
+    public boolean hasPermission(final net.minecraft.server.permissions.@Nullable Permission permission, final String bukkitPermission) {
+        return this.commandSourceStack.hasPermission(permission, bukkitPermission);
+    }
+
+    @Override
+    public boolean hasBukkitPermission(final String bukkitPermission) {
+        return this.commandSourceStack.hasBukkitPermission(bukkitPermission);
     }
 
     @Override

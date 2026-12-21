@@ -18,7 +18,7 @@
 +            this.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DESPAWN); // CraftBukkit - add Bukkit remove cause
          } else {
              super.tick();
-             if (this.pickupDelay > 0 && this.pickupDelay != 32767) {
+             if (this.pickupDelay > 0 && this.pickupDelay != INFINITE_PICKUP_DELAY) {
 @@ -146,14 +_,18 @@
                  }
              }
@@ -77,16 +77,16 @@
                      this.tryToMerge(entity);
                      if (this.isRemoved()) {
                          break;
-@@ -226,7 +_,7 @@
- 
-     private boolean isMergable() {
-         ItemStack item = this.getItem();
--        return this.isAlive() && this.pickupDelay != 32767 && this.age != -32768 && this.age < 6000 && item.getCount() < item.getMaxStackSize();
-+        return this.isAlive() && this.pickupDelay != 32767 && this.age != -32768 && this.age < this.despawnRate && item.getCount() < item.getMaxStackSize(); // Paper - Alternative item-despawn-rate
+@@ -229,7 +_,7 @@
+         return this.isAlive()
+             && this.pickupDelay != INFINITE_PICKUP_DELAY
+             && this.age != INFINITE_LIFETIME
+-            && this.age < 6000
++            && this.age < this.despawnRate // Paper - Alternative item-despawn-rate
+             && item.getCount() < item.getMaxStackSize();
      }
  
-     private void tryToMerge(final ItemEntity other) {
-@@ -259,11 +_,16 @@
+@@ -263,11 +_,16 @@
      }
  
      private static void merge(final ItemEntity toItem, final ItemStack toStack, final ItemEntity fromItem, final ItemStack fromStack) {
@@ -104,7 +104,7 @@
          }
      }
  
-@@ -296,12 +_,17 @@
+@@ -300,12 +_,17 @@
              return false;
          }
  
@@ -123,7 +123,7 @@
          }
  
          return true;
-@@ -322,6 +_,11 @@
+@@ -326,6 +_,11 @@
          if (!this.getItem().isEmpty()) {
              output.store("Item", ItemStack.CODEC, this.getItem());
          }
@@ -135,7 +135,7 @@
      }
  
      @Override
-@@ -332,8 +_,17 @@
+@@ -336,8 +_,17 @@
          this.target = input.read("Owner", UUIDUtil.CODEC).orElse(null);
          this.thrower = EntityReference.read(input, "Thrower");
          this.setItem(input.read("Item", ItemStack.CODEC).orElse(ItemStack.EMPTY));
@@ -154,7 +154,7 @@
          }
      }
  
-@@ -343,10 +_,74 @@
+@@ -347,10 +_,74 @@
              ItemStack itemStack = this.getItem();
              Item item = itemStack.getItem();
              int orgCount = itemStack.getCount();
@@ -231,7 +231,7 @@
                      itemStack.setCount(orgCount);
                  }
  
-@@ -383,6 +_,7 @@
+@@ -387,6 +_,7 @@
  
      public void setItem(final ItemStack itemStack) {
          this.getEntityData().set(DATA_ITEM, itemStack);
@@ -239,7 +239,7 @@
      }
  
      public void setTarget(final @Nullable UUID target) {
-@@ -427,7 +_,7 @@
+@@ -431,7 +_,7 @@
  
      public void makeFakeItem() {
          this.setNeverPickUp();
