@@ -276,7 +276,7 @@
          if (profiledDuration != null) {
              profiledDuration.finish(true);
          }
-@@ -412,31 +_,144 @@
+@@ -412,31 +_,145 @@
          }
      }
  
@@ -303,6 +303,7 @@
 +        this.server.getCommandMap().registerServerAliases(); // Paper - relocate initial CommandMap#registerServerAliases() call
 +        ((org.bukkit.craftbukkit.help.SimpleHelpMap) this.server.getHelpMap()).initializeCommands();
 +        this.server.getPluginManager().callEvent(new org.bukkit.event.server.ServerLoadEvent(org.bukkit.event.server.ServerLoadEvent.LoadType.STARTUP));
++        if (this.consoleCommandView != null) this.consoleCommandView.build(); // Paper - Console command view
 +        this.connection.acceptConnections();
 +    }
 +    // Paper end - rework world loading process
@@ -1178,7 +1179,7 @@
          profiler.pop();
      }
  
-@@ -1189,6 +_,22 @@
+@@ -1189,6 +_,42 @@
          return this.levels.get(dimension);
      }
  
@@ -1188,6 +1189,7 @@
 +        Map<ResourceKey<Level>, ServerLevel> newLevels = new LinkedHashMap<>(oldLevels);
 +        newLevels.put(level.dimension(), level);
 +        this.levels = Collections.unmodifiableMap(newLevels);
++        this.invalidateConsoleCommandData(); // Paper - Console command view
 +    }
 +
 +    public void removeLevel(ServerLevel level) {
@@ -1195,8 +1197,27 @@
 +        Map<ResourceKey<Level>, ServerLevel> newLevels = new LinkedHashMap<>(oldLevels);
 +        newLevels.remove(level.dimension());
 +        this.levels = Collections.unmodifiableMap(newLevels);
++        this.invalidateConsoleCommandData(); // Paper - Console command view
 +    }
 +    // CraftBukkit end
++
++    // Paper start - Console command view
++    public io.papermc.paper.console.@Nullable ConsoleCommandView consoleCommandView;
++
++    public void invalidateConsoleCommandTree() {
++        final io.papermc.paper.console.ConsoleCommandView view = this.consoleCommandView;
++        if (view != null) {
++            view.invalidateTree();
++        }
++    }
++
++    public void invalidateConsoleCommandData() {
++        final io.papermc.paper.console.ConsoleCommandView view = this.consoleCommandView;
++        if (view != null) {
++            view.invalidateData();
++        }
++    }
++    // Paper end - Console command view
 +
      public Set<ResourceKey<Level>> levelKeys() {
          return this.levels.keySet();
@@ -1348,7 +1369,7 @@
                          )
                          .whenComplete((unit, throwable) -> {
                              if (throwable != null) {
-@@ -1550,17 +_,30 @@
+@@ -1550,17 +_,31 @@
                  }
              )
              .thenAcceptAsync(newResources -> {
@@ -1377,6 +1398,7 @@
 +                helpMap.initializeCommands();
 +                this.server.syncCommands(); // Refresh commands after event
 +                // Paper end
++                this.invalidateConsoleCommandTree(); // Paper - Console command view; the command tree was replaced
 +                new io.papermc.paper.event.server.ServerResourcesReloadedEvent(cause).callEvent(); // Paper - Add ServerResourcesReloadedEvent; fire after everything has been reloaded
              }, this);
          if (this.isSameThread()) {
@@ -1434,6 +1456,14 @@
      public void setRespawnData(final LevelData.RespawnData respawnData) {
          ServerLevelData levelData = this.worldData.overworldData();
          LevelData.RespawnData oldRespawnData = levelData.getRespawnData();
+@@ -1719,6 +_,7 @@
+             levelData.setSpawn(respawnData);
+             this.getPlayerList().broadcastAll(new ClientboundSetDefaultSpawnPositionPacket(respawnData));
+             this.updateEffectiveRespawnData();
++            this.invalidateConsoleCommandData(); // Paper - Console command view
+         }
+     }
+ 
 @@ -1779,17 +_,20 @@
          return this.randomSequences;
      }

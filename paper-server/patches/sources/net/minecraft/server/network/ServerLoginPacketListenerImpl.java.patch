@@ -95,7 +95,7 @@
      public void disconnect(final Component component) {
          try {
              LOGGER.info("Disconnecting {}: {}", this.getUserName(), component.getString());
-@@ -129,7 +_,14 @@
+@@ -129,14 +_,21 @@
      @Override
      public void handleHello(final ServerboundHelloPacket packet) {
          Validate.validState(this.state == ServerLoginPacketListenerImpl.State.HELLO, "Unexpected hello packet");
@@ -111,6 +111,14 @@
          this.requestedUsername = packet.name();
          GameProfile singleplayerProfile = this.server.getSingleplayerProfile();
          if (singleplayerProfile != null && this.requestedUsername.equalsIgnoreCase(singleplayerProfile.name())) {
+             this.startOfflineClientVerification(singleplayerProfile);
+         } else {
+             if (this.server.usesAuthentication() && !this.connection.isMemoryConnection()) {
+-                int protocolVersion = SharedConstants.getCurrentVersion().protocolVersion();
++                int protocolVersion = Objects.requireNonNullElse(this.connection.channel.attr(io.papermc.paper.network.ChannelAttributes.KEY_EXCHANGE_PROTOCOL_VERSION).get(), SharedConstants.getCurrentVersion().protocolVersion()); // Paper - Allow overriding the key exchange protocol version
+                 String serverName = "server";
+                 SessionKeyExchange.ServerSideFactory infoFactory = this.server.connectionPeerFactory();
+                 this.sessionKeyExchange = infoFactory.createServerSide(this.connection.channelId(), "server", protocolVersion, true);
 @@ -145,7 +_,30 @@
                  this.connection
                      .send(new ClientboundKeyPacket(commonInfo.salt(), "server", this.sessionKeyExchange.publicKey(), commonInfo.authenticationRequested()));

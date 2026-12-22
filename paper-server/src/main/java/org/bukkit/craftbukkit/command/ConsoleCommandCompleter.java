@@ -1,12 +1,19 @@
 package org.bukkit.craftbukkit.command;
 
+import com.mojang.logging.LogUtils;
+import io.papermc.paper.console.BrigadierCommandCompleter;
+import io.papermc.paper.console.ConsoleCommandView;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
-import java.util.logging.Level;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
+import java.util.function.Supplier;
 import net.minecraft.server.dedicated.DedicatedServer;
 import org.bukkit.craftbukkit.CraftServer;
-import org.bukkit.craftbukkit.util.Waitable;
+import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
 
 import org.jline.reader.Candidate;
 import org.jline.reader.Completer;
@@ -15,12 +22,13 @@ import org.jline.reader.ParsedLine;
 import org.bukkit.event.server.TabCompleteEvent;
 
 public class ConsoleCommandCompleter implements Completer {
-    private final DedicatedServer server; // Paper - CraftServer -> DedicatedServer
-    private final io.papermc.paper.console.BrigadierCommandCompleter brigadierCompleter; // Paper - Enhance console tab completions for brigadier commands
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private final DedicatedServer server;
+    private final BrigadierCommandCompleter brigadierCompleter;
 
-    public ConsoleCommandCompleter(DedicatedServer server) { // Paper - CraftServer -> DedicatedServer
+    public ConsoleCommandCompleter(final DedicatedServer server, final ConsoleCommandView view) {
         this.server = server;
-        this.brigadierCompleter = new io.papermc.paper.console.BrigadierCommandCompleter(this.server); // Paper - Enhance console tab completions for brigadier commands
+        this.brigadierCompleter = new BrigadierCommandCompleter(view);
     }
 
     // Paper start - Change method signature for JLine update
@@ -38,19 +46,14 @@ public class ConsoleCommandCompleter implements Completer {
             // Still fire sync event with the provided completions, if someone is listening
             if (!event.isCancelled() && TabCompleteEvent.getHandlerList().getRegisteredListeners().length > 0) {
                 List<com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion> finalCompletions = new java.util.ArrayList<>(completions);
-                Waitable<List<String>> syncCompletions = new Waitable<>() {
-                    @Override
-                    protected List<String> evaluate() {
-                        org.bukkit.event.server.TabCompleteEvent syncEvent = new org.bukkit.event.server.TabCompleteEvent(server.getConsoleSender(), buffer,
-                            finalCompletions.stream()
-                                .map(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion::suggestion)
-                                .collect(java.util.stream.Collectors.toList()));
-                        return syncEvent.callEvent() ? syncEvent.getCompletions() : com.google.common.collect.ImmutableList.of();
-                    }
-                };
-                server.getServer().processQueue.add(syncCompletions);
-                try {
-                    final List<String> legacyCompletions = syncCompletions.get();
+                final List<String> legacyCompletions = this.awaitOnMain(() -> {
+                    org.bukkit.event.server.TabCompleteEvent syncEvent = new org.bukkit.event.server.TabCompleteEvent(server.getConsoleSender(), buffer,
+                        finalCompletions.stream()
+                            .map(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion::suggestion)
+                            .collect(java.util.stream.Collectors.toList()));
+                    return syncEvent.callEvent() ? syncEvent.getCompletions() : com.google.common.collect.ImmutableList.of();
+                });
+                if (legacyCompletions != null) {
                     completions.removeIf(it -> !legacyCompletions.contains(it.suggestion())); // remove any suggestions that were removed
                     // add any new suggestions
                     for (final String completion : legacyCompletions) {
@@ -59,8 +62,6 @@ public class ConsoleCommandCompleter implements Completer {
                         }
                         completions.add(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion.completion(completion));
                     }
-                } catch (InterruptedException | ExecutionException e1) {
-                    e1.printStackTrace();
                 }
             }
 
@@ -69,31 +70,41 @@ public class ConsoleCommandCompleter implements Completer {
         }
 
         // Paper end
-        Waitable<List<String>> waitable = new Waitable<>() {
-            @Override
-            protected List<String> evaluate() {
-                List<String> offers = server.getCommandMap().tabComplete(server.getConsoleSender(), buffer); // Paper - Remove "this."
+        final List<String> offers = this.awaitOnMain(() -> {
+            final List<String> commandMapOffers = server.getCommandMap().tabComplete(server.getConsoleSender(), buffer);
 
-                TabCompleteEvent tabEvent = new TabCompleteEvent(server.getConsoleSender(), buffer, (offers == null) ? Collections.emptyList() : offers); // Paper - Remove "this."
-                server.getPluginManager().callEvent(tabEvent); // Paper - Remove "this."
+            final TabCompleteEvent tabEvent = new TabCompleteEvent(server.getConsoleSender(), buffer, (commandMapOffers == null) ? Collections.emptyList() : commandMapOffers);
+            server.getPluginManager().callEvent(tabEvent);
 
-                return tabEvent.isCancelled() ? Collections.emptyList() : tabEvent.getCompletions();
-            }
-        };
-        server.getServer().processQueue.add(waitable); // Paper - Remove "this."
+            return tabEvent.isCancelled() ? Collections.emptyList() : tabEvent.getCompletions();
+        });
+        if (offers == null) {
+            this.addCompletions(reader, line, candidates, Collections.emptyList());
+            return;
+        }
+
+        this.addCompletions(reader, line, candidates, offers.stream().map(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion::completion).collect(java.util.stream.Collectors.toList()));
+    }
+
+    /**
+     * Runs a task on the main thread and waits for its result, giving up after a timeout so a stalled server can't
+     * block the console forever. A task that hasn't started by then is cancelled and won't run.
+     *
+     * @return the result, or {@code null} if it failed or timed out
+     */
+    private <T> @Nullable T awaitOnMain(final Supplier<T> task) {
+        final CompletableFuture<T> future = CompletableFuture.supplyAsync(task, this.server::scheduleOnMain);
         try {
-            List<String> offers = waitable.get();
-            if (offers == null) {
-                this.addCompletions(reader, line, candidates, Collections.emptyList()); // Paper - Enhance console tab completions for brigadier commands
-                return; // Paper - Method returns void
-            }
-
-            this.addCompletions(reader, line, candidates, offers.stream().map(com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion::completion).collect(java.util.stream.Collectors.toList()));
-        } catch (ExecutionException e) {
-            server.getLogger().log(Level.WARNING, "Unhandled exception when tab completing", e); // Paper - Remove "this."
-        } catch (InterruptedException e) {
+            return future.get(BrigadierCommandCompleter.COMPLETION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (final TimeoutException e) {
+            future.cancel(false);
+            LOGGER.warn("Timed out computing command completions after {} seconds", BrigadierCommandCompleter.COMPLETION_TIMEOUT_SECONDS);
+        } catch (final ExecutionException e) {
+            LOGGER.warn("Failed to compute command completions", e.getCause());
+        } catch (final InterruptedException e) {
             Thread.currentThread().interrupt();
         }
+        return null;
     }
 
     private boolean notNewSuggestion(final List<com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion> completions, final String completion) {
