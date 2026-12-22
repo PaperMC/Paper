@@ -117,7 +117,7 @@ index b55305fa4b9a7f061ef62a659d7f2959447ea3a2..0c0a6446ab00333451a920d53af515cc
      }
  }
 diff --git a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
-index 2a57ff2a8b5a942803784c8738355982767d5d34..dd221b50663c49967a4f902482f0f170e057bd17 100644
+index 2a57ff2a8b5a942803784c8738355982767d5d34..bd16f5972caa4e08155c57f6205c136efe382ead 100644
 --- a/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerCommonPacketListenerImpl.java
 @@ -47,12 +47,13 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
@@ -154,7 +154,7 @@ index 2a57ff2a8b5a942803784c8738355982767d5d34..dd221b50663c49967a4f902482f0f170
          // Paper end
      }
  
-@@ -108,13 +110,35 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -108,13 +110,33 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
  
      @Override
      public void handleKeepAlive(final ServerboundKeepAlivePacket packet) {
@@ -182,10 +182,8 @@ index 2a57ff2a8b5a942803784c8738355982767d5d34..dd221b50663c49967a4f902482f0f170
 +        for (java.util.Iterator<io.papermc.paper.util.KeepAlive.PendingKeepAlive> itr = this.keepAlive.pendingKeepAlives.iterator(); itr.hasNext();) {
 +            io.papermc.paper.util.KeepAlive.PendingKeepAlive ka = itr.next();
 +            if (ka.challengeId() == packet.getId()) {
++                // Clients may reply out of order (vanilla defers replies while frozen); not sampled, older pending challenges keep their deadline
 +                itr.remove();
-+
-+                LOGGER.info("Disconnecting {} for sending keepalive response ({}) out-of-order!", this.playerProfile().name(), packet.getId());
-+                this.disconnectAsync(TIMEOUT_DISCONNECTION_MESSAGE, io.papermc.paper.connection.DisconnectionReason.TIMEOUT);
 +                return;
 +            }
          }
@@ -196,7 +194,7 @@ index 2a57ff2a8b5a942803784c8738355982767d5d34..dd221b50663c49967a4f902482f0f170
      }
  
      @Override
-@@ -253,20 +277,23 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -253,20 +275,23 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
      protected void keepConnectionAlive() {
          Profiler.get().push("keepAlive");
          long now = Util.getMillis();
@@ -234,7 +232,7 @@ index 2a57ff2a8b5a942803784c8738355982767d5d34..dd221b50663c49967a4f902482f0f170
              }
          }
  
-@@ -456,6 +483,16 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
+@@ -456,6 +481,16 @@ public abstract class ServerCommonPacketListenerImpl implements ServerCommonPack
      }
  
      protected CommonListenerCookie createCookie(final ClientInformation clientInformation) {
