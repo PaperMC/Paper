@@ -14,22 +14,16 @@
                  if (results.isEmpty()) {
                      level.levelEvent(LevelEvent.SOUND_CRAFTER_FAIL, pos, 0);
                  } else {
-@@ -190,7 +_,25 @@
+@@ -190,7 +_,19 @@
          Container into = HopperBlockEntity.getContainerAt(level, pos.relative(direction));
          ItemStack remaining = results.copy();
          if (into != null && (into instanceof CrafterBlockEntity || results.getCount() > into.getMaxStackSize(results))) {
 +            // CraftBukkit start - InventoryMoveItemEvent
 +            org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(remaining);
 +
-+            org.bukkit.inventory.Inventory destinationInventory;
-+            // Have to special case large chests as they work oddly
-+            if (into instanceof net.minecraft.world.CompoundContainer compoundContainer) {
-+                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
-+            } else {
-+                destinationInventory = into.getOwner().getInventory();
-+            }
++            org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(into); // don't create snapshots
 +
-+            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(blockEntity), oitemstack, destinationInventory, true);
 +            level.getCraftServer().getPluginManager().callEvent(event);
 +            remaining = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
              while (!remaining.isEmpty()) {
@@ -40,22 +34,16 @@
                  ItemStack copy = remaining.copyWithCount(1);
                  ItemStack itemStack = HopperBlockEntity.addItem(blockEntity, into, copy, direction.getOpposite());
                  if (!itemStack.isEmpty()) {
-@@ -200,7 +_,25 @@
+@@ -200,7 +_,19 @@
                  remaining.shrink(1);
              }
          } else if (into != null) {
 +            // CraftBukkit start - InventoryMoveItemEvent
 +            org.bukkit.inventory.ItemStack oitemstack = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(remaining);
 +
-+            org.bukkit.inventory.Inventory destinationInventory;
-+            // Have to special case large chests as they work oddly
-+            if (into instanceof net.minecraft.world.CompoundContainer compoundContainer) {
-+                destinationInventory = new org.bukkit.craftbukkit.inventory.CraftInventoryDoubleChest(compoundContainer);
-+            } else {
-+                destinationInventory = into.getOwner().getInventory();
-+            }
++            org.bukkit.inventory.Inventory destinationInventory = HopperBlockEntity.getInventory(into); // don't create snapshots
 +
-+            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(blockEntity.getOwner().getInventory(), oitemstack, destinationInventory, true);
++            org.bukkit.event.inventory.InventoryMoveItemEvent event = new org.bukkit.event.inventory.InventoryMoveItemEvent(HopperBlockEntity.getInventory(blockEntity), oitemstack, destinationInventory, true);
 +            level.getCraftServer().getPluginManager().callEvent(event);
 +            remaining = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
              while (!remaining.isEmpty()) {
