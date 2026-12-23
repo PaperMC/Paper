@@ -9,6 +9,8 @@ import com.mojang.authlib.GameProfile;
 import com.mojang.datafixers.util.Pair;
 import com.mojang.logging.LogUtils;
 import io.papermc.paper.FeatureHooks;
+import io.papermc.paper.mods.ModList;
+import io.papermc.paper.mods.PaperModList;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.connection.PluginMessageBridgeImpl;
 import io.papermc.paper.datacomponent.DataComponentTypes;
@@ -34,6 +36,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -3160,6 +3163,14 @@ public class CraftPlayer extends CraftHumanEntity implements Player, PluginMessa
             return null;
         }
         return this.getHandle().connection.debugInfo().getBrand();
+    }
+
+    @Override
+    public ModList getModList() {
+        if (this.getHandle().connection == null) {
+            return PaperModList.fromMinecraft(Collections.emptyMap());
+        }
+        return PaperModList.fromMinecraft(this.getHandle().connection.debugInfo().getModProperties());
     }
 
     // Paper start

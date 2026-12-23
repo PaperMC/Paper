@@ -151,10 +151,10 @@ index 0000000000000000000000000000000000000000..f664ad3c770bc2303604d2ea727eacb5
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/MCVersionRegistry.java b/ca/spottedleaf/dataconverter/minecraft/MCVersionRegistry.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..ea79ce7a0c8315f474aca002ed1449068165101e
+index 0000000000000000000000000000000000000000..b2987786fd99344c36298bd3a03c4ffff6c23773
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/MCVersionRegistry.java
-@@ -0,0 +1,541 @@
+@@ -0,0 +1,548 @@
 +package ca.spottedleaf.dataconverter.minecraft;
 +
 +import ca.spottedleaf.converter.DataConverter;
@@ -187,7 +187,7 @@ index 0000000000000000000000000000000000000000..ea79ce7a0c8315f474aca002ed144906
 +    private static final LongArrayList BREAKPOINTS = new LongArrayList();
 +
 +    // Anything above this version will pass conversion through Vanilla fixers instead
-+    private static final int MAX_IMPLEMENTED_VERSION = MCVersions.V26_3;
++    private static final int MAX_IMPLEMENTED_VERSION = MCVersions.V26_4_1;
 +
 +    static {
 +        // Note: Some of these are nameless.
@@ -469,7 +469,13 @@ index 0000000000000000000000000000000000000000..ea79ce7a0c8315f474aca002ed144906
 +            5013,
 +            5014,
 +            5016,
-+            // All up to 26.3
++            5116,
++            5121,
++            5122,
++            5123,
++            5125,
++            5138,
++            // All up to 26.4.1
 +        };
 +        Arrays.sort(converterVersions);
 +
@@ -535,6 +541,7 @@ index 0000000000000000000000000000000000000000..ea79ce7a0c8315f474aca002ed144906
 +        registerBreakpointAfter(MCVersions.V26_1_2, Integer.MAX_VALUE);
 +        // V4996 creates item stacks from item names. Finish converting the old item data first.
 +        registerBreakpointAfter(MCVersions.V26_2, Integer.MAX_VALUE);
++        registerBreakpointAfter(MCVersions.V26_3, Integer.MAX_VALUE);
 +    }
 +
 +    static {
@@ -698,10 +705,10 @@ index 0000000000000000000000000000000000000000..ea79ce7a0c8315f474aca002ed144906
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/MCVersions.java b/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..a2cebbbe6fa899ada079925c1ea32d697746930f
+index 0000000000000000000000000000000000000000..628361f8ee71db081097b1a4d243d20d7bba906e
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/MCVersions.java
-@@ -0,0 +1,689 @@
+@@ -0,0 +1,710 @@
 +package ca.spottedleaf.dataconverter.minecraft;
 +
 +@SuppressWarnings("unused")
@@ -1388,6 +1395,27 @@ index 0000000000000000000000000000000000000000..a2cebbbe6fa899ada079925c1ea32d69
 +    public static final int V26_3_RC2             = 5021;
 +    public static final int V26_3_RC3             = 5022;
 +    public static final int V26_3                 = 5023;
++    public static final int V26_4_SNAPSHOT1       = 5119;
++    public static final int V26_4_SNAPSHOT2       = 5120;
++    public static final int V26_4_SNAPSHOT3       = 5122;
++    public static final int V26_4_SNAPSHOT4       = 5124;
++    public static final int V26_4_SNAPSHOT5       = 5125;
++    public static final int V26_4_SNAPSHOT6       = 5126;
++    public static final int V26_4_SNAPSHOT7       = 5127;
++    public static final int V26_4_SNAPSHOT8       = 5128;
++    public static final int V26_4_SNAPSHOT9       = 5129;
++    public static final int V26_4_SNAPSHOT10      = 5130;
++    public static final int V26_4_PRE1            = 5131;
++    public static final int V26_4_PRE2            = 5132;
++    public static final int V26_4_PRE3            = 5133;
++    public static final int V26_4_RC1             = 5134;
++    public static final int V26_4_RC2             = 5135;
++    public static final int V26_4                 = 5136;
++    public static final int V26_4_1_RC1           = 5137;
++    public static final int V26_4_1_RC2           = 5138;
++    public static final int V26_4_1_RC3           = 5139;
++    public static final int V26_4_1_RC4           = 5140;
++    public static final int V26_4_1               = 5141;
 +
 +    private MCVersions() {}
 +}
@@ -5378,6 +5406,37 @@ index 0000000000000000000000000000000000000000..7de067edecf4b280409d7f4821244686
 +        register(4083, "{Name:'minecraft:structure_block',Properties:{mode:'data'}}", "{Name:'minecraft:structure_block',Properties:{mode:'data'}}");
 +        finalizeMaps();
 +    }
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperDataComponentPatch.java b/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperDataComponentPatch.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..89b4abfded558c16a9556940352865f2ae47f061
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperDataComponentPatch.java
+@@ -0,0 +1,25 @@
++package ca.spottedleaf.dataconverter.minecraft.converters.helpers;
++
++import ca.spottedleaf.converter.types.MapType;
++import ca.spottedleaf.dataconverter.util.NamespaceUtil;
++import java.util.ArrayList;
++
++public final class HelperDataComponentPatch {
++
++    // "!id" keys mark removed components
++    public static void replaceRemovedComponent(final MapType components, final String from, final String... to) {
++        for (final String key : new ArrayList<>(components.keys())) {
++            if (!key.startsWith("!") || !from.equals(NamespaceUtil.correctNamespace(key.substring(1)))) {
++                continue;
++            }
++
++            final Object value = components.getGeneric(key);
++            components.remove(key);
++            for (final String component : to) {
++                components.setGeneric("!" + component, value instanceof MapType map ? map.copy() : value);
++            }
++        }
++    }
++
++    private HelperDataComponentPatch() {}
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperItemNameV102.java b/ca/spottedleaf/dataconverter/minecraft/converters/helpers/HelperItemNameV102.java
 new file mode 100644
@@ -9415,10 +9474,10 @@ index 0000000000000000000000000000000000000000..ec3dc7f62c67a9a9191a772c95203e2e
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java b/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..14b14b65b78452d37bdb368358eb84addd6ecb51
+index 0000000000000000000000000000000000000000..96003bd2cf2a0e9f9bfda1d1161bff447d0af195
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/datatypes/MCTypeRegistry.java
-@@ -0,0 +1,420 @@
+@@ -0,0 +1,430 @@
 +package ca.spottedleaf.dataconverter.minecraft.datatypes;
 +
 +import ca.spottedleaf.dataconverter.minecraft.versions.*;
@@ -9454,6 +9513,7 @@ index 0000000000000000000000000000000000000000..14b14b65b78452d37bdb368358eb84ad
 +    public static final MCValueType ENTITY_NAME        = new MCValueType("EntityName");
 +    public static final IDDataType ENTITY              = new IDDataType("Entity");
 +    public static final MCValueType BLOCK_NAME         = new MCValueType("BlockName");
++    public static final MCValueType FLUID_NAME         = new MCValueType("FluidName");
 +    public static final MCValueType ITEM_NAME          = new MCValueType("ItemName");
 +    public static final MCDataType UNTAGGED_SPAWNER    = new MCDataType("Spawner");
 +    public static final MCDataType STRUCTURE_FEATURE   = new MCDataType("StructureFeature");
@@ -9835,6 +9895,15 @@ index 0000000000000000000000000000000000000000..14b14b65b78452d37bdb368358eb84ad
 +        V5013.register();
 +        V5014.register();
 +        V5016.register();
++
++        // V26.4
++        V5116.register();
++        // V5117 is client only
++        V5121.register();
++        V5122.register();
++        V5123.register();
++        V5125.register();
++        V5138.register();
 +    }
 +
 +    private MCTypeRegistry() {}
@@ -24434,14 +24503,15 @@ index 0000000000000000000000000000000000000000..5b3bc3cc007effc7e1532431f2c6aeeb
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V4064.java b/ca/spottedleaf/dataconverter/minecraft/versions/V4064.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..0de389960bd1178c306438d7b7f7e281775557cd
+index 0000000000000000000000000000000000000000..d07d1256c1a14a4aef8699d91e0405f9e40dd0a0
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/versions/V4064.java
-@@ -0,0 +1,36 @@
+@@ -0,0 +1,38 @@
 +package ca.spottedleaf.dataconverter.minecraft.versions;
 +
 +import ca.spottedleaf.converter.DataConverter;
 +import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.converters.helpers.HelperDataComponentPatch;
 +import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 +import ca.spottedleaf.converter.types.MapType;
 +
@@ -24466,6 +24536,7 @@ index 0000000000000000000000000000000000000000..0de389960bd1178c306438d7b7f7e281
 +
 +                    damageResistant.setString("types", "#minecraft:is_fire");
 +                }
++                HelperDataComponentPatch.replaceRemovedComponent(components, "minecraft:fire_resistant", "minecraft:damage_resistant");
 +
 +                return null;
 +            }
@@ -28293,16 +28364,17 @@ index 0000000000000000000000000000000000000000..2ee438b5b8bed4cf6d7bdaa110206f0d
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5007.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5007.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..a89c8fb5cdb5e371d7762def0b450a169b1b0bfd
+index 0000000000000000000000000000000000000000..b234d992e064567320478d6fd06a853545ac0b19
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5007.java
-@@ -0,0 +1,34 @@
+@@ -0,0 +1,36 @@
 +package ca.spottedleaf.dataconverter.minecraft.versions;
 +
 +import ca.spottedleaf.converter.DataConverter;
 +import ca.spottedleaf.converter.types.ListType;
 +import ca.spottedleaf.converter.types.MapType;
 +import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.converters.helpers.HelperDataComponentPatch;
 +import ca.spottedleaf.dataconverter.minecraft.converters.helpers.HelperTooltipDisplay;
 +import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 +import org.jspecify.annotations.NullMarked;
@@ -28323,6 +28395,7 @@ index 0000000000000000000000000000000000000000..a89c8fb5cdb5e371d7762def0b450a16
 +                    data.setGeneric("minecraft:attack_animation", animation);
 +                    data.setGeneric("minecraft:interact_animation", animation instanceof MapType map ? map.copy() : animation instanceof ListType list ? list.copy() : animation);
 +                }
++                HelperDataComponentPatch.replaceRemovedComponent(data, "minecraft:swing_animation", "minecraft:attack_animation", "minecraft:interact_animation");
 +                HelperTooltipDisplay.replaceHiddenComponent(data, "minecraft:swing_animation", "minecraft:attack_animation", "minecraft:interact_animation");
 +                return null;
 +            }
@@ -28333,15 +28406,16 @@ index 0000000000000000000000000000000000000000..a89c8fb5cdb5e371d7762def0b450a16
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5008.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5008.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..0b849cfda70d804b899afe4adac89deb59ce1d64
+index 0000000000000000000000000000000000000000..4b677d0d3f38e31a16142a2f9de9bf2ba2c2c481
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5008.java
-@@ -0,0 +1,83 @@
+@@ -0,0 +1,85 @@
 +package ca.spottedleaf.dataconverter.minecraft.versions;
 +
 +import ca.spottedleaf.converter.DataConverter;
 +import ca.spottedleaf.converter.types.MapType;
 +import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.converters.helpers.HelperDataComponentPatch;
 +import ca.spottedleaf.dataconverter.minecraft.converters.helpers.HelperTooltipDisplay;
 +import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 +import ca.spottedleaf.dataconverter.util.NamespaceUtil;
@@ -28412,6 +28486,7 @@ index 0000000000000000000000000000000000000000..0b849cfda70d804b899afe4adac89deb
 +            @Override
 +            public @Nullable MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
 +                data.remove("minecraft:map_color");
++                HelperDataComponentPatch.replaceRemovedComponent(data, "minecraft:map_color");
 +                HelperTooltipDisplay.replaceHiddenComponent(data, "minecraft:map_color");
 +                return null;
 +            }
@@ -28678,10 +28753,10 @@ index 0000000000000000000000000000000000000000..9ef36db81db070bae4d3a54e6cf22a65
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V502.java b/ca/spottedleaf/dataconverter/minecraft/versions/V502.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..2a73c969a22b4244d9377384b507ba2e3096734b
+index 0000000000000000000000000000000000000000..076c2e62ce80c02c62334392ab82ddaa0563f69e
 --- /dev/null
 +++ b/ca/spottedleaf/dataconverter/minecraft/versions/V502.java
-@@ -0,0 +1,45 @@
+@@ -0,0 +1,41 @@
 +package ca.spottedleaf.dataconverter.minecraft.versions;
 +
 +import ca.spottedleaf.converter.DataConverter;
@@ -28689,7 +28764,6 @@ index 0000000000000000000000000000000000000000..2a73c969a22b4244d9377384b507ba2e
 +import ca.spottedleaf.dataconverter.minecraft.converters.itemname.ConverterAbstractItemRename;
 +import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
 +import ca.spottedleaf.converter.types.MapType;
-+import java.util.concurrent.ThreadLocalRandom;
 +
 +public final class V502 {
 +
@@ -28712,13 +28786,10 @@ index 0000000000000000000000000000000000000000..2a73c969a22b4244d9377384b507ba2e
 +                    return null;
 +                }
 +
-+                int type = data.getInt("VillagerProfession", -1);
++                final int profession = data.getInt("VillagerProfession", 0);
 +                // Vanilla doesn't remove the profession tag, so we don't!
-+                if (type < 0 || type >= 6) {
-+                    type = ThreadLocalRandom.current().nextInt(6);
-+                }
-+
-+                data.setInt("ZombieType", type);
++                // 0 is a regular zombie, 1-5 are the villager professions
++                data.setInt("ZombieType", profession >= 0 && profession <= 4 ? profession + 1 : 0);
 +
 +                return null;
 +            }
@@ -28755,6 +28826,389 @@ index 0000000000000000000000000000000000000000..8f9f17e8b7671362af2d44240fa76f1d
 +    }
 +
 +    private V505() {}
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5116.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5116.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..bb282867c5046f4f8f5c7d509b75ba816513fdf5
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5116.java
+@@ -0,0 +1,145 @@
++package ca.spottedleaf.dataconverter.minecraft.versions;
++
++import ca.spottedleaf.converter.DataConverter;
++import ca.spottedleaf.converter.datatypes.DataWalker;
++import ca.spottedleaf.converter.types.ListType;
++import ca.spottedleaf.converter.types.MapType;
++import ca.spottedleaf.converter.types.ObjectType;
++import ca.spottedleaf.converter.util.RenameHelper;
++import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import ca.spottedleaf.dataconverter.minecraft.walkers.generic.WalkerUtils;
++import ca.spottedleaf.dataconverter.util.NamespaceUtil;
++import java.util.List;
++import java.util.Set;
++import org.jspecify.annotations.NullMarked;
++import org.jspecify.annotations.Nullable;
++
++@NullMarked
++public final class V5116 {
++
++    private static final int VERSION = MCVersions.V26_3 + 93;
++
++    private static final Set<String> STATUSES_WITHOUT_BIOMES = Set.of(
++        "minecraft:empty",
++        "minecraft:structure_starts",
++        "minecraft:structure_references",
++        "minecraft:noise_biomes"
++    );
++
++    private static final List<String> ALL_STATUSES = List.of(
++        "minecraft:empty",
++        "minecraft:structure_starts",
++        "minecraft:structure_references",
++        "minecraft:noise_biomes",
++        "minecraft:biomes",
++        "minecraft:terrain",
++        "minecraft:features",
++        "minecraft:initialize_light",
++        "minecraft:light",
++        "minecraft:spawn",
++        "minecraft:full"
++    );
++
++    private static ListType collectStatusesToRerun(final MapType data, final String status, final String targetStatus, final boolean alwaysIncludeBiomes) {
++        final ListType ret = data.createEmptyList();
++        boolean collect = false;
++        for (final String rerunStatus : ALL_STATUSES) {
++            if (collect || (alwaysIncludeBiomes && "minecraft:biomes".equals(rerunStatus))) {
++                ret.addString(rerunStatus);
++            }
++            if (rerunStatus.equals(targetStatus)) {
++                break;
++            }
++            if (rerunStatus.equals(status)) {
++                collect = true;
++            }
++        }
++        return ret;
++    }
++
++    static void walkChunk(final MapType data, final long fromVersion, final long toVersion) {
++        WalkerUtils.convertList(MCTypeRegistry.ENTITY, data, "entities", fromVersion, toVersion);
++        WalkerUtils.convertList(MCTypeRegistry.TILE_ENTITY, data, "block_entities", fromVersion, toVersion);
++
++        WalkerUtils.convertListPath(MCTypeRegistry.BLOCK_NAME, data, "block_ticks", "i", fromVersion, toVersion);
++        WalkerUtils.convertListPath(MCTypeRegistry.BLOCK_NAME, data.getMap("UpgradeData"), "neighbor_block_ticks", "i", fromVersion, toVersion);
++
++        final ListType sections = data.getListUnchecked("sections");
++        if (sections != null) {
++            for (int i = 0, len = sections.size(); i < len; ++i) {
++                final MapType section = sections.getMap(i, null);
++                if (section == null) {
++                    continue;
++                }
++
++                WalkerUtils.convertList(MCTypeRegistry.BIOME, section.getMap("biomes"), "palette", fromVersion, toVersion);
++                WalkerUtils.convertList(MCTypeRegistry.BIOME, section.getMap("noise_biomes"), "palette", fromVersion, toVersion);
++                WalkerUtils.convertList(MCTypeRegistry.BLOCK_STATE, section.getMap("block_states"), "palette", fromVersion, toVersion);
++            }
++        }
++
++        WalkerUtils.convertValues(MCTypeRegistry.STRUCTURE_FEATURE, data.getMap("structures"), "starts", fromVersion, toVersion);
++    }
++
++    public static void register() {
++        MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
++            @Override
++            public @Nullable MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
++                final ListType sections = data.getList("sections", ObjectType.MAP);
++                if (sections != null) {
++                    for (int i = 0, len = sections.size(); i < len; ++i) {
++                        final MapType section = sections.getMap(i);
++                        final MapType biomes = section.getMap("biomes");
++                        section.remove("biomes");
++                        if (biomes != null) {
++                            section.setMap("noise_biomes", biomes);
++                        }
++                    }
++                }
++
++                RenameHelper.renameSingle(data, "Status", "status");
++                RenameHelper.renameSingle(data, "below_zero_retrogen", "retrogen");
++
++                String status = NamespaceUtil.correctNamespace(data.getString("status", "minecraft:empty"));
++                if ("minecraft:biomes".equals(status)) {
++                    status = "minecraft:noise_biomes";
++                    data.setString("status", status);
++                }
++
++                // Chunks past the old biomes status need to have the new biomes status rerun
++                final boolean needsBiomesFixing = !STATUSES_WITHOUT_BIOMES.contains(status);
++                final MapType retrogen = data.getMap("retrogen");
++                if (retrogen != null) {
++                    final String targetStatus = NamespaceUtil.correctNamespace(retrogen.getString("target_status", "minecraft:empty"));
++                    retrogen.setList("statuses_to_rerun", collectStatusesToRerun(data, status, targetStatus, needsBiomesFixing));
++                    retrogen.setBoolean("has_below_zero_retrogen", true);
++                } else if (needsBiomesFixing) {
++                    final ListType statusesToRerun = data.createEmptyList();
++                    statusesToRerun.addString("minecraft:biomes");
++
++                    final MapType newRetrogen = data.createEmptyMap();
++                    newRetrogen.setList("statuses_to_rerun", statusesToRerun);
++                    newRetrogen.setString("target_status", status);
++                    data.setMap("retrogen", newRetrogen);
++                }
++                if (needsBiomesFixing) {
++                    data.setString("status", "minecraft:noise_biomes");
++                }
++
++                return null;
++            }
++        });
++
++        // previous version: 2843
++        MCTypeRegistry.CHUNK.addStructureWalker(VERSION, new DataWalker<>() {
++            @Override
++            public @Nullable MapType walk(final MapType data, final long fromVersion, final long toVersion) {
++                walkChunk(data, fromVersion, toVersion);
++                return null;
++            }
++        });
++    }
++
++    private V5116() {}
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5121.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5121.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..97bee30cdedf641f3f54ff24762e7ce8075776e1
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5121.java
+@@ -0,0 +1,19 @@
++package ca.spottedleaf.dataconverter.minecraft.versions;
++
++import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import ca.spottedleaf.dataconverter.minecraft.walkers.itemstack.DataWalkerItems;
++import org.jspecify.annotations.NullMarked;
++
++@NullMarked
++public final class V5121 {
++
++    private static final int VERSION = MCVersions.V26_4_SNAPSHOT2 + 1;
++
++    public static void register() {
++        // frostbite is a simple entity
++        MCTypeRegistry.ENTITY.addWalker(VERSION, "minecraft:ice_ball", new DataWalkerItems("Item"));
++    }
++
++    private V5121() {}
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5122.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5122.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..12671bd5b44942b178247b04b458c03e9495c9ed
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5122.java
+@@ -0,0 +1,73 @@
++package ca.spottedleaf.dataconverter.minecraft.versions;
++
++import ca.spottedleaf.converter.DataConverter;
++import ca.spottedleaf.converter.types.MapType;
++import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import ca.spottedleaf.dataconverter.util.NamespaceUtil;
++import java.util.Set;
++import org.jspecify.annotations.NullMarked;
++import org.jspecify.annotations.Nullable;
++
++@NullMarked
++public final class V5122 {
++
++    private static final int VERSION = MCVersions.V26_4_SNAPSHOT3;
++
++    private static final Set<String> STATUSES_TO_SKIP_BLENDING = Set.of(
++        "minecraft:empty",
++        "minecraft:structure_starts",
++        "minecraft:structure_references",
++        "minecraft:noise_biomes",
++        "minecraft:biomes"
++    );
++
++    private static void setBlendingData(final MapType data, final int height, final int minY) {
++        final MapType blendingData = data.createEmptyMap();
++        blendingData.setInt("min_section", minY >> 4);
++        blendingData.setInt("max_section", (minY + height) >> 4);
++        data.setMap("blending_data", blendingData);
++    }
++
++    public static void register() {
++        // ConverterAddBlendingData (see V3088) for the chunk format introduced in V5116
++        MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
++            @Override
++            public @Nullable MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
++                data.remove("blending_data");
++                final MapType context = data.getMap("__context");
++                if (!"minecraft:overworld".equals(context == null ? null : context.getString("dimension"))) {
++                    return null;
++                }
++
++                final String status = NamespaceUtil.correctNamespace(data.getString("status"));
++                if (status == null) {
++                    return null;
++                }
++
++                if (!STATUSES_TO_SKIP_BLENDING.contains(status)) {
++                    setBlendingData(data, 384, -64);
++                    return null;
++                }
++
++                final MapType retrogen = data.getMap("retrogen");
++                if (retrogen == null) {
++                    return null;
++                }
++
++                final String targetStatus = NamespaceUtil.correctNamespace(retrogen.getString("target_status", "empty"));
++                if (!STATUSES_TO_SKIP_BLENDING.contains(targetStatus)) {
++                    if (retrogen.getBoolean("has_below_zero_retrogen", false)) {
++                        setBlendingData(data, 256, 0);
++                    } else {
++                        setBlendingData(data, 384, -64);
++                    }
++                }
++
++                return null;
++            }
++        });
++    }
++
++    private V5122() {}
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5123.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5123.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..8f7effd376e96174903de3865764df5abb802639
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5123.java
+@@ -0,0 +1,43 @@
++package ca.spottedleaf.dataconverter.minecraft.versions;
++
++import ca.spottedleaf.converter.datatypes.DataWalker;
++import ca.spottedleaf.converter.types.MapType;
++import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.converters.helpers.ConverterAbstractStringValueTypeRename;
++import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import ca.spottedleaf.dataconverter.minecraft.hooks.DataHookValueTypeEnforceNamespaced;
++import ca.spottedleaf.dataconverter.minecraft.walkers.generic.WalkerUtils;
++import java.util.Map;
++import org.jspecify.annotations.NullMarked;
++import org.jspecify.annotations.Nullable;
++
++@NullMarked
++public final class V5123 {
++
++    private static final int VERSION = MCVersions.V26_4_SNAPSHOT3 + 1;
++
++    private static final Map<String, String> FLUID_RENAMES = Map.of(
++        "minecraft:flowing_water", "minecraft:water",
++        "minecraft:flowing_lava", "minecraft:lava"
++    );
++
++    public static void register() {
++        MCTypeRegistry.FLUID_NAME.addStructureHook(VERSION, new DataHookValueTypeEnforceNamespaced());
++        ConverterAbstractStringValueTypeRename.register(VERSION, MCTypeRegistry.FLUID_NAME, FLUID_RENAMES::get);
++
++        // previous version: 5116
++        MCTypeRegistry.CHUNK.addStructureWalker(VERSION, new DataWalker<>() {
++            @Override
++            public @Nullable MapType walk(final MapType data, final long fromVersion, final long toVersion) {
++                V5116.walkChunk(data, fromVersion, toVersion);
++
++                WalkerUtils.convertListPath(MCTypeRegistry.FLUID_NAME, data, "fluid_ticks", "i", fromVersion, toVersion);
++                WalkerUtils.convertListPath(MCTypeRegistry.FLUID_NAME, data.getMap("UpgradeData"), "neighbor_fluid_ticks", "i", fromVersion, toVersion);
++
++                return null;
++            }
++        });
++    }
++
++    private V5123() {}
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5125.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5125.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..e0f9d379ca23d0fadb812b35a20fc5d7064dce11
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5125.java
+@@ -0,0 +1,35 @@
++package ca.spottedleaf.dataconverter.minecraft.versions;
++
++import ca.spottedleaf.converter.DataConverter;
++import ca.spottedleaf.converter.types.MapType;
++import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import org.jspecify.annotations.NullMarked;
++import org.jspecify.annotations.Nullable;
++
++@NullMarked
++public final class V5125 {
++
++    private static final int VERSION = MCVersions.V26_4_SNAPSHOT5;
++
++    private static void setIfAbsent(final @Nullable MapType data, final String path, final String value) {
++        if (data != null && !data.hasKey(path)) {
++            data.setString(path, value);
++        }
++    }
++
++    public static void register() {
++        MCTypeRegistry.DATA_COMPONENTS.addStructureConverter(new DataConverter<>(VERSION) {
++            @Override
++            public @Nullable MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
++                final MapType equippable = data.getMap("minecraft:equippable");
++                setIfAbsent(equippable, "equip_sound", "minecraft:item.armor.equip_generic");
++                setIfAbsent(equippable, "shearing_sound", "minecraft:item.shears.snip");
++                setIfAbsent(data.getMap("minecraft:consumable"), "sound", "minecraft:entity.generic.eat");
++                return null;
++            }
++        });
++    }
++
++    private V5125() {}
++}
+diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V5138.java b/ca/spottedleaf/dataconverter/minecraft/versions/V5138.java
+new file mode 100644
+index 0000000000000000000000000000000000000000..c4a77b2957d6552e3df7d84cb71d012a5f53d66b
+--- /dev/null
++++ b/ca/spottedleaf/dataconverter/minecraft/versions/V5138.java
+@@ -0,0 +1,32 @@
++package ca.spottedleaf.dataconverter.minecraft.versions;
++
++import ca.spottedleaf.converter.DataConverter;
++import ca.spottedleaf.converter.types.MapType;
++import ca.spottedleaf.dataconverter.minecraft.MCVersions;
++import ca.spottedleaf.dataconverter.minecraft.datatypes.MCTypeRegistry;
++import org.jspecify.annotations.NullMarked;
++import org.jspecify.annotations.Nullable;
++
++@NullMarked
++public final class V5138 {
++
++    private static final int VERSION = MCVersions.V26_4_1_RC2;
++
++    public static void register() {
++        MCTypeRegistry.CHUNK.addStructureConverter(new DataConverter<>(VERSION) {
++            @Override
++            public @Nullable MapType convert(final MapType data, final long sourceVersion, final long toVersion) {
++                final MapType heightmaps = data.getMap("Heightmaps");
++                if (heightmaps != null) {
++                    heightmaps.remove("WORLD_SURFACE");
++                    heightmaps.remove("OCEAN_FLOOR");
++                    heightmaps.remove("MOTION_BLOCKING");
++                    heightmaps.remove("MOTION_BLOCKING_NO_LEAVES");
++                }
++                return null;
++            }
++        });
++    }
++
++    private V5138() {}
 +}
 diff --git a/ca/spottedleaf/dataconverter/minecraft/versions/V700.java b/ca/spottedleaf/dataconverter/minecraft/versions/V700.java
 new file mode 100644
@@ -34052,7 +34506,7 @@ index 0000000000000000000000000000000000000000..863a9785c84af6e0c961ae32f0102b5d
 +    }
 +}
 diff --git a/ca/spottedleaf/moonrise/paper/PaperHooks.java b/ca/spottedleaf/moonrise/paper/PaperHooks.java
-index f802730d1b6ed8e689a01fa2031dea3507c24751..37cfbbb8c74aa58cea4275cdb4e3410224ce3b0d 100644
+index d67216cd2294406452e6b8f698cfa7242b5efa50..0f44f349f173a6be2c3d38c239662a6908eb2975 100644
 --- a/ca/spottedleaf/moonrise/paper/PaperHooks.java
 +++ b/ca/spottedleaf/moonrise/paper/PaperHooks.java
 @@ -227,6 +227,11 @@ public final class PaperHooks extends BaseChunkSystemHooks implements PlatformHo
@@ -34088,7 +34542,7 @@ index 01e40177945445a2001e061d3ed4463e99dd8b59..1ba9fa13f8f6a937743206828e1cae84
          return structureTemplate.save(new CompoundTag());
      }
 diff --git a/net/minecraft/server/MinecraftServer.java b/net/minecraft/server/MinecraftServer.java
-index 82072cda7deb32c095d217655159dbd69ec3e6fc..99e07dc92a4d1c12687b80de4d5d519aa0d4f5e8 100644
+index 3b9e8d07e7b4a097900112b5d2e17821532abc88..eed3368b9385bc624f1b907c2a7b45ad2fe28bf5 100644
 --- a/net/minecraft/server/MinecraftServer.java
 +++ b/net/minecraft/server/MinecraftServer.java
 @@ -296,6 +296,7 @@ public abstract class MinecraftServer extends ReentrantBlockableEventLoop<TickTa
@@ -34113,7 +34567,7 @@ index dae12afcd1b000c84621e692a20c2021409da263..f199990114d961178136f47d0474be77
                          Optional structuresTag = fixedChunkTag.getCompound("structures");
                          return !status.isOrBefore(ChunkStatus.STRUCTURE_STARTS) && !structuresTag.isEmpty()
 diff --git a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
-index 8c216a3bbe5b47497b5a63af2e509240c6670093..b27a0966b0a05275f5d35d51181637dc0cdd4f2c 100644
+index 9f997df5c4e0dcd19740aa1ddcb733bf0e7627dd..26143aa876bedd430cb8721da9f3dedd465065a6 100644
 --- a/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 +++ b/net/minecraft/world/level/chunk/storage/SimpleRegionStorage.java
 @@ -76,7 +76,7 @@ public class SimpleRegionStorage implements AutoCloseable {
