@@ -7,21 +7,16 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.command.brigadier.argument.VanillaArgumentProviderImpl;
+import java.util.Collection;
+import java.util.concurrent.CompletableFuture;
 import net.minecraft.commands.CommandBox;
-import net.minecraft.commands.CommandSource;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionSet;
-import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
-import net.minecraft.world.phys.Vec2;
-import net.minecraft.world.phys.Vec3;
-import org.bukkit.command.Command;
-import java.util.Collection;
-import java.util.concurrent.CompletableFuture;
 
 public class ParseNarrowingArgumentType<M, P> implements VanillaArgumentProviderImpl.NativeWrapperArgumentType<M, P> {
 
@@ -52,7 +47,7 @@ public class ParseNarrowingArgumentType<M, P> implements VanillaArgumentProvider
     @Override
     public <S> P parse(final StringReader reader, final S source) throws CommandSyntaxException {
         return switch (source) {
-            case final ParseContext _ -> this.delegate.parse(reader, source);
+            case ParseContext _ -> this.delegate.parse(reader, source);
             case final CommandSourceStack commandSourceStack -> this.delegate.parse(reader, ParseContext.of(commandSourceStack));
             default -> throw new IllegalArgumentException("Cannot parse argument with source of type: " + source);
         };

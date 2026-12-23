@@ -35,7 +35,7 @@ public class SuggestionNarrowingArgumentType<M, P> implements VanillaArgumentPro
     @Override
     public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
         return switch (context.getSource()) {
-            case final SuggestionContext _ -> this.delegate.listSuggestions(context, builder);
+            case SuggestionContext _ -> this.delegate.listSuggestions(context, builder);
             case final CommandSourceStack commandSourceStack -> this.delegate.listSuggestions(
                 ((CommandContext) context).copyFor(CommandSourceStackSuggestionContext.from(null, commandSourceStack)),
                 builder
