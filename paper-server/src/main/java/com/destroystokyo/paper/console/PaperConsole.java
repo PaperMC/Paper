@@ -66,7 +66,8 @@ public final class PaperConsole {
                 .appName("Paper")
                 .variable(LineReader.HISTORY_FILE, PaperCacheDir.moveFromServerRootAndGet(".console_history", "console_history"))
                 .completer(new ConsoleCommandCompleter(this.server, this.commandView))
-                .option(LineReader.Option.COMPLETE_IN_WORD, true);
+                .option(LineReader.Option.COMPLETE_IN_WORD, true)
+                .option(LineReader.Option.DISABLE_EVENT_EXPANSION, true); // pass input to the server exactly as typed
         if (GlobalConfiguration.get().console.enableBrigadierHighlighting) {
             builder.highlighter(new BrigadierCommandHighlighter(this.commandView));
         }
