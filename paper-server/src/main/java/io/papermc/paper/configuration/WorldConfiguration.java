@@ -360,7 +360,10 @@ public class WorldConfiguration extends ConfigurationPart {
                 - `ELLIPSOID`: The despawn range is an ellipsoid, with the horizontal and vertical despawn ranges being
                   separate. This is the default Minecraft behavior.
                 - `CYLINDER`: The vertical despawn range is checked separately from the horizontal despawn range, but the
-                  horizontal despawn range is a circle.""")
+                  horizontal despawn range is a circle.
+                - `HYBRID`: Combines a configurable cube range with the vanilla 128-block ellipsoid range. This more closely
+                  preserves vanilla behavior when modifying the horizontal despawn range, preventing the despawn area from
+                  becoming excessively narrow vertically.""")
             public DespawnRange.Shape despawnRangeShape = DespawnRange.Shape.ELLIPSOID;
             @Comment("""
                 How many ticks there are between attempts to spawn mobs of each category:
