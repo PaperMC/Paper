@@ -1,6 +1,6 @@
 --- a/net/minecraft/server/level/ServerPlayerGameMode.java
 +++ b/net/minecraft/server/level/ServerPlayerGameMode.java
-@@ -52,17 +_,37 @@
+@@ -52,17 +_,38 @@
      private BlockPos delayedDestroyPos = BlockPos.ZERO;
      private int delayedTickStart;
      private int lastSentState = -1;
@@ -10,6 +10,7 @@
      public ServerPlayerGameMode(final ServerPlayer player) {
          this.player = player;
          this.level = player.level();
++        this.gameTicks = (int) this.level.getLagCompensationTick(); // Paper - lag compensate eating; start in the same clock as tick()
      }
  
 +    @Deprecated @io.papermc.paper.annotation.DoNotUse // Paper
@@ -71,7 +72,7 @@
 +            if (blockState == null || blockState.isAir()) { // Paper - Don't allow digging into unloaded chunks
                  this.hasDelayedDestroy = false;
              } else {
-                 float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.delayedTickStart);
+                 float destroyProgress = this.incrementDestroyProgress(blockState, this.delayedDestroyPos, this.gameTicks - this.delayedTickStart);
 @@ -124,7 +_,13 @@
                  }
              }
@@ -87,7 +88,7 @@
              if (blockState.isAir()) {
                  this.level.destroyBlockProgress(this.player.getId(), this.destroyPos, -1);
                  this.lastSentState = -1;
-@@ -165,6 +_,7 @@
+@@ -167,6 +_,7 @@
          final BlockPos pos, final ServerboundPlayerActionPacket.Action action, final Direction direction, final int maxY, final int sequence
      ) {
          if (!this.player.isWithinBlockInteractionRange(pos, 1.0)) {
@@ -95,7 +96,7 @@
              if (this.isDestroyingBlock && action == ServerboundPlayerActionPacket.Action.ABORT_DESTROY_BLOCK) {
                  this.abortDestroyBlock(pos, sequence);
              }
-@@ -182,16 +_,35 @@
+@@ -184,16 +_,35 @@
                  }
  
                  if (!this.level.mayInteract(this.player, pos)) {
@@ -133,7 +134,7 @@
                  if (this.player.blockActionRestricted(this.level, pos, this.gameModeForPlayer)) {
                      this.player.connection.send(new ClientboundBlockUpdatePacket(pos, this.level.getBlockState(pos)));
                      this.debugLogging(pos, false, sequence, "block action restricted");
-@@ -201,7 +_,7 @@
+@@ -203,7 +_,7 @@
                  this.destroyProgressStart = this.gameTicks;
                  float progress = 1.0F;
                  BlockState blockState = this.level.getBlockState(pos);
@@ -142,7 +143,7 @@
                      EnchantmentHelper.onHitBlock(
                          this.level,
                          this.player.getMainHandItem(),
-@@ -216,6 +_,23 @@
+@@ -218,6 +_,23 @@
                      progress = blockState.getDestroyProgress(this.player, this.player.level(), pos);
                  }
  
@@ -166,7 +167,7 @@
                  if (!blockState.isAir() && progress >= 1.0F) {
                      this.destroyAndAck(pos, sequence, "insta mine");
                  } else {
-@@ -265,14 +_,22 @@
+@@ -267,14 +_,22 @@
  
      private void abortDestroyBlock(final BlockPos pos, final int sequence) {
          this.isDestroyingBlock = false;
@@ -191,7 +192,7 @@
      }
  
      public void destroyAndAck(final BlockPos pos, final int sequence, final String exitId) {
-@@ -286,13 +_,53 @@
+@@ -288,21 +_,70 @@
  
      public boolean destroyBlock(final BlockPos pos) {
          BlockState state = this.level.getBlockState(pos);
@@ -200,6 +201,11 @@
 +        org.bukkit.block.Block bblock = org.bukkit.craftbukkit.block.CraftBlock.at(this.level, pos);
 +        org.bukkit.event.block.BlockBreakEvent event = null;
 +        if (this.player instanceof ServerPlayer) {
++            // Paper start - Ensure BlockBreakEvent only fires for valid adventure breaks - moved up from below
++            if (this.player.blockActionRestricted(this.level, pos, this.gameModeForPlayer)) {
++                return false;
++            }
++            // Paper end - Ensure BlockBreakEvent only fires for valid adventure breaks
 +            // Sword + Creative mode pre-cancel
 +            boolean canAttackBlock = !this.player.getMainHandItem().canDestroyBlock(state, this.level, pos, this.player);
 +            event = new org.bukkit.event.block.BlockBreakEvent(bblock, this.player.getBukkitEntity());
@@ -248,7 +254,9 @@
              this.level.sendBlockUpdated(pos, state, state, Block.UPDATE_ALL);
              return false;
          }
-@@ -301,6 +_,10 @@
+ 
+-        if (this.player.blockActionRestricted(this.level, pos, this.gameModeForPlayer)) {
++        if (false && this.player.blockActionRestricted(this.level, pos, this.gameModeForPlayer)) { // Paper - Ensure BlockBreakEvent only fires for valid adventure breaks - moved up
              return false;
          }
  
@@ -259,7 +267,7 @@
          BlockState adjustedState = block.playerWillDestroy(this.level, pos, state, this.player);
          boolean changed = this.level.removeBlock(pos, false);
          if (SharedConstants.DEBUG_BLOCK_BREAK) {
-@@ -311,17 +_,38 @@
+@@ -313,17 +_,38 @@
              block.destroy(this.level, pos, adjustedState);
          }
  
@@ -305,7 +313,7 @@
  
          return true;
      }
-@@ -337,6 +_,7 @@
+@@ -339,6 +_,7 @@
  
          int oldCount = itemStack.getCount();
          int oldDamage = itemStack.getDamageValue();
@@ -313,7 +321,7 @@
          InteractionResult result = itemStack.use(level, player, hand);
          ItemStack resultStack;
          if (result instanceof InteractionResult.Success success) {
-@@ -365,25 +_,70 @@
+@@ -367,25 +_,70 @@
          }
  
          if (!player.isUsingItem()) {
@@ -387,7 +395,7 @@
                  return InteractionResult.CONSUME;
              }
  
-@@ -424,7 +_,7 @@
+@@ -426,7 +_,7 @@
                  }
              }
  
@@ -396,7 +404,7 @@
                  UseOnContext context = new UseOnContext(player, hand, hitResult);
                  InteractionResult result;
                  if (player.hasInfiniteMaterials()) {
-@@ -447,6 +_,11 @@
+@@ -449,6 +_,11 @@
  
                  return result;
              } else {

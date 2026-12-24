@@ -1,5 +1,6 @@
 package org.bukkit.inventory.view.builder;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
@@ -25,7 +26,23 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * @param title the title, or null for a default title
      * @return this builder
      */
-    InventoryViewBuilder<V> title(@Nullable final Component title);
+    InventoryViewBuilder<V> title(@Nullable Component title);
+
+    /**
+     * Sets a validator that must stay true for the view to remain open,
+     * replacing any previously set validator.
+     * <p>
+     * The validator is tested with the viewer at least once per tick and
+     * before handling their actions, in addition to the menu's own validity
+     * checks (such as {@link LocationInventoryViewBuilder#checkReachable(boolean)}),
+     * so it should be cheap. When it returns false, the viewer's actions are
+     * ignored and the view is closed with
+     * {@link org.bukkit.event.inventory.InventoryCloseEvent.Reason#CANT_USE}.
+     *
+     * @param validator the validator, or null to remove it
+     * @return this builder
+     */
+    InventoryViewBuilder<V> validator(@Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Builds this builder into a InventoryView
@@ -33,5 +50,5 @@ public interface InventoryViewBuilder<V extends InventoryView> {
      * @param player the player to assign to the view
      * @return the created InventoryView
      */
-    V build(final HumanEntity player);
+    V build(HumanEntity player);
 }

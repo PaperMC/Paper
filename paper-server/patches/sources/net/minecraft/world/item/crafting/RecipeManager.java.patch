@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/item/crafting/RecipeManager.java
 +++ b/net/minecraft/world/item/crafting/RecipeManager.java
-@@ -59,7 +_,26 @@
+@@ -59,7 +_,27 @@
          this.learnableRecipes = this.recipes.values().stream().filter(r -> !r.value().isSpecial()).collect(Collectors.toUnmodifiableList());
      }
  
@@ -14,6 +14,7 @@
 +    private FeatureFlagSet enabledFlags;
 +
 +    public void finalizeRecipeLoading() {
++        this.learnableRecipes = this.recipes.values().stream().filter(r -> !r.value().isSpecial()).toList(); // Paper - refresh learnable recipes after runtime recipe changes
 +        if (this.enabledFlags != null) {
 +            this.finalizeRecipeLoading(this.enabledFlags);
 +
@@ -27,23 +28,19 @@
          List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> stonecutterRecipes = new ArrayList<>();
          List<RecipeManager.IngredientCollector> propertySetCollectors = RECIPE_PROPERTY_SETS.entrySet()
              .stream()
-@@ -116,7 +_,10 @@
+@@ -116,7 +_,7 @@
      }
  
      public <I extends RecipeInput, T extends Recipe<I>> Optional<RecipeHolder<T>> getRecipeFor(final RecipeType<T> type, final I input, final Level level) {
 -        return this.recipes.getRecipesFor(type, input, level).findFirst();
-+        // CraftBukkit start
-+        List<RecipeHolder<T>> list = this.recipes.getRecipesFor(type, input, level).toList();
-+        return (list.isEmpty()) ? Optional.empty() : Optional.of(list.getLast()); // CraftBukkit - SPIGOT-4638: last recipe gets priority
-+        // CraftBukkit end
++        return this.recipes.getRecipesFor(type, input, level).reduce((first, second) -> second.runtimeAddedRecipe() ? second : first); // Paper - prioritize runtime added recipes and prioritize these by insertion order.
      }
  
      public Optional<RecipeHolder<?>> byKey(final ResourceKey<Recipe<?>> recipeId) {
-@@ -165,6 +_,22 @@
-             recipes.forEach(e -> output.accept(e.display));
+@@ -166,17 +_,45 @@
          }
      }
-+
+ 
 +    // CraftBukkit start
 +    public boolean removeRecipe(ResourceKey<Recipe<?>> id) {
 +        boolean removed = this.recipes.removeRecipe(id);
@@ -59,6 +56,31 @@
 +        this.finalizeRecipeLoading();
 +    }
 +    // CraftBukkit end
- 
++
      public static <I extends RecipeInput, T extends Recipe<I>> RecipeManager.CachedCheck<I, T> createCheck(final RecipeType<T> type) {
          return new RecipeManager.CachedCheck<I, T>() {
+             private @Nullable ResourceKey<Recipe<?>> lastRecipe;
++            // Paper start - track last input for correct cache invalidation
++            private @Nullable I lastInput;
++            public boolean recipeInputEqual(final I first, final I second) {
++                if (first == null) return second == null;
++                if (first.size() != second.size()) return false;
++                for (int slot = 0; slot < first.size(); slot++) {
++                    if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(first.getItem(slot), second.getItem(slot))) return false;
++                }
++                return true;
++            }
++            // Paper end - track last input for correct cache invalidation
+ 
+             @Override
+             public Optional<RecipeHolder<T>> getRecipeFor(final I input, final ServerLevel level) {
+                 RecipeManager recipeManager = level.recipeAccess();
+-                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, this.lastRecipe);
++                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, recipeInputEqual(this.lastInput, input) ? this.lastRecipe : null); // Paper - only provide cached recipe if cache key matches
+                 if (result.isPresent()) {
+                     RecipeHolder<T> unpackedResult = result.get();
+                     this.lastRecipe = unpackedResult.id();
++                    this.lastInput = input; // Paper - track last input for correct cache invalidation
+                     return Optional.of(unpackedResult);
+                 } else {
+                     return Optional.empty();

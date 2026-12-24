@@ -1,0 +1,94 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Owen1212055 <23108066+Owen1212055@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 21:43:27 -0500
+Subject: [PATCH] Sync entity tracker on teleport
+
+A teleported entity's tracker keeps its old position until its next
+update, so a player who starts tracking it in that window is shown it
+at the old spot. Sync the tracker on teleport.
+
+Players skip this, and their riders were shown at the old spot: the
+riders themselves, or the player, on whom the client then seats them.
+Spawn passengers at their real position, and sync a player whose
+tracker is in another chunk before showing it to someone. Also seat a
+player's riders when it teleports rather than on its next tick, as the
+old chunk may stop ticking entities first and leave them behind.
+
+diff --git a/net/minecraft/server/level/ServerEntity.java b/net/minecraft/server/level/ServerEntity.java
+index db0f4c2bb30a057c22dae1c6155781812bb27d4b..204fc632f0759864564a3c8515f9a92333c6d005 100644
+--- a/net/minecraft/server/level/ServerEntity.java
++++ b/net/minecraft/server/level/ServerEntity.java
+@@ -341,6 +341,20 @@ public class ServerEntity {
+         this.positionCodec.setBase(this.entity.position());
+     }
+ 
++    // Paper start - Sync entity tracker on teleport
++    public void onTeleport() {
++        final Vec3 position = this.entity.trackingPosition();
++        this.interpolationTracker.clear();
++        this.synchronizer.sendToTrackingPlayers(ClientboundEntityPositionSyncPacket.of(this.entity, PositionPath.of(position)));
++        this.positionCodec.setBase(position);
++        this.lastSentYRot = Mth.packDegrees(this.entity.getYRot());
++        this.lastSentXRot = Mth.packDegrees(this.entity.getXRot());
++        this.lastSentYHeadRot = Mth.packDegrees(this.entity.getYHeadRot());
++        this.wasOnGround = this.entity.onGround();
++        this.teleportDelay = 0;
++    }
++    // Paper end - Sync entity tracker on teleport
++
+     public void removePairing(final ServerPlayer player) {
+         // Paper start - Rework map holder tracking
+         if (this.mapFrameViewers.remove(player)) {
+@@ -411,6 +425,16 @@ public class ServerEntity {
+             // CraftBukkit end
+         }
+ 
++        // Paper start - Sync entity tracker on teleport - passengers are never sent a position, so spawn them where they are
++        if (this.entity.isPassenger()) {
++            this.positionCodec.setBase(this.entity.trackingPosition());
++            this.wasRiding = true;
++        } else if (this.entity instanceof ServerPlayer
++            && (net.minecraft.core.SectionPos.blockToSectionCoord(this.getPositionBase().x()) != this.entity.chunkPosition().x()
++                || net.minecraft.core.SectionPos.blockToSectionCoord(this.getPositionBase().z()) != this.entity.chunkPosition().z())) {
++            this.onTeleport(); // the client always ticks players, so one spawned in a chunk it has not loaded would drag its riders (real or plugin-sent) there
++        }
++        // Paper end - Sync entity tracker on teleport
+         Packet<ClientGamePacketListener> packet = this.entity.getAddEntityPacket(this);
+         broadcast.accept(packet);
+         if (this.trackedDataValues != null) {
+diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+index c8e84f3082684cc4505941600507f45b1a6f6c35..dfd79eee75775f701ad0fa40770b5ae7bf7adf96 100644
+--- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
++++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
+@@ -1977,6 +1977,13 @@ public class ServerGamePacketListenerImpl
+         }
+ 
+         this.player.teleportSetPosition(destination, relatives);
++        // Paper start - Sync entity tracker on teleport - riders move with the player now, as on its next tick; their old chunk may stop ticking first
++        if (this.player.valid) { // not while changing level: a rider kept by a cancelled dismount is still in the old one
++            for (final net.minecraft.world.entity.Entity passenger : this.player.getIndirectPassengers()) {
++                passenger.getVehicle().positionRider(passenger);
++            }
++        }
++        // Paper end - Sync entity tracker on teleport
+         this.awaitingPositionFromClient = this.player.position();
+         // CraftBukkit start - update last location
+         this.lastPosX = this.awaitingPositionFromClient.x;
+diff --git a/net/minecraft/world/entity/Entity.java b/net/minecraft/world/entity/Entity.java
+index a8fe1ff17461cf2ba25f4b2aa508319d71557dbc..8c1ab6bb8b03ecba4ee26544e583fd391e0c5731 100644
+--- a/net/minecraft/world/entity/Entity.java
++++ b/net/minecraft/world/entity/Entity.java
+@@ -4394,6 +4394,13 @@ public abstract class Entity
+                     ClientboundTeleportEntityPacket.teleport(this.getId(), PositionMoveRotation.of(this), Set.of(), this.onGround),
+                     playerx -> !passengers.contains(playerx)
+                 );
++        // Paper start - Sync entity tracker on teleport
++        } else {
++            final net.minecraft.server.level.ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity)this).moonrise$getTrackedEntity();
++            if (tracker != null) {
++                tracker.serverEntity.onTeleport();
++            }
++        // Paper end - Sync entity tracker on teleport
+         }
+     }
+ 

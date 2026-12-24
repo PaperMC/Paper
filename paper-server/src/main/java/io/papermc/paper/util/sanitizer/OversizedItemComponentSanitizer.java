@@ -9,12 +9,16 @@ import io.papermc.paper.util.SafeAutoClosable;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
@@ -32,7 +36,8 @@ public final class OversizedItemComponentSanitizer {
     public static final Codec<ChargedProjectiles> CHARGED_PROJECTILES = codec(ChargedProjectiles.CODEC, OversizedItemComponentSanitizer::sanitizeChargedProjectiles);
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemContainerContents> CONTAINER_STREAM = codec(ItemContainerContents.STREAM_CODEC, OversizedItemComponentSanitizer::sanitizeItemContainerContents);
     public static final Codec<ItemContainerContents> CONTAINER = codec(ItemContainerContents.CODEC, OversizedItemComponentSanitizer::sanitizeItemContainerContents);
-    public static final Codec<BundleContents> BUNDLE_CONTENTS = new Codec<>() {
+    public static final Codec<BundleContents> BUNDLE_CONTENTS = new BundleContentsCodec();
+    static class BundleContentsCodec implements Codec<BundleContents>, ObfuscationDependantCodec {
 
         @Override
         public <T> DataResult<Pair<BundleContents, T>> decode(final DynamicOps<T> ops, final T input) {
@@ -51,7 +56,8 @@ public final class OversizedItemComponentSanitizer {
             }
         }
     };
-    public static final StreamCodec<RegistryFriendlyByteBuf, BundleContents> BUNDLE_CONTENTS_STREAM = new StreamCodec<>() {
+    public static final StreamCodec<RegistryFriendlyByteBuf, BundleContents> BUNDLE_CONTENTS_STREAM = new BundleContentsStreamCodec();
+    static class BundleContentsStreamCodec implements StreamCodec<RegistryFriendlyByteBuf, BundleContents>, ObfuscationDependantCodec {
         @Override
         public BundleContents decode(final RegistryFriendlyByteBuf buffer) {
             return BundleContents.STREAM_CODEC.decode(buffer);
@@ -96,6 +102,20 @@ public final class OversizedItemComponentSanitizer {
             return contents;
         }
         return ItemContainerContents.EMPTY;
+    }
+
+    /**
+     * Resends an item that is too large for its owner without its contents.
+     *
+     * @return false if there is nothing to strip
+     */
+    public static boolean resendWithoutContents(final Connection connection, final ItemStack itemStack, final Function<ItemStack, Packet<?>> packet) {
+        final ItemStack stripped = itemStack.copy();
+        if (stripped.remove(DataComponents.CONTAINER) == null & stripped.remove(DataComponents.BUNDLE_CONTENTS) == null) {
+            return false;
+        }
+        connection.send(packet.apply(stripped));
+        return true;
     }
 
     // Although bundles no longer change their size based on fullness, fullness is exposed in item models.

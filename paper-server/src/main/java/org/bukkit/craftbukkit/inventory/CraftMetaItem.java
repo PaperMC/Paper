@@ -57,8 +57,10 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtException;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.ReportedNbtException;
 import net.minecraft.nbt.SnbtPrinterTagVisitor;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -386,7 +388,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
 
         this.repairCost = meta.repairCost;
         if (meta.tooltipDisplay != null) {
-            this.tooltipDisplay = new TooltipDisplay(meta.tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(meta.tooltipDisplay.hiddenComponents()));
+            this.tooltipDisplay = new TooltipDisplay(meta.tooltipDisplay.splitLines(), meta.tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(meta.tooltipDisplay.hiddenComponents()));
         }
         this.tooltipStyle = meta.tooltipStyle;
         this.itemModel = meta.itemModel;
@@ -466,7 +468,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
         });
 
         getOrEmpty(patch, CraftMetaItem.TOOLTIP_DISPLAY).ifPresent((tooltipDisplay) -> {
-            this.tooltipDisplay = new TooltipDisplay(tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(tooltipDisplay.hiddenComponents()));
+            this.tooltipDisplay = new TooltipDisplay(tooltipDisplay.splitLines(), tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(tooltipDisplay.hiddenComponents()));
         });
 
         getOrEmpty(patch, CraftMetaItem.TOOLTIP_STYLE).ifPresent((tooltipStyle) -> {
@@ -754,7 +756,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
             try {
                 CompoundTag internalTag = NbtIo.readCompressed(buf, NbtAccounter.unlimitedHeap());
                 this.deserializeInternal(internalTag, map);
-            } catch (IOException ex) {
+            } catch (IOException | ReportedNbtException | NbtException ex) {
                 LOGGER.error("Failed to read internal tag from object", ex);
             }
         }
@@ -783,7 +785,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
                         this.removedTags.add(key);
                     }
                 }
-            } catch (IOException ex) {
+            } catch (IOException | ReportedNbtException | NbtException ex) {
                 LOGGER.error("Failed to read unhandled tag for item", ex);
             }
         }
@@ -813,7 +815,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
             ByteArrayInputStream buf = new ByteArrayInputStream(Base64.getDecoder().decode(custom));
             try {
                 this.customTag = NbtIo.readCompressed(buf, NbtAccounter.unlimitedHeap());
-            } catch (IOException ex) {
+            } catch (IOException | ReportedNbtException | NbtException ex) {
                 LOGGER.error("Failed to read custom tag for item", ex);
             }
         }
@@ -977,7 +979,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
         }
 
         if (this.tooltipDisplay != null) {
-            tag.put(CraftMetaItem.TOOLTIP_DISPLAY, new TooltipDisplay(this.tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(this.tooltipDisplay.hiddenComponents())));
+            tag.put(CraftMetaItem.TOOLTIP_DISPLAY, new TooltipDisplay(this.tooltipDisplay.splitLines(), this.tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(this.tooltipDisplay.hiddenComponents())));
         }
 
         if (this.hasTooltipStyle()) {
@@ -1309,7 +1311,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
     @Override
     public void addItemFlags(ItemFlag... hideFlags) {
         if (this.tooltipDisplay == null) {
-            this.tooltipDisplay = new TooltipDisplay(false, new ReferenceLinkedOpenHashSet<>());
+            this.tooltipDisplay = new TooltipDisplay(true, false, new ReferenceLinkedOpenHashSet<>());
         }
         for (ItemFlag f : hideFlags) {
             this.tooltipDisplay.hiddenComponents().addAll(ITEM_FLAG_EQUIVALENTS.get(f));
@@ -1487,9 +1489,9 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
     @Override
     public void setHideTooltip(boolean hideTooltip) {
         if (this.tooltipDisplay == null) {
-            this.tooltipDisplay = new TooltipDisplay(hideTooltip, new ReferenceLinkedOpenHashSet<>());
+            this.tooltipDisplay = new TooltipDisplay(true, hideTooltip, new ReferenceLinkedOpenHashSet<>());
         } else {
-            this.tooltipDisplay = new TooltipDisplay(hideTooltip, this.tooltipDisplay.hiddenComponents());
+            this.tooltipDisplay = new TooltipDisplay(this.tooltipDisplay.splitLines(), hideTooltip, this.tooltipDisplay.hiddenComponents());
         }
     }
 
@@ -2105,7 +2107,7 @@ public class CraftMetaItem implements ItemMeta, Damageable, Repairable, BlockDat
             clone.removedTags = Sets.newHashSet(this.removedTags);
             clone.persistentDataContainer = new CraftPersistentDataContainer(this.persistentDataContainer.getTagsCloned(), CraftMetaItem.DATA_TYPE_REGISTRY); // Paper - deep clone NBT tags
             if (this.tooltipDisplay != null) {
-                clone.tooltipDisplay = new TooltipDisplay(this.tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(this.tooltipDisplay.hiddenComponents()));
+                clone.tooltipDisplay = new TooltipDisplay(this.tooltipDisplay.splitLines(), this.tooltipDisplay.hideTooltip(), new ReferenceLinkedOpenHashSet<>(this.tooltipDisplay.hiddenComponents()));
             }
             clone.tooltipStyle = this.tooltipStyle;
             clone.itemModel = this.itemModel;

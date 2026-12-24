@@ -1,9 +1,9 @@
 package io.papermc.paper.loot.number;
 
+import io.papermc.paper.loot.PaperLootContext;
 import java.util.Optional;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
-import org.bukkit.craftbukkit.CraftLootContext;
 import org.bukkit.craftbukkit.util.Handleable;
 import org.bukkit.loot.LootContext;
 
@@ -13,7 +13,7 @@ public record PaperResolvableInt(
 
     @Override
     public int resolve(final LootContext context, final int defaultValue) {
-        LootParams lootParams = CraftLootContext.createLootParams(context, LootContextParamSets.ALL_PARAMS_OPTIONAL, false);
+        LootParams lootParams = PaperLootContext.toVanilla(context, LootContextParamSets.ALL_PARAMS_OPTIONAL);
         net.minecraft.world.level.storage.loot.LootContext vanillaContext = new net.minecraft.world.level.storage.loot.LootContext.Builder(lootParams).create(Optional.empty());
         return this.impl.get(vanillaContext, defaultValue);
     }
