@@ -1,6 +1,6 @@
 --- a/net/minecraft/network/chat/contents/TranslatableContents.java
 +++ b/net/minecraft/network/chat/contents/TranslatableContents.java
-@@ -177,6 +_,16 @@
+@@ -177,6 +_,17 @@
  
      @Override
      public <T> Optional<T> visitUnbounded(final FormattedText.ContentConsumer<T> output) {
@@ -13,11 +13,12 @@
 +    }
 +
 +    private <T> Optional<T> visitUnbounded(final TranslatableContentConsumer<T> output) {
++        output.enterNested(); // Make sure to count empty contents
 +        // Paper end - Count visited parts
          this.decompose();
          int decomposedPartsSize = this.decomposedParts.size();
  
-@@ -189,6 +_,27 @@
+@@ -189,6 +_,37 @@
  
          return Optional.empty();
      }
@@ -28,9 +29,19 @@
 +
 +        private final FormattedText.ContentConsumer<T> visitor;
 +        private int visited;
++        private int nested;
 +
 +        private TranslatableContentConsumer(final FormattedText.ContentConsumer<T> visitor) {
 +            this.visitor = visitor;
++        }
++
++        private void enterNested() {
++            if (this.nested++ > 256) {
++                throw NESTED_TOO_LONG;
++            }
++            if (this.visitor instanceof TranslatableContentConsumer<T> parent) {
++                parent.enterNested();
++            }
 +        }
 +
 +        @Override

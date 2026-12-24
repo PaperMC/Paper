@@ -81,3 +81,30 @@
          this.setChanged();
      }
  
+@@ -257,8 +_,16 @@
+         this.setTheItem(this.item);
+     }
+ 
+-    private void advancePlaylist(final Container container, final int newPosition) {
++    private void advancePlaylist(final Container container, final int newPosition, final boolean replayCurrentSongOtherwise) { // Paper - Add JukeboxPlaylistAdvanceEvent
+         ItemStack recordItem = container.getItem(newPosition);
++        // Paper start - Add JukeboxPlaylistAdvanceEvent
++        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callJukeboxPlaylistAdvanceEvent(this, container, newPosition, recordItem)) {
++            if (replayCurrentSongOtherwise) {
++                this.replayCurrentSong();
++            }
++            return;
++        }
++        // Paper end - Add JukeboxPlaylistAdvanceEvent
+         container.setItem(newPosition, this.getTheItem());
+         this.setTheItem(recordItem);
+     }
+@@ -267,7 +_,7 @@
+         if (this.level.getBlockEntity(this.worldPosition.above()) instanceof Container container) {
+             this.playlistPosition = findNextPlaylistPosition(container, this.playlistPosition.orElse(-1));
+             this.playlistPosition
+-                .ifPresentOrElse(newPosition -> this.advancePlaylist(container, newPosition), replayCurrentSongOtherwise ? this::replayCurrentSong : () -> {});
++                .ifPresentOrElse(newPosition -> this.advancePlaylist(container, newPosition, replayCurrentSongOtherwise), replayCurrentSongOtherwise ? this::replayCurrentSong : () -> {}); // Paper - Add JukeboxPlaylistAdvanceEvent
+         }
+     }
+ 

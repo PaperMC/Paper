@@ -2,59 +2,73 @@ package io.papermc.paper.console;
 
 import com.destroystokyo.paper.event.server.AsyncTabCompleteEvent;
 import com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion;
-import com.google.common.base.Suppliers;
-import com.mojang.brigadier.CommandDispatcher;
-import com.mojang.brigadier.ParseResults;
 import com.mojang.brigadier.StringReader;
+import com.mojang.brigadier.context.StringRange;
 import com.mojang.brigadier.suggestion.Suggestion;
+import com.mojang.brigadier.suggestion.Suggestions;
+import com.mojang.logging.LogUtils;
 import io.papermc.paper.adventure.PaperAdventure;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
-import java.util.function.Function;
-import java.util.function.Supplier;
-import io.papermc.paper.command.brigadier.CommandSourceStackSuggestionContext;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 import net.kyori.adventure.text.Component;
-import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.SuggestionBox;
 import net.minecraft.network.chat.ComponentUtils;
-import net.minecraft.server.dedicated.DedicatedServer;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.checker.nullness.qual.Nullable;
 import org.jline.reader.Candidate;
 import org.jline.reader.LineReader;
 import org.jline.reader.ParsedLine;
+import org.slf4j.Logger;
 
 import static com.destroystokyo.paper.event.server.AsyncTabCompleteEvent.Completion.completion;
 
 public final class BrigadierCommandCompleter {
-    private final Supplier<CommandSourceStack> commandSourceStack;
-    private final DedicatedServer server;
+    public static final long COMPLETION_TIMEOUT_SECONDS = 5;
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Suggestions EMPTY_SUGGESTIONS = new Suggestions(StringRange.at(0), List.of());
+    private final ConsoleCommandView view;
 
-    public BrigadierCommandCompleter(final @NonNull DedicatedServer server) {
-        this.server = server;
-        this.commandSourceStack = Suppliers.memoize(this.server::createCommandSourceStack);
+    public BrigadierCommandCompleter(final @NonNull ConsoleCommandView view) {
+        this.view = view;
     }
 
     public void complete(final @NonNull LineReader reader, final @NonNull ParsedLine line, final @NonNull List<Candidate> candidates, final @NonNull List<Completion> existing) {
-        //noinspection ConstantConditions
-        if (this.server.overworld() == null) { // check if overworld is null, as worlds haven't been loaded yet
-            return;
-        } else if (!io.papermc.paper.configuration.GlobalConfiguration.get().console.enableBrigadierCompletions) {
+        if (!io.papermc.paper.configuration.GlobalConfiguration.get().console.enableBrigadierCompletions) {
             this.addCandidates(candidates, Collections.emptyList(), existing, new ParseContext(line.line(), 0));
             return;
         }
-        final SuggestionBox dispatcher = this.server.getCommands().suggestionBox();
-        final SuggestionBox.Result results = dispatcher.parse(new StringReader(line.line()), CommandSourceStackSuggestionContext.from(null, this.commandSourceStack.get()));
+        final SuggestionBox.Result results = this.view.parse(new StringReader(line.line()));
+        if (results == null) { // worlds haven't been loaded yet
+            return;
+        }
         this.addCandidates(
             candidates,
-            CompletableFuture.supplyAsync(() -> results.computeSuggestions(line.cursor()), this.server::scheduleOnMain)
-                .thenCompose(Function.identity())
-                .join()
-                .getList(),
+            awaitSuggestions(results.computeSuggestions(line.cursor())).getList(),
             existing,
             new ParseContext(line.line(), results.parseResults().getContext().findSuggestionContext(line.cursor()).startPos)
         );
+    }
+
+    /**
+     * Most suggestions complete immediately from the console's snapshot; only those needing the server (server-only
+     * suggestion providers, objectives) wait on the server thread, so a stalled server can't block the console forever.
+     */
+    private static Suggestions awaitSuggestions(final CompletableFuture<Suggestions> future) {
+        try {
+            return future.get(COMPLETION_TIMEOUT_SECONDS, TimeUnit.SECONDS);
+        } catch (final TimeoutException e) {
+            future.cancel(false);
+            LOGGER.warn("Timed out computing command completions after {} seconds", COMPLETION_TIMEOUT_SECONDS);
+        } catch (final InterruptedException e) {
+            Thread.currentThread().interrupt();
+        } catch (final ExecutionException e) {
+            LOGGER.warn("Failed to compute command completions", e.getCause());
+        }
+        return EMPTY_SUGGESTIONS;
     }
 
     private void addCandidates(

@@ -149,7 +149,13 @@ public final class LegacySpigotConfig {
             .addAction(messages("restart"), move(miniMessage(), messages("kick", "restart")))
             // players.disable-saving
             // advancements.disable-saving
-            // advancements.disabled
+            .addAction(path("advancements", "disabled"), (path, value) -> {
+                // Spigot read this with getList, which fell back to the default for anything that isn't a list (e.g. an empty map)
+                if (!value.isList()) {
+                    value.raw(null);
+                }
+                return null;
+            })
             // stats.disable-saving
             .addAction(path("stats", "forced-stats"), rename("forced-custom-stat-values"))
             // settings
