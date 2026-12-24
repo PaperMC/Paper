@@ -470,6 +470,8 @@ public class WorldConfiguration extends ConfigurationPart {
             public boolean ironGolemsCanSpawnInAir = false;
             @Comment("Determines whether spawner mobs and other misc mobs are counted towards the global mob limit.")
             public boolean countAllMobsForSpawning = false;
+            @Comment("Determines whether endermen holding blocks are counted towards the global mob limit.")
+            public boolean countEndermenHoldingBlocksForSpawning = false;
             @Comment("""
                 When set to `default`, the Vanilla default will be used (=0). Set to 15 or greater to revert to pre-1.18
                 behavior.""")
