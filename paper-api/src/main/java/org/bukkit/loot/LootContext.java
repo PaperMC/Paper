@@ -199,14 +199,14 @@ public final class LootContext {
     }
 
     /**
- * Creates a new Builder instance to facilitate easy
- * creation of {@linkplain LootContext}s.
- *
- * @param world the world the LootContext should use
- */
-public static Builder builder(final World world) {
-    return new Builder(world);
-}
+     * Creates a new Builder instance to facilitate easy
+     * creation of {@linkplain LootContext}s.
+     *
+     * @param world the world the LootContext should use
+     */
+    public static Builder builder(final World world) {
+        return new Builder(world);
+    }
 
     /**
      * Utility class to make building {@link LootContext} easier. The only
