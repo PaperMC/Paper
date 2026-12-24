@@ -10,6 +10,26 @@
      private @Nullable Vec3 startingToFallPosition;
      private @Nullable Vec3 enteredNetherPosition;
      private @Nullable Vec3 enteredLavaOnVehiclePosition;
+@@ -302,6 +_,19 @@
+                 }
+             );
+ 
++        // Paper start - Cache large components separately, so that small ones don't evict them
++        private static final Set<net.minecraft.core.component.DataComponentType<?>> LARGE_COMPONENTS = Set.of(
++            DataComponents.CONTAINER, DataComponents.BUNDLE_CONTENTS, DataComponents.CHARGED_PROJECTILES,
++            DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.WRITTEN_BOOK_CONTENT,
++            DataComponents.BLOCK_ENTITY_DATA, DataComponents.ENTITY_DATA, DataComponents.CUSTOM_DATA
++        );
++        private final LoadingCache<TypedDataComponent<?>, Integer> largeCache = CacheBuilder.newBuilder().maximumSize(256L).build(CacheLoader.from(this.cache::getUnchecked));
++
++        private Integer hash(final TypedDataComponent<?> component) {
++            return (LARGE_COMPONENTS.contains(component.type()) ? this.largeCache : this.cache).getUnchecked(component);
++        }
++        // Paper end - Cache large components separately, so that small ones don't evict them
++
+         @Override
+         public void sendInitialData(final AbstractContainerMenu container, final List<ItemStack> slotItems, final ItemStack carriedItem, final int[] dataSlots) {
+             ServerPlayer.this.connection
 @@ -312,6 +_,13 @@
              }
          }
@@ -24,6 +44,15 @@
          @Override
          public void sendSlotChange(final AbstractContainerMenu container, final int slotIndex, final ItemStack itemStack) {
              ServerPlayer.this.connection.send(new ClientboundContainerSetSlotPacket(container.containerId, container.incrementStateId(), slotIndex, itemStack));
+@@ -333,7 +_,7 @@
+ 
+         @Override
+         public RemoteSlot createSlot() {
+-            return new RemoteSlot.Synchronized(this.cache::getUnchecked);
++            return new RemoteSlot.Synchronized(this::hash); // Paper - Cache large components separately, so that small ones don't evict them
+         }
+     };
+     private final ContainerListener containerListener = new ContainerListener() {
 @@ -347,6 +_,32 @@
              }
          }
@@ -240,7 +269,7 @@
 +            this.containerUpdateDelay = this.level().paperConfig().tickRates.containerUpdate;
 +        }
 +        // Paper end - Configurable container update tick rate
-+        if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValid(this))) { // Paper - Prevent opening inventories when frozen
++        if (this.containerMenu != this.inventoryMenu && (this.isImmobile() || !this.containerMenu.stillValidWithApi(this))) { // Paper - Prevent opening inventories when frozen; InventoryViewBuilder#validator
 +            this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
              this.containerMenu = this.inventoryMenu;
          }
@@ -252,8 +281,9 @@
 -            if (!this.isSpectator() || !this.touchingUnloadedChunk()) {
 +            if (this.valid && (!this.isSpectator() || !this.touchingUnloadedChunk())) { // Paper - don't tick dead players that are not in the world currently (pending respawn)
                  super.tick();
-                 if (!this.containerMenu.stillValid(this)) {
+-                if (!this.containerMenu.stillValid(this)) {
 -                    this.closeContainer();
++                if (!this.containerMenu.stillValidWithApi(this)) { // Paper - InventoryViewBuilder#validator
 +                    this.closeContainer(org.bukkit.event.inventory.InventoryCloseEvent.Reason.CANT_USE); // Paper - Inventory close reason
                      this.containerMenu = this.inventoryMenu;
                  }
@@ -769,7 +799,7 @@
 +        if (this.portalProcess != null && this.portalProcess.isSamePortal(((net.minecraft.world.level.block.EndGatewayBlock) net.minecraft.world.level.block.Blocks.END_GATEWAY)) && this.level().getBlockEntity(this.portalProcess.getEntryPosition()) instanceof net.minecraft.world.level.block.entity.TheEndGatewayBlockEntity theEndGatewayBlockEntity) {
 +            tpEvent = new com.destroystokyo.paper.event.player.PlayerTeleportEndGatewayEvent(this.getBukkitEntity(), enter, exit.clone(), new org.bukkit.craftbukkit.block.CraftEndGateway(this.level().getWorld(), theEndGatewayBlockEntity, true));
 +        } else {
-+            tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause());
++            tpEvent = new org.bukkit.event.player.PlayerTeleportEvent(this.getBukkitEntity(), enter, exit.clone(), transition.cause(), org.bukkit.craftbukkit.entity.CraftEntity.relativesToAPI(transition.relatives())); // Paper - Teleport API
 +        }
 +        // Paper end - gateway-specific teleport event
 +        org.bukkit.Bukkit.getServer().getPluginManager().callEvent(tpEvent);

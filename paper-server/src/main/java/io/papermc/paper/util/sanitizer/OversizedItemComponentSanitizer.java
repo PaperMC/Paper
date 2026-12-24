@@ -9,12 +9,16 @@ import io.papermc.paper.util.SafeAutoClosable;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.BundleContents;
@@ -98,6 +102,20 @@ public final class OversizedItemComponentSanitizer {
             return contents;
         }
         return ItemContainerContents.EMPTY;
+    }
+
+    /**
+     * Resends an item that is too large for its owner without its contents.
+     *
+     * @return false if there is nothing to strip
+     */
+    public static boolean resendWithoutContents(final Connection connection, final ItemStack itemStack, final Function<ItemStack, Packet<?>> packet) {
+        final ItemStack stripped = itemStack.copy();
+        if (stripped.remove(DataComponents.CONTAINER) == null & stripped.remove(DataComponents.BUNDLE_CONTENTS) == null) {
+            return false;
+        }
+        connection.send(packet.apply(stripped));
+        return true;
     }
 
     // Although bundles no longer change their size based on fullness, fullness is exposed in item models.

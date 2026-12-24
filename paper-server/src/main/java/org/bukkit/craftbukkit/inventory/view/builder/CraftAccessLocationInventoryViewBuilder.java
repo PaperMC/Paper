@@ -20,6 +20,11 @@ public class CraftAccessLocationInventoryViewBuilder<V extends InventoryView> ex
         this.block = block;
     }
 
+    private CraftAccessLocationInventoryViewBuilder(final CraftAccessLocationInventoryViewBuilder<V> other) {
+        super(other);
+        this.block = other.block;
+    }
+
     @Override
     protected AbstractContainerMenu buildContainer(final ServerPlayer player) {
         final BlockState effectiveBlockState;
@@ -42,11 +47,6 @@ public class CraftAccessLocationInventoryViewBuilder<V extends InventoryView> ex
 
     @Override
     public LocationInventoryViewBuilder<V> copy() {
-        final CraftAccessLocationInventoryViewBuilder<V> copy = new CraftAccessLocationInventoryViewBuilder<>(this.handle, this.block);
-        copy.world = super.world;
-        copy.position = super.position;
-        copy.checkReachable = super.checkReachable;
-        copy.title = title;
-        return copy;
+        return new CraftAccessLocationInventoryViewBuilder<>(this);
     }
 }

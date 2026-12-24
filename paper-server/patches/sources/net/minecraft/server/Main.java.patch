@@ -12,7 +12,7 @@
          OptionParser parser = new OptionParser();
          OptionSpec<Void> nogui = parser.accepts("nogui");
          OptionSpec<Void> initSettings = parser.accepts("initSettings", "Initializes 'server.properties' and 'eula.txt', then quits");
-@@ -93,43 +_,88 @@
+@@ -93,43 +_,102 @@
                  parser.printHelpOn(System.err);
                  return;
              }
@@ -50,19 +50,37 @@
              Path eulaFile = Paths.get("eula.txt");
              Eula eula = new Eula(eulaFile);
 -            if (options.has(initSettings)) {
+-                LOGGER.info("Initialized '{}' and '{}'", settingsFile.toAbsolutePath(), eulaFile.toAbsolutePath());
+-                return;
+-            }
+-
+-            if (!eula.hasAgreedToEULA()) {
 +            if (options.has("initSettings")) { // CraftBukkit
-+                // CraftBukkit start - SPIGOT-5761: Create commands.yml if not present
++                // Paper start - also create commands.yml and the Paper configuration files with the initSettings option
 +                File commandFile = (File) options.valueOf("commands-settings");
 +                org.bukkit.configuration.file.YamlConfiguration commandsConfiguration = org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(commandFile);
 +                commandsConfiguration.options().copyDefaults(true);
 +                commandsConfiguration.setDefaults(org.bukkit.configuration.file.YamlConfiguration.loadConfiguration(new java.io.InputStreamReader(Main.class.getClassLoader().getResourceAsStream("configurations/commands.yml"), java.nio.charset.StandardCharsets.UTF_8)));
 +                commandsConfiguration.save(commandFile);
-+                // CraftBukkit end
-                 LOGGER.info("Initialized '{}' and '{}'", settingsFile.toAbsolutePath(), eulaFile.toAbsolutePath());
-                 return;
-             }
- 
--            if (!eula.hasAgreedToEULA()) {
++
++                final net.minecraft.core.RegistryAccess registries = io.papermc.paper.configuration.StandaloneRegistries.load();
++                final Path paperConfigDirectory = ((File) options.valueOf("paper-settings-directory")).toPath();
++                io.papermc.paper.configuration.PaperConfigurations.setup(paperConfigDirectory).generateMissingConfigurations(registries, io.papermc.paper.configuration.transformation.ServerPropertiesAccess.of(settings, registries, options));
++                LOGGER.info("Initialized '{}', '{}' and '{}'", settingsFile.toAbsolutePath(), eulaFile.toAbsolutePath(), paperConfigDirectory.toAbsolutePath());
++                // Paper end - also create commands.yml and the Paper configuration files with the initSettings option
++                return;
++            }
++
++            // Paper start - export-config-docs option
++            if (options.has("export-config-docs")) {
++                final Path exportDirectory = ((File) options.valueOf("export-config-docs")).toPath();
++                final Path configDirectory = ((File) options.valueOf("paper-settings-directory")).toPath();
++                io.papermc.paper.configuration.PaperConfigurations.setup(configDirectory).exportDocs(io.papermc.paper.configuration.StandaloneRegistries.load(), exportDirectory);
++                LOGGER.info("Exported configuration docs to '{}'", exportDirectory.toAbsolutePath());
++                return;
++            }
++            // Paper end - export-config-docs option
++
 +            // Paper start - eula system property
 +            boolean eulaAgreed = Boolean.getBoolean("com.mojang.eula.agree");
 +            if (eulaAgreed) {

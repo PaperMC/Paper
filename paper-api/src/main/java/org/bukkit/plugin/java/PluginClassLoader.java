@@ -11,11 +11,13 @@ import java.lang.reflect.InvocationTargetException;
 import java.net.MalformedURLException;
 import java.net.URL;
 import java.net.URLClassLoader;
+import java.nio.file.Path;
 import java.security.CodeSigner;
 import java.security.CodeSource;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
@@ -60,7 +62,15 @@ public final class PluginClassLoader extends URLClassLoader implements io.paperm
      */
     @org.jetbrains.annotations.ApiStatus.Internal // Paper
     public PluginClassLoader(@Nullable final ClassLoader parent, @NotNull final PluginDescriptionFile description, @NotNull final File dataFolder, @NotNull final File file, @Nullable ClassLoader libraryLoader, JarFile jarFile, io.papermc.paper.plugin.provider.entrypoint.DependencyContext dependencyContext) throws IOException, InvalidPluginException, MalformedURLException { // Paper - use JarFile provided by SpigotPluginProvider
-        super(file.getName(), new URL[] {file.toURI().toURL()}, parent);
+        this(parent, description, dataFolder, file, libraryLoader, jarFile, dependencyContext, List.of());
+    }
+
+    /**
+     * @hidden
+     */
+    @org.jetbrains.annotations.ApiStatus.Internal
+    public PluginClassLoader(@Nullable final ClassLoader parent, @NotNull final PluginDescriptionFile description, @NotNull final File dataFolder, @NotNull final File file, @Nullable ClassLoader libraryLoader, JarFile jarFile, io.papermc.paper.plugin.provider.entrypoint.DependencyContext dependencyContext, @NotNull List<Path> pluginClasspath) throws IOException, InvalidPluginException, MalformedURLException {
+        super(file.getName(), classpathUrls(file, pluginClasspath), parent);
         this.loader = null; // Paper - pass null into loader field
 
         this.description = description;
@@ -116,6 +126,15 @@ public final class PluginClassLoader extends URLClassLoader implements io.paperm
         } catch (ExceptionInInitializerError | InvocationTargetException ex) {
             throw new InvalidPluginException("Exception initializing main class `" + description.getMain() + "'", ex);
         }
+    }
+
+    private static URL[] classpathUrls(File file, List<Path> pluginClasspath) throws MalformedURLException {
+        URL[] urls = new URL[pluginClasspath.size() + 1];
+        urls[0] = file.toURI().toURL();
+        for (int i = 0; i < pluginClasspath.size(); i++) {
+            urls[i + 1] = pluginClasspath.get(i).toUri().toURL();
+        }
+        return urls;
     }
 
     @Override

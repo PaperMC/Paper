@@ -2,6 +2,7 @@ import io.papermc.fill.model.BuildChannel
 import io.papermc.paperweight.attribute.DevBundleOutput
 import io.papermc.paperweight.util.*
 import java.time.Instant
+import xyz.jpenilla.runpaper.task.RunServer
 
 plugins {
     `java-library`
@@ -10,12 +11,13 @@ plugins {
     id("io.papermc.paperweight.core")
     id("io.papermc.paperweight.paper-checkstyle")
     id("io.papermc.fill.gradle") version "1.0.14"
+    id("xyz.jpenilla.run-paper") version "3.2.0" apply false
 }
 
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.4+build.1")
+    mache("io.papermc:mache:26.4.1+build.1")
     paperclip("io.papermc:paperclip:3.0.4")
 }
 
@@ -91,11 +93,6 @@ if (project.providers.gradleProperty("publishDevBundle").isPresent) {
     }
 }
 
-val log4jPlugins = sourceSets.create("log4jPlugins")
-configurations.named(log4jPlugins.compileClasspathConfigurationName) {
-    extendsFrom(configurations.compileClasspath.get())
-}
-val alsoShade: Configuration = configurations.create("alsoShade")
 
 configurations.consumable("runtimeConfiguration") {
     attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
@@ -121,21 +118,11 @@ dependencies {
     implementation("ca.spottedleaf.leafpile:converter")
     implementation("ca.spottedleaf.leafpile:ioutil")
     implementation("org.jline:jline-terminal-ffm:4.7.1")
-    implementation("net.minecrell:terminalconsoleappender:1.3.0")
+    implementation(platform("io.papermc.pearl:pearl-bom:0.0.2"))
+    implementation("io.papermc.pearl:pearl-console-log4j")
     implementation("net.kyori:adventure-text-serializer-ansi")
 
-    /*
-      Required to add the missing Log4j2Plugins.dat file from log4j-core
-      which has been removed by Mojang. Without it, log4j has to classload
-      all its classes to check if they are plugins.
-      Scanning takes about 1-2 seconds so adding this speeds up the server start.
-     */
-    implementation("org.apache.logging.log4j:log4j-core:2.26.0")
-    log4jPlugins.annotationProcessorConfigurationName("org.apache.logging.log4j:log4j-core:2.26.0") // Needed to generate meta for our Log4j plugins
-    runtimeOnly(log4jPlugins.output)
-    alsoShade(log4jPlugins.output)
-
-    implementation("com.velocitypowered:velocity-native:4.3.2-SNAPSHOT") {
+    implementation("io.papermc.crumple:crumple:1.0.0") {
         isTransitive = false
     }
     implementation("io.netty:netty-codec-haproxy:4.2.19.Final") // Add support for proxy protocol
@@ -203,15 +190,6 @@ tasks.compileTestJava {
     options.compilerArgs.add("-parameters")
 }
 
-tasks.named<JavaCompile>(log4jPlugins.compileJavaTaskName) {
-    options.compilerArgs.addAll(
-        listOf(
-            "-Alog4j.graalvm.groupId=${project.group}",
-            "-Alog4j.graalvm.artifactId=${project.name}"
-        )
-    )
-}
-
 // Bump compile tasks to 1GB memory to avoid OOMs
 tasks.withType<JavaCompile>().configureEach {
     options.forkOptions.memoryMaximumSize = "1G"
@@ -224,20 +202,6 @@ val scanJarForBadCalls = tasks.register<io.papermc.paperweight.tasks.ScanJarForB
 }
 tasks.check {
     dependsOn(scanJarForBadCalls)
-}
-
-// Use TCA for console improvements
-tasks.jar {
-    val archiveOperations = services.archiveOperations
-    from(alsoShade.elements.map {
-        it.map { f ->
-            if (f.asFile.isFile) {
-                archiveOperations.zipTree(f.asFile)
-            } else {
-                f.asFile
-            }
-        }
-    })
 }
 
 tasks.test {
@@ -280,14 +244,12 @@ sourceSets {
 
 fun TaskContainer.registerRunTask(
     name: String,
-    block: JavaExec.() -> Unit
-): TaskProvider<JavaExec> = register<JavaExec>(name) {
+    block: RunServer.() -> Unit
+): TaskProvider<RunServer> = register<RunServer>(name) {
     group = "runs"
+    version.set(paperweight.minecraftVersion)
     mainClass.set("org.bukkit.craftbukkit.Main")
-    standardInput = System.`in`
-    workingDir = rootProject.layout.projectDirectory
-        .dir(providers.gradleProperty("paper.runWorkDir").getOrElse("run"))
-        .asFile
+    runDirectory.set(rootProject.layout.projectDirectory.dir(providers.gradleProperty("paper.runWorkDir").getOrElse("run")))
     javaLauncher.set(project.javaToolchains.launcherFor {
         languageVersion.set(JavaLanguageVersion.of(25))
         @Suppress("UnstableApiUsage")
@@ -296,16 +258,12 @@ fun TaskContainer.registerRunTask(
     jvmArgs("-XX:+AllowEnhancedClassRedefinition", "--enable-native-access=ALL-UNNAMED")
 
     if (rootProject.childProjects["test-plugin"] != null) {
-        val testPluginJar = rootProject.project(":test-plugin").tasks.jar.flatMap { it.archiveFile }
-        inputs.file(testPluginJar)
-        args("-add-plugin=${testPluginJar.get().asFile.absolutePath}")
+        pluginJars(rootProject.project(":test-plugin").tasks.jar.flatMap { it.archiveFile })
     }
 
-    args("--nogui")
     systemProperty("net.kyori.adventure.text.warnWhenLegacyFormattingDetected", true)
-    if (providers.gradleProperty("paper.runDisableWatchdog").getOrElse("false") == "true") {
-        systemProperty("disable.watchdog", true)
-    }
+    // RunServer disables the watchdog by default, but Paper only does when asked
+    systemProperty("disable.watchdog", providers.gradleProperty("paper.runDisableWatchdog").getOrElse("false") == "true")
     systemProperty("io.papermc.paper.suppress.sout.nags", true)
     systemProperty("paper.alwaysPrintWarningState", true)
     systemProperty("paper.maxChatCommandInputSize", 32767)
@@ -317,32 +275,29 @@ fun TaskContainer.registerRunTask(
     minHeapSize = "${memoryGb}G"
     maxHeapSize = "${memoryGb}G"
 
-    doFirst {
-        workingDir.mkdirs()
-    }
-
     block(this)
 }
 
 tasks.registerRunTask("runServer") {
     description = "Spin up a test server from the Mojang mapped server jar"
-    classpath(tasks.jar)
-    classpath(configurations.runtimeClasspath)
+    runClasspath.from(tasks.jar)
+    runClasspath.from(configurations.runtimeClasspath)
 }
 
 tasks.registerRunTask("runDevServer") {
     description = "Spin up a test server without assembling a jar"
-    classpath(sourceSets.main.map { it.runtimeClasspath })
+    runClasspath.from(sourceSets.main.map { it.runtimeClasspath })
+    systemProperty("paper.disableStartupVersionCheck", "")
 }
 
 tasks.registerRunTask("runBundler") {
     description = "Spin up a test server from the Mojang mapped bundler jar"
-    classpath(tasks.createBundlerJar.flatMap { it.outputZip })
+    runClasspath.from(tasks.createBundlerJar.flatMap { it.outputZip })
     mainClass.set(null as String?)
 }
 tasks.registerRunTask("runPaperclip") {
     description = "Spin up a test server from the Mojang mapped Paperclip jar"
-    classpath(tasks.createPaperclipJar.flatMap { it.outputZip })
+    runClasspath.from(tasks.createPaperclipJar.flatMap { it.outputZip })
     mainClass.set(null as String?)
 }
 
