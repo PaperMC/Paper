@@ -484,8 +484,11 @@ Settings that change Vanilla behavior by default should have their Vanilla value
 The Paper project has a `test-plugin` module for easily testing out API changes
 and additions. To use the test plugin, enable it in `test-plugin.settings.gradle.kts`,
 which will be generated after running Gradle at least once. After this, you can edit
-the test plugin, and run a server with the plugin using `./gradlew runDev` (or any
-of the other Paper run tasks).
+the test plugin, and run a server with the plugin using either:
+
+- `./gradlew runDevServer`, or any of the other Paper run tasks.
+- `scripts/run.sh dev`, which runs the server outside of Gradle for a proper console.
+  The other modes are `server`, `bundler` and `paperclip`.
 
 ### Publishing to Maven local (use in external plugins)
 
