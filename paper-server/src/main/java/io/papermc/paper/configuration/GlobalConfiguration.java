@@ -28,6 +28,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.minecraft.commands.functions.MacroFunction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
@@ -379,6 +380,8 @@ public class GlobalConfiguration extends ConfigurationPart {
         public boolean tabCompletion = true;
         @Comment("Hide command block output from the console, regardless of the `command_block_output` game rule.")
         public boolean silentCommandBlockConsole = false;
+        @Comment("The maximum number of macro function cache entries to keep in memory.")
+        public int functionMacroMaxCacheEntries = MacroFunction.MAX_CACHE_ENTRIES;
     }
 
     public Time time;
