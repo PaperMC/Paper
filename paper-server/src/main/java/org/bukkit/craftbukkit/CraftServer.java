@@ -868,13 +868,23 @@ public final class CraftServer implements Server {
             Commands.performCommand(sourceStack, result, command, true);
             return true;
         } catch (CommandException ex) {
-            new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerCommandException(ex, target, sender, args)).callEvent(); // Paper
+            this.callEventOnFailingCommand(command, ex, sender);
             throw ex;
         } catch (Throwable ex) {
-            final String msg = "Unhandled exception executing '" + command + "' in " + target;
-            new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerCommandException(ex, target, sender, args)).callEvent(); // Paper
-            throw new CommandException(msg, ex);
+            CommandException error = new CommandException("Unhandled exception executing '" + command, ex);
+            this.callEventOnFailingCommand(command, error, sender);
+            throw error;
         }
+    }
+
+    private void callEventOnFailingCommand(String command, RuntimeException error, CommandSender sender) {
+        String[] args = org.apache.commons.lang3.StringUtils.split(command, ' '); // fix adjacent spaces (from console/plugins) causing empty array elements
+        if (args.length == 0) {
+            return;
+        }
+
+        Command target = this.commandMap.getCommand(args[0].toLowerCase(java.util.Locale.ENGLISH));
+        new com.destroystokyo.paper.event.server.ServerExceptionEvent(new com.destroystokyo.paper.exception.ServerCommandException(error, target, sender, args)).callEvent();
     }
 
     @Override

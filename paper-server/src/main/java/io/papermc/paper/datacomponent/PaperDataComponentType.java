@@ -188,7 +188,7 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             collector.register(DataComponents.SULFUR_CUBE_CONTENT, wrapper(PaperSulfurCubeContent::new));
             // register(DataComponents.LOCK, wrapper(PaperLockCode::new));
             collector.register(DataComponents.CONTAINER_LOOT, wrapper(PaperSeededContainerLoot::new));
-            collector.register(DataComponents.BREAK_SOUND, CraftSound::minecraftHolderToBukkit, CraftSound::bukkitToMinecraftHolder);
+            collector.register(DataComponents.BREAK_SOUND, registryElement(Registries.SOUND_EVENT));
             collector.register(DataComponents.BLOCKS_ATTACKS, wrapper(PaperBlocksAttacks::new));
             collector.register(DataComponents.PIERCING_WEAPON, wrapper(PaperPiercingWeapon::new));
             collector.register(DataComponents.KINETIC_WEAPON, wrapper(PaperKineticWeapon::new));

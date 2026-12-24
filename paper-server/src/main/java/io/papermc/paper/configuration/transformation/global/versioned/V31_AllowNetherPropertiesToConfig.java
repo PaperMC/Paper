@@ -34,7 +34,7 @@ public final class V31_AllowNetherPropertiesToConfig implements ContextualTransf
             final String raw = serverProperties.current().properties.getProperty("allow-nether");
             if (raw != null) {
                 final ConfigurationNode node = root.node("misc", "enable-nether");
-                node.set(raw.equals("true"));
+                node.set(Boolean.parseBoolean(raw));
                 serverProperties.update(properties -> properties.remove("allow-nether"));
             }
         };
