@@ -11,6 +11,7 @@ import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.adventure.PaperAdventure;
+import io.papermc.paper.command.brigadier.CommandSourceStackSuggestionContext;
 import io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate;
 import io.papermc.paper.command.brigadier.argument.predicate.ItemStackPredicate;
 import io.papermc.paper.command.brigadier.argument.range.DoubleRangeProvider;
@@ -79,6 +80,7 @@ import net.minecraft.commands.arguments.coordinates.Vec2Argument;
 import net.minecraft.commands.arguments.coordinates.Vec3Argument;
 import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
@@ -459,6 +461,15 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
 
         @Override
         public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
+            if (context.getSource() instanceof final CommandSourceStack stack) {
+                // API suggestion providers are called with the legacy command source stack (see CustomSuggestion#castOrThrow),
+                // but native argument types only accept a suggestion context.
+                @SuppressWarnings("unchecked")
+                final CommandContext<SuggestionContext> suggestionContext = ((CommandContext<SuggestionContext>) context).copyFor(
+                    CommandSourceStackSuggestionContext.from(stack.getBukkitSender(), stack)
+                );
+                return this.nmsBase.listSuggestions(suggestionContext, builder);
+            }
             return this.nmsBase.listSuggestions(context, builder);
         }
 
