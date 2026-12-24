@@ -1,0 +1,35 @@
+--- a/net/minecraft/world/level/block/BrittleIceBlock.java
++++ b/net/minecraft/world/level/block/BrittleIceBlock.java
+@@ -26,11 +_,11 @@
+         if (level instanceof ServerLevel serverLevel
+             && this.shouldEntityIncreaseCracking(entity, pos, serverLevel)
+             && !serverLevel.getBlockTicks().hasScheduledTick(pos, this)) {
+-            if (this.slightlyMelt(onState, serverLevel, pos)) {
++            if (this.slightlyMelt(onState, serverLevel, pos, entity)) { // Paper - Pass entity who triggered the melting for EntityChangeBlockEvent
+                 this.propagateMelting(serverLevel, pos, serverLevel.getRandom());
+             }
+ 
+-            serverLevel.scheduleTick(pos, this, this.getTickDelay(serverLevel.getRandom()));
++            serverLevel.scheduleTick(pos, this, this.getTickDelay(serverLevel.getRandom(), serverLevel)); // Paper - configurable tick delay
+         }
+     }
+ 
+@@ -45,12 +_,17 @@
+     }
+ 
+     @Override
+-    protected int getTickDelay(final RandomSource random) {
++    protected int getTickDelay(final RandomSource random, final ServerLevel serverLevel) { // Paper - configurable tick delay
+         return 24;
+     }
+ 
+     @Override
+     protected void melt(final BlockState state, final Level level, final BlockPos pos) {
++        // Paper start - call BlockFadeEvent
++        if (org.bukkit.craftbukkit.event.CraftEventFactory.callBlockFadeEvent(level, pos, this.meltsInto()).isCancelled()) {
++            return;
++        }
++        // Paper end - call BlockFadeEvent
+         level.destroyBlock(pos, false);
+     }
+ 

@@ -29,7 +29,6 @@ import org.bukkit.command.defaults.BukkitCommand;
 import org.bukkit.enchantments.Enchantment;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jetbrains.annotations.NotNull;
 
 public final class Registration {
 
@@ -69,7 +68,7 @@ public final class Registration {
                       Commands.argument("pos", ArgumentTypes.finePosition(false))
                           .executes(ctx -> {
                               final FinePositionResolver position = ctx.getArgument("pos", FinePositionResolver.class);
-                              ctx.getSource().sendRichSuccess("Position: <red>" + position.resolve(ctx.getSource()), false);
+                              ctx.getSource().sendRichSuccess("Position: <red>" + position.resolve(ctx.getSource()));
                               return Command.SINGLE_SUCCESS;
                           })
                   ).build()
@@ -77,7 +76,7 @@ public final class Registration {
             // ensure plugin commands override
             commands.register(Commands.literal("tag")
                     .executes(ctx -> {
-                        ctx.getSource().sendRichSuccess("overriden command", false);
+                        ctx.getSource().sendRichSuccess("overriden command");
                         return Command.SINGLE_SUCCESS;
                     })
                     .build(),
@@ -92,7 +91,7 @@ public final class Registration {
                     .then(Commands.literal("sub_command")
                         .requires(source -> source.getSender().hasPermission("testplugin.test"))
                         .executes(ctx -> {
-                            ctx.getSource().sendRichSuccess("<red>root_command <gold>sub_command", false);
+                            ctx.getSource().sendRichSuccess("<red>root_command <gold>sub_command");
                             return Command.SINGLE_SUCCESS;
                         })).build(),
                 null,
@@ -101,17 +100,16 @@ public final class Registration {
 
             commands.register(plugin.getPluginMeta(), "example", "test", Collections.emptyList(), new BasicCommand() {
                 @Override
-                public void execute(@NotNull final CommandSourceStack commandSourceStack, final @NotNull String @NotNull [] args) {
+                public void execute(final CommandSourceStack commandSourceStack, final String[] args) {
                     System.out.println(Arrays.toString(args));
                 }
 
                 @Override
-                public @NotNull Collection<String> suggest(final @NotNull CommandSourceStack commandSourceStack, final @NotNull String @NotNull [] args) {
+                public Collection<String> suggest(final CommandSourceStack commandSourceStack, final String[] args) {
                     System.out.println(Arrays.toString(args));
                     return List.of("apple", "banana");
                 }
             });
-
 
             commands.register(plugin.getPluginMeta(), Commands.literal("water")
                     .requires(source -> {
@@ -136,7 +134,6 @@ public final class Registration {
                 null,
                 Collections.emptyList());
 
-
             ExampleAdminCommand.register(plugin, commands);
         }).priority(10));
     }
@@ -144,14 +141,14 @@ public final class Registration {
     private static void registerLegacyCommands(final JavaPlugin plugin) {
         plugin.getServer().getCommandMap().register("fallback", new BukkitCommand("hi", "cool hi command", "<>", List.of("hialias")) {
             @Override
-            public boolean execute(@NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String[] args) {
+            public boolean execute(CommandSender sender, String commandLabel, String[] args) {
                 sender.sendMessage("hi");
                 return true;
             }
         });
         plugin.getServer().getCommandMap().register("fallback", new BukkitCommand("cooler-command", "cool hi command", "<>", List.of("cooler-command-alias")) {
             @Override
-            public boolean execute(@NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String[] args) {
+            public boolean execute(CommandSender sender, String commandLabel, String[] args) {
                 sender.sendMessage("hi");
                 return true;
             }
@@ -190,8 +187,8 @@ public final class Registration {
                             .then(Commands.argument("allow_inform_admins", BoolArgumentType.bool())
                                 .then(Commands.argument("msg", StringArgumentType.greedyString())
                                         .executes(ctx -> {
-                                            ctx.getSource().sendRichSuccess(
-                                                StringArgumentType.getString(ctx, "msg"),
+                                            ctx.getSource().sendSuccess(
+                                                MiniMessage.miniMessage().deserialize(StringArgumentType.getString(ctx, "msg")),
                                                 BoolArgumentType.getBool(ctx, "allow_inform_admins")
                                             );
                                             return Command.SINGLE_SUCCESS;

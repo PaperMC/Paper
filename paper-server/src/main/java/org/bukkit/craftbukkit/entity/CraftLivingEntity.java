@@ -14,6 +14,7 @@ import java.util.Set;
 import java.util.UUID;
 import net.kyori.adventure.key.Key;
 import net.minecraft.Optionull;
+import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.protocol.game.ClientboundHurtAnimationPacket;
 import net.minecraft.resources.ResourceKey;
@@ -75,6 +76,7 @@ import org.bukkit.entity.EntityCategory;
 import org.bukkit.entity.Fireball;
 import org.bukkit.entity.Firework;
 import org.bukkit.entity.FishHook;
+import org.bukkit.entity.IceBall;
 import org.bukkit.entity.LingeringPotion;
 import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.LlamaSpit;
@@ -561,6 +563,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         if (Snowball.class.isAssignableFrom(projectile)) {
             launch = new net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball(world, this.getHandle(), new net.minecraft.world.item.ItemStack(Items.SNOWBALL));
             ((ThrowableProjectile) launch).shootFromRotation(this.getHandle(), this.getHandle().getXRot(), this.getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemSnowball
+        } else if (IceBall.class.isAssignableFrom(projectile)) {
+            launch = new net.minecraft.world.entity.projectile.throwableitemprojectile.IceBall(world, this.getHandle(), new net.minecraft.world.item.ItemStack(Items.ICE_BALL));
+            ((ThrowableProjectile) launch).shootFromRotation(this.getHandle(), this.getHandle().getXRot(), this.getHandle().getYRot(), 0.0F, net.minecraft.world.item.IceBallItem.PROJECTILE_SHOOT_POWER, 1.0F); // IceBallItem
         } else if (Egg.class.isAssignableFrom(projectile)) {
             launch = new ThrownEgg(world, this.getHandle(), new net.minecraft.world.item.ItemStack(Items.EGG));
             ((ThrowableProjectile) launch).shootFromRotation(this.getHandle(), this.getHandle().getXRot(), this.getHandle().getYRot(), 0.0F, 1.5F, 1.0F); // ItemEgg
@@ -692,18 +697,6 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     }
 
     @Override
-    public boolean getRemoveWhenFarAway() {
-        return this.getHandle() instanceof Mob mob && !mob.isPersistenceRequired();
-    }
-
-    @Override
-    public void setRemoveWhenFarAway(boolean remove) {
-        if (this.getHandle() instanceof Mob mob) {
-            mob.persistenceRequired = !remove;
-        }
-    }
-
-    @Override
     public @NonNull EntityEquipment getEquipment() {
         return this.equipment;
     }
@@ -820,15 +813,26 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
     @Override
     public void swingMainHand() {
         Preconditions.checkState(!this.getHandle().generation, "Cannot swing hand during world generation");
-
-        this.getHandle().swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
+        this.getHandle().swing(InteractionHand.MAIN_HAND, this.getSwingAnimation(InteractionHand.MAIN_HAND), true);
     }
 
     @Override
     public void swingOffHand() {
         Preconditions.checkState(!this.getHandle().generation, "Cannot swing hand during world generation");
+        this.getHandle().swing(InteractionHand.OFF_HAND, this.getSwingAnimation(InteractionHand.OFF_HAND), true);
+    }
 
-        this.getHandle().swing(InteractionHand.OFF_HAND, SwingAnimation.DEFAULT, true);
+    @Override
+    public void swingHand(org.bukkit.inventory.EquipmentSlot hand, io.papermc.paper.datacomponent.item.SwingAnimation swingAnimation) {
+        Preconditions.checkState(!this.getHandle().generation, "Cannot swing hand during world generation");
+        this.getHandle().swing(CraftEquipmentSlot.getHand(hand), ((io.papermc.paper.datacomponent.item.PaperSwingAnimation) swingAnimation).getHandle(), true);
+    }
+
+    private net.minecraft.world.item.component.SwingAnimation getSwingAnimation(InteractionHand hand) {
+        final net.minecraft.world.item.component.SwingAnimation animation = this.getHandle()
+            .getItemInHand(hand)
+            .get(net.minecraft.core.component.DataComponents.ATTACK_ANIMATION);
+        return animation != null ? animation : SwingAnimation.DEFAULT;
     }
 
     @Override
@@ -930,10 +934,9 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         SoundEvent soundeffect = SoundEvents.GENERIC_DRINK.value();
 
         if (consumable != null) {
-            if (this.getHandle() instanceof Consumable.OverrideConsumeSound consumable_b) {
-                soundeffect = consumable_b.getConsumeSound(nms);
-            } else {
-                soundeffect = consumable.sound().value();
+            final Optional<Holder<SoundEvent>> consumingSound = consumable.getConsumingSound(this.getHandle(), nms);
+            if (consumingSound.isPresent()) {
+                soundeffect = consumingSound.get().value();
             }
         }
 

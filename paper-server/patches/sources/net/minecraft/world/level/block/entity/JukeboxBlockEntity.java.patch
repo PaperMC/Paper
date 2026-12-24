@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/level/block/entity/JukeboxBlockEntity.java
 +++ b/net/minecraft/world/level/block/entity/JukeboxBlockEntity.java
-@@ -22,6 +_,44 @@
+@@ -31,6 +_,44 @@
  import net.minecraft.world.ticks.ContainerSingleItem;
  
  public class JukeboxBlockEntity extends BlockEntity implements ContainerSingleItem.BlockContainerSingleItem {
@@ -44,8 +44,8 @@
 +
      public static final String SONG_ITEM_TAG_ID = "RecordItem";
      public static final String TICKS_SINCE_SONG_STARTED_TAG_ID = "ticks_since_song_started";
-     private ItemStack item = ItemStack.EMPTY;
-@@ -114,6 +_,7 @@
+     public static final String PLAYLIST_POSITION = "playlist_position";
+@@ -168,6 +_,7 @@
      @Override
      public void setTheItem(final ItemStack itemStack) {
          this.item = itemStack;
@@ -53,7 +53,7 @@
          boolean itemWasInserted = !this.item.isEmpty();
          Optional<Holder<JukeboxSong>> maybeSong = JukeboxSong.fromStack(this.item);
          this.notifyItemChangedInJukebox(itemWasInserted);
-@@ -133,7 +_,7 @@
+@@ -187,7 +_,7 @@
  
      @Override
      public int getMaxStackSize() {
@@ -62,7 +62,7 @@
      }
  
      @Override
-@@ -157,10 +_,15 @@
+@@ -211,10 +_,15 @@
      }
  
      @VisibleForTesting
@@ -79,5 +79,32 @@
 +        }
 +        // CraftBukkit end
          this.setChanged();
+     }
+ 
+@@ -257,8 +_,16 @@
+         this.setTheItem(this.item);
+     }
+ 
+-    private void advancePlaylist(final Container container, final int newPosition) {
++    private void advancePlaylist(final Container container, final int newPosition, final boolean replayCurrentSongOtherwise) { // Paper - Add JukeboxPlaylistAdvanceEvent
+         ItemStack recordItem = container.getItem(newPosition);
++        // Paper start - Add JukeboxPlaylistAdvanceEvent
++        if (!org.bukkit.craftbukkit.event.CraftEventFactory.callJukeboxPlaylistAdvanceEvent(this, container, newPosition, recordItem)) {
++            if (replayCurrentSongOtherwise) {
++                this.replayCurrentSong();
++            }
++            return;
++        }
++        // Paper end - Add JukeboxPlaylistAdvanceEvent
+         container.setItem(newPosition, this.getTheItem());
+         this.setTheItem(recordItem);
+     }
+@@ -267,7 +_,7 @@
+         if (this.level.getBlockEntity(this.worldPosition.above()) instanceof Container container) {
+             this.playlistPosition = findNextPlaylistPosition(container, this.playlistPosition.orElse(-1));
+             this.playlistPosition
+-                .ifPresentOrElse(newPosition -> this.advancePlaylist(container, newPosition), replayCurrentSongOtherwise ? this::replayCurrentSong : () -> {});
++                .ifPresentOrElse(newPosition -> this.advancePlaylist(container, newPosition, replayCurrentSongOtherwise), replayCurrentSongOtherwise ? this::replayCurrentSong : () -> {}); // Paper - Add JukeboxPlaylistAdvanceEvent
+         }
      }
  
