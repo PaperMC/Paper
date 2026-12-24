@@ -8,7 +8,7 @@
          if (placementState == null) {
              return InteractionResult.FAIL;
          }
-@@ -83,11 +_,35 @@
+@@ -83,11 +_,55 @@
          Player player = updatedPlaceContext.getPlayer();
          ItemStack itemStack = updatedPlaceContext.getItemInHand();
          BlockState placedState = level.getBlockState(pos);
@@ -34,12 +34,32 @@
              placedState.getBlock().setPlacedBy(level, pos, placedState, player, itemStack);
 +            // CraftBukkit start - special case for handling block placement with water lilies, frog spawn and snow buckets
 +            if (player != null && (this instanceof PlaceOnFluidBlockItem || this instanceof SolidBucketItem)) {
-+                org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, pos);
-+                if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
-+                    ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
++                if (this instanceof SolidBucketItem) {
++                    final BlockPos clickedPos = updatedPlaceContext.replacingClickedOnBlock()
++                        ? updatedPlaceContext.getClickedPos()
++                        : updatedPlaceContext.getClickedPos().relative(updatedPlaceContext.getClickedFace().getOpposite());
++                    final org.bukkit.event.player.PlayerBucketEmptyEvent bucketEmptyEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callPlayerBucketEmptyEvent(level, player, pos, clickedPos, updatedPlaceContext.getClickedFace(), itemStack, updatedPlaceContext.getHand());
++                    if (bucketEmptyEvent.isCancelled()) {
++                        ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
++                        player.containerMenu.sendAllDataToRemote(); // SPIGOT-4541
++                        return InteractionResult.FAIL;
++                    }
++                    org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, clickedPos);
++                    if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
++                        ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
 +
-+                    player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
-+                    return InteractionResult.FAIL;
++                        player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
++                        return InteractionResult.FAIL;
++                    }
++                    BucketItem.itemLeftInHandAfterPlayerBucketEmptyEvent = bucketEmptyEvent.getItemStack() != null ? bucketEmptyEvent.getItemStack().equals(org.bukkit.inventory.ItemStack.of(org.bukkit.Material.BUCKET)) ? null : org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(bucketEmptyEvent.getItemStack()) : ItemStack.EMPTY; // Paper - Fix PlayerBucketEmptyEvent result itemstack
++                } else {
++                    org.bukkit.event.block.BlockPlaceEvent placeEvent = org.bukkit.craftbukkit.event.CraftEventFactory.callBlockPlaceEvent((net.minecraft.server.level.ServerLevel) level, player, updatedPlaceContext.getHand(), previousState, pos);
++                    if (placeEvent.isCancelled() || !placeEvent.canBuild()) {
++                        ((org.bukkit.craftbukkit.block.CraftBlockState) previousState).revertPlace(false);
++
++                        player.containerMenu.forceHeldSlot(updatedPlaceContext.getHand());
++                        return InteractionResult.FAIL;
++                    }
 +                }
 +            }
 +            // CraftBukkit end
