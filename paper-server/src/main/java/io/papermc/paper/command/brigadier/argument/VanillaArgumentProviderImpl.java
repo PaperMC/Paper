@@ -4,13 +4,11 @@ import com.destroystokyo.paper.profile.CraftPlayerProfile;
 import com.google.common.collect.ForwardingSet;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Range;
-import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.arguments.ArgumentType;
-import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
-import com.mojang.brigadier.suggestion.Suggestions;
-import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import io.papermc.paper.adventure.PaperAdventure;
+import io.papermc.paper.command.brigadier.argument.narrowing.ParseNarrowingArgumentType;
+import io.papermc.paper.command.brigadier.argument.narrowing.SuggestionNarrowingArgumentType;
 import io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate;
 import io.papermc.paper.command.brigadier.argument.predicate.ItemStackPredicate;
 import io.papermc.paper.command.brigadier.argument.range.DoubleRangeProvider;
@@ -34,12 +32,11 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 import io.papermc.paper.util.MCUtil;
-import java.util.Collection;
+import java.lang.annotation.Native;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
-import java.util.concurrent.CompletableFuture;
 import java.util.function.Function;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
@@ -63,6 +60,7 @@ import net.minecraft.commands.arguments.ObjectiveCriteriaArgument;
 import net.minecraft.commands.arguments.RangeArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
+import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.commands.arguments.StyleArgument;
 import net.minecraft.commands.arguments.TeamColorArgument;
 import net.minecraft.commands.arguments.TemplateMirrorArgument;
@@ -424,7 +422,9 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     }
 
     private <B, C> ArgumentType<C> wrap(final ArgumentType<B> base, final ResultConverter<B, C> converter) {
-        return new NativeWrapperArgumentType<>(base, converter);
+        final NativeWrapperArgumentType<B, C> baseWrap = new SuggestionNarrowingArgumentType<>(new APIToNativeConvertingArgumentType<>(base, converter));
+        if (base instanceof SerializableArgument.ContextfulBrigadierWrapper<B>) return new ParseNarrowingArgumentType<>(baseWrap);
+        return baseWrap;
     }
 
     @FunctionalInterface
@@ -433,38 +433,8 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
         R convert(T type) throws CommandSyntaxException;
     }
 
-    public static final class NativeWrapperArgumentType<M, P> implements ArgumentType<P> {
-
-        private final ArgumentType<M> nmsBase;
-        private final ResultConverter<M, P> converter;
-
-        private NativeWrapperArgumentType(final ArgumentType<M> nmsBase, final ResultConverter<M, P> converter) {
-            this.nmsBase = nmsBase;
-            this.converter = converter;
-        }
-
-        public ArgumentType<M> nativeNmsArgumentType() {
-            return this.nmsBase;
-        }
-
-        @Override
-        public P parse(final StringReader reader) throws CommandSyntaxException {
-            return this.converter.convert(this.nmsBase.parse(reader));
-        }
-
-        @Override
-        public <S> P parse(final StringReader reader, final S source) throws CommandSyntaxException {
-            return this.converter.convert(this.nmsBase.parse(reader, source));
-        }
-
-        @Override
-        public <S> CompletableFuture<Suggestions> listSuggestions(final CommandContext<S> context, final SuggestionsBuilder builder) {
-            return this.nmsBase.listSuggestions(context, builder);
-        }
-
-        @Override
-        public Collection<String> getExamples() {
-            return this.nmsBase.getExamples();
-        }
+    public interface NativeWrapperArgumentType<M, P> extends ArgumentType<P> {
+        ArgumentType<M> nativeNmsArgumentType();
     }
+
 }
