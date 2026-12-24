@@ -22,6 +22,8 @@ public interface ResolvableInt {
     interface Constant extends ResolvableInt {
 
         /**
+         * Gets the constant value.
+         *
          * @return the constant value
          */
         int getValue();

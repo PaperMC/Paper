@@ -22,6 +22,8 @@ public interface ResolvableFloat {
     interface Constant extends ResolvableFloat {
 
         /**
+         * Gets the constant value.
+         *
          * @return the constant value
          */
         float getValue();
