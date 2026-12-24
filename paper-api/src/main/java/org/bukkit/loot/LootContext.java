@@ -255,8 +255,8 @@ public final class LootContext {
         /**
          * Sets a context key with an associated value
          *
-         * @param <T> the value type
-         * @param key the key to set
+         * @param <T>   the value type
+         * @param key   the key to set
          * @param value the value to set
          * @return the builder
          */
