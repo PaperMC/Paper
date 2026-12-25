@@ -186,6 +186,20 @@ public abstract class CraftParticle<D> implements Keyed {
                 }
             };
 
+            BiFunction<NamespacedKey, net.minecraft.core.particles.ParticleType<?>, CraftParticle<?>> bubbleColumnUpFunction = (name, particle) -> new CraftParticle<>(name, particle, Float.class) {
+                @Override
+                public ParticleOptions createParticleParam(Float data) {
+                    return new net.minecraft.core.particles.BubbleColumnUpParticleOptions(data);
+                }
+            };
+
+            BiFunction<NamespacedKey, net.minecraft.core.particles.ParticleType<?>, CraftParticle<?>> currentDownFunction = (name, particle) -> new CraftParticle<>(name, particle, Float.class) {
+                @Override
+                public ParticleOptions createParticleParam(Float data) {
+                    return new net.minecraft.core.particles.WaterCurrentDownParticleOptions(data);
+                }
+            };
+
             BiFunction<NamespacedKey, net.minecraft.core.particles.ParticleType<?>, CraftParticle<?>> integerFunction = (name, particle) -> new CraftParticle<>(name, particle, Integer.class) {
                 @Override
                 public ParticleOptions createParticleParam(Integer data) {
@@ -241,6 +255,8 @@ public abstract class CraftParticle<D> implements Keyed {
             add("vibration", vibrationFunction);
             add("sculk_charge", sculkFunction);
             add("dragon_breath", powerFunction);
+            add("bubble_column_up", bubbleColumnUpFunction);
+            add("current_down", currentDownFunction);
             add("shriek", integerFunction);
             add("block_marker", blockDataFunction);
             add("entity_effect", colorFunction);

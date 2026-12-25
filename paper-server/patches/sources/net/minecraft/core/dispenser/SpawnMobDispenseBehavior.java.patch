@@ -1,0 +1,42 @@
+--- a/net/minecraft/core/dispenser/SpawnMobDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/SpawnMobDispenseBehavior.java
+@@ -28,9 +_,29 @@
+             return DispenseBehavior.DispenseResult.failure();
+         }
+ 
++        // Paper start - block dispense event
++        ItemStack singleDispensed = dispensed.copyWithCount(1);
++        final org.bukkit.inventory.ItemStack eventItemCopy = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleDispensed);
++        final org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(
++            org.bukkit.craftbukkit.block.CraftBlock.at(source.level(), source.pos()),
++            eventItemCopy.clone(),
++            new org.bukkit.util.Vector(0, 0, 0)
++        );
++        if (!event.callEvent()) return DispenseResult.stoppingFailure();
++
++        final boolean shrink = event.getItem().equals(eventItemCopy);
++        if (!shrink) {
++            final ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.unwrap(event.getItem());
++            if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
++
++            type = TypedEntityData.getType(eventStack);
++            if (type == null) return DispenseResult.redispense(eventStack.copy());
++            singleDispensed = eventStack;
++        }
++        // Paper end - block dispense event
+         try {
+             Entity spawned = type.spawn(
+-                source.level(), dispensed, null, source.pos().relative(direction), EntitySpawnReason.DISPENSER, direction != Direction.UP, false
++                source.level(), singleDispensed, null, source.pos().relative(direction), EntitySpawnReason.DISPENSER, direction != Direction.UP, false // Paper - block dispense event - update used item stack
+             );
+             if (spawned == null) {
+                 return DispenseBehavior.DispenseResult.failure();
+@@ -40,7 +_,7 @@
+             return DispenseBehavior.DispenseResult.failure();
+         }
+ 
+-        dispensed.shrink(1);
++        if (shrink) dispensed.shrink(1); // Paper - block dispense event - only shrink if above logic requires it.
+         source.level().gameEvent(null, GameEvent.ENTITY_PLACE, source.pos());
+         return DispenseBehavior.DispenseResult.success(dispensed);
+     }

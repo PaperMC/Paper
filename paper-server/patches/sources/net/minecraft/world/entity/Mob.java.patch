@@ -1,6 +1,6 @@
 --- a/net/minecraft/world/entity/Mob.java
 +++ b/net/minecraft/world/entity/Mob.java
-@@ -97,6 +_,14 @@
+@@ -98,6 +_,14 @@
  import net.minecraft.world.ticks.ContainerSingleItem;
  import org.jspecify.annotations.Nullable;
  
@@ -15,7 +15,7 @@
  public abstract class Mob extends LivingEntity implements Targeting, EquipmentUser, Leashable {
      private static final EntityDataAccessor<Byte> DATA_MOB_FLAGS_ID = SynchedEntityData.defineId(Mob.class, EntityDataSerializers.BYTE);
      private static final int MOB_FLAG_NO_AI = 1;
-@@ -133,6 +_,7 @@
+@@ -135,6 +_,7 @@
      private final BodyRotationControl bodyRotationControl;
      protected PathNavigation navigation;
      protected final GoalSelector goalSelector;
@@ -23,7 +23,7 @@
      public GoalSelector targetSelector;
      private @Nullable LivingEntity target;
      private final Sensing sensing;
-@@ -145,6 +_,8 @@
+@@ -147,6 +_,8 @@
      private Leashable.@Nullable LeashData leashData;
      private BlockPos homePosition = BlockPos.ZERO;
      private int homeRadius = -1;
@@ -32,7 +32,7 @@
  
      protected Mob(final EntityType<? extends Mob> type, final Level level) {
          super(type, level);
-@@ -250,7 +_,44 @@
+@@ -266,7 +_,44 @@
      }
  
      public void setTarget(final @Nullable LivingEntity target) {
@@ -78,7 +78,7 @@
      }
  
      @Override
-@@ -389,13 +_,27 @@
+@@ -407,13 +_,27 @@
          if (this.isNoAi()) {
              output.putBoolean("NoAI", this.isNoAi());
          }
@@ -108,7 +108,7 @@
          this.dropChances = input.read("drop_chances", DropChances.CODEC).orElse(DropChances.DEFAULT);
          this.readLeashData(input);
          this.homeRadius = input.getIntOr("home_radius", -1);
-@@ -407,12 +_,14 @@
+@@ -425,12 +_,14 @@
          this.lootTable = input.read("DeathLootTable", LootTable.KEY_CODEC);
          this.lootTableSeed = input.getLongOr("DeathLootTableSeed", 0L);
          this.setNoAi(input.getBooleanOr("NoAI", false));
@@ -124,7 +124,7 @@
      }
  
      @Override
-@@ -471,6 +_,11 @@
+@@ -489,6 +_,11 @@
              for (ItemEntity entity : this.level()
                  .getEntitiesOfClass(ItemEntity.class, this.getBoundingBox().inflate(pickupReach.getX(), pickupReach.getY(), pickupReach.getZ()))) {
                  if (!entity.isRemoved() && !entity.getItem().isEmpty() && !entity.hasPickUpDelay() && this.wantsToPickUp(serverLevel, entity.getItem())) {
@@ -136,7 +136,7 @@
                      this.pickUpItem(serverLevel, entity);
                  }
              }
-@@ -516,18 +_,24 @@
+@@ -534,18 +_,24 @@
  
      protected void pickUpItem(final ServerLevel level, final ItemEntity entity) {
          ItemStack itemStack = entity.getItem();
@@ -163,7 +163,7 @@
          EquipmentSlot slot = this.getEquipmentSlotForItem(itemStack);
          if (!this.isEquippableInSlot(itemStack, slot)) {
              return ItemStack.EMPTY;
-@@ -540,8 +_,13 @@
+@@ -558,8 +_,13 @@
              current = this.getItemBySlot(slot);
              canReplace = current.isEmpty();
          }
@@ -179,7 +179,7 @@
              double dropChance = this.dropChances.byEquipment(slot);
              if (!current.isEmpty() && Math.max(this.random.nextFloat() - 0.1F, 0.0F) < dropChance) {
                  this.spawnAtLocation(level, current);
-@@ -562,7 +_,7 @@
+@@ -580,7 +_,7 @@
      }
  
      protected boolean canShearEquipment(final Player player) {
@@ -188,7 +188,7 @@
      }
  
      protected boolean attemptToShearEquipment(final Player player, final InteractionHand hand, final ItemStack heldItem) {
-@@ -683,28 +_,34 @@
+@@ -701,28 +_,34 @@
  
      @Override
      public void checkDespawn() {
@@ -240,7 +240,7 @@
                      this.noActionTime = 0;
                  }
              }
-@@ -714,6 +_,15 @@
+@@ -732,6 +_,15 @@
      @Override
      protected final void serverAiStep() {
          this.noActionTime++;
@@ -256,7 +256,7 @@
          ProfilerFiller profiler = Profiler.get();
          profiler.push("sensing");
          this.sensing.tick();
-@@ -884,15 +_,79 @@
+@@ -905,15 +_,79 @@
              public boolean stillValid(final Player player) {
                  return player.getVehicle() == Mob.this || player.isWithinEntityInteractionRange(Mob.this, 4.0);
              }
@@ -336,7 +336,7 @@
              float dropChance = this.dropChances.byEquipment(slot);
              if (dropChance != 0.0F) {
                  boolean preserve = this.dropChances.isPreserved(slot);
-@@ -911,7 +_,8 @@
+@@ -932,7 +_,8 @@
                      }
  
                      this.spawnAtLocation(level, itemStack);
@@ -346,7 +346,7 @@
                  }
              }
          }
-@@ -930,11 +_,17 @@
+@@ -951,11 +_,17 @@
  
          for (EquipmentSlot slot : EquipmentSlot.VALUES) {
              ItemStack itemStack = this.getItemBySlot(slot);
@@ -366,7 +366,7 @@
                      this.spawnAtLocation(level, itemStack);
                  }
              }
-@@ -1235,6 +_,22 @@
+@@ -1256,6 +_,22 @@
          final EntitySpawnReason spawnReason,
          final ConversionParams.AfterConversion<T> afterConversion
      ) {
@@ -389,7 +389,7 @@
          if (this.isRemoved()) {
              return null;
          }
-@@ -1245,13 +_,23 @@
+@@ -1266,13 +_,23 @@
          }
  
          params.type().convert(this, newMob, params);
@@ -416,7 +416,7 @@
          }
  
          return newMob;
-@@ -1260,7 +_,17 @@
+@@ -1281,7 +_,17 @@
      public <T extends Mob> @Nullable T convertTo(
          final EntityType<T> entityType, final ConversionParams params, final ConversionParams.AfterConversion<T> afterConversion
      ) {
@@ -435,7 +435,7 @@
      }
  
      @Override
-@@ -1301,7 +_,17 @@
+@@ -1322,7 +_,17 @@
      public boolean startRiding(final Entity entity, final boolean force, final boolean sendEventAndTriggers) {
          boolean result = super.startRiding(entity, force, sendEventAndTriggers);
          if (result && this.isLeashed()) {
@@ -454,7 +454,7 @@
          }
  
          return result;
-@@ -1470,7 +_,7 @@
+@@ -1496,7 +_,7 @@
                  Set<WrappedGoal> availableGoals = this.goalSelector.getAvailableGoals();
                  List<DebugGoalInfo.DebugGoal> goalInfo = new ArrayList<>(availableGoals.size());
                  availableGoals.forEach(

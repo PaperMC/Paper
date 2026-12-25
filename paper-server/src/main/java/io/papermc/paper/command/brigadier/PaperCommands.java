@@ -42,12 +42,12 @@ public class PaperCommands implements Commands, PaperRegistrar<LifecycleEventOwn
         this.currentContext = context;
     }
 
-    public void setDispatcher(final net.minecraft.commands.Commands commands, final CommandBuildContext commandBuildContext) {
+    public void setDispatcher(final CommandDispatcher<net.minecraft.commands.CommandSourceStack> dispatcher, final CommandBuildContext commandBuildContext) {
         this.invalid = false;
         this.dispatcher = new CommandDispatcher<>(new ApiMirrorRootNode() {
             @Override
             public CommandDispatcher<net.minecraft.commands.CommandSourceStack> getDispatcher() {
-                return commands.getDispatcher();
+                return dispatcher;
             }
         });
         this.buildContext = commandBuildContext;
