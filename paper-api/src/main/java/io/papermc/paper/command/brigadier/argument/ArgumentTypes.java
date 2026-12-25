@@ -443,6 +443,37 @@ public final class ArgumentTypes {
      *
      * @param pattern a regex for valid input
      * @return argument
+     */
+    public static ArgumentType<String> pattern(Pattern pattern) {
+        return provider().pattern(pattern, Optional.empty());
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @param errorMessage the message to display for invalid input
+     * @return argument
+     * @apiNote the {@code errorMessage} is only displayed if the pattern does not match at all. If the pattern matches
+     *     initially, but only later input becomes invalid, a generic "expected whitespace" error message will be displayed
+     */
+    public static ArgumentType<String> pattern(Pattern pattern, @Nullable Component errorMessage) {
+        return provider().pattern(pattern, Optional.ofNullable(errorMessage));
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @return argument
      * @throws PatternSyntaxException if the pattern's expression syntax is invalid
      */
     public static ArgumentType<String> pattern(@RegExp String pattern) {
