@@ -156,7 +156,7 @@ public interface Zombie extends Monster, Ageable {
      * @return True if zombie will burn in sunlight
      * @deprecated All mobs can now be changed to burn in daylight, use the {@link org.bukkit.Tag#ENTITY_TYPES_BURN_IN_DAYLIGHT} tag and {@link Mob#getBurnInDaylightOverride()} instead.
      */
-    @Deprecated(since = "26.2")
+    @Deprecated(since = "26.4")
     boolean shouldBurnInDay();
 
     /**
@@ -165,7 +165,7 @@ public interface Zombie extends Monster, Ageable {
      * @param shouldBurnInDay True to burn in sunlight
      * @deprecated All mobs can now be changed to burn in daylight, use {@link Mob#setBurnInDaylightOverride(TriState)} instead.
      */
-    @Deprecated(since = "26.2")
+    @Deprecated(since = "26.4")
     void setShouldBurnInDay(boolean shouldBurnInDay);
 
     /**
