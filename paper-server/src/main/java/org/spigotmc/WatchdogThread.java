@@ -68,10 +68,14 @@ public class WatchdogThread extends ca.spottedleaf.moonrise.common.util.TickThre
                 // Don't spam early warning dumps
                 if (!isLongTimeout && (this.earlyWarningEvery <= 0 ||
                     !hasStarted || currentTime < this.lastEarlyWarning + this.earlyWarningEvery ||
-                    currentTime < this.lastTick + this.earlyWarningDelay))
+                    currentTime < this.lastTick + this.earlyWarningDelay)) {
+                    this.sleepBetweenChecks();
                     continue;
-                if (!isLongTimeout && server.hasStopped())
+                }
+                if (!isLongTimeout && server.hasStopped()) {
+                    this.sleepBetweenChecks();
                     continue; // Don't spam early watchdog warnings during shutdown, we'll come back to this...
+                }
                 this.lastEarlyWarning = currentTime;
                 if (isLongTimeout) {
                     logger.log(Level.SEVERE, "------------------------------");
@@ -148,11 +152,15 @@ public class WatchdogThread extends ca.spottedleaf.moonrise.common.util.TickThre
                 // Paper end
             }
 
-            try {
-                sleep(1000); // Paper - Reduce check time to every second instead of every ten seconds, more consistent and allows for short timeout
-            } catch (InterruptedException ex) {
-                this.interrupt();
-            }
+            this.sleepBetweenChecks();
+        }
+    }
+
+    private void sleepBetweenChecks() {
+        try {
+            sleep(1000); // Paper - Reduce check time to every second instead of every ten seconds, more consistent and allows for short timeout
+        } catch (InterruptedException ex) {
+            this.interrupt();
         }
     }
 
