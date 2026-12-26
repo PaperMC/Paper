@@ -1,59 +1,46 @@
 package org.bukkit.craftbukkit;
 
-import java.util.HashMap;
-import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.sounds.BlockSoundSet;
 import org.bukkit.Sound;
 import org.bukkit.SoundGroup;
+import org.jspecify.annotations.NullMarked;
+import org.jspecify.annotations.Nullable;
 
-public class CraftSoundGroup implements SoundGroup {
-
-    private final net.minecraft.world.level.block.SoundType handle;
-    private static final HashMap<SoundType, CraftSoundGroup> SOUND_GROUPS = new HashMap<>();
-
-    public static SoundGroup getSoundGroup(SoundType soundEffectType) {
-        return CraftSoundGroup.SOUND_GROUPS.computeIfAbsent(soundEffectType, CraftSoundGroup::new);
-    }
-
-    private CraftSoundGroup(net.minecraft.world.level.block.SoundType soundEffectType) {
-        this.handle = soundEffectType;
-    }
-
-    public net.minecraft.world.level.block.SoundType getHandle() {
-        return this.handle;
-    }
+@NullMarked
+public record CraftSoundGroup(BlockSoundSet set) implements SoundGroup {
 
     @Override
     public float getVolume() {
-        return this.getHandle().getVolume();
+        return this.set().volume();
     }
 
     @Override
     public float getPitch() {
-        return this.getHandle().getPitch();
+        return this.set().pitch();
     }
 
     @Override
-    public Sound getBreakSound() {
-        return CraftSound.minecraftToBukkit(this.getHandle().getBreakSound());
+    public @Nullable Sound getBreakSound() {
+        return this.set().breakSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
-    public Sound getStepSound() {
-        return CraftSound.minecraftToBukkit(this.getHandle().getStepSound());
+    public @Nullable Sound getStepSound() {
+        return this.set().stepSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
-    public Sound getPlaceSound() {
-        return CraftSound.minecraftToBukkit(this.getHandle().getPlaceSound());
+    public @Nullable Sound getPlaceSound() {
+        return this.set().placeSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
-    public Sound getHitSound() {
-        return CraftSound.minecraftToBukkit(this.getHandle().getHitSound());
+    public @Nullable Sound getHitSound() {
+        return this.set().hitSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 
     @Override
-    public Sound getFallSound() {
-        return CraftSound.minecraftToBukkit(this.getHandle().getFallSound());
+    public @Nullable Sound getFallSound() {
+        return this.set().fallSound().map(CraftSound::minecraftHolderToBukkit).orElse(null);
     }
 }

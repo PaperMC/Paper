@@ -256,11 +256,6 @@ public abstract class DelegatedLevelAccessor implements WorldGenLevel {
     }
 
     @Override
-    public BiomeManager getBiomeManager() {
-        return this.delegate.getBiomeManager();
-    }
-
-    @Override
     public Holder<Biome> getBiome(BlockPos pos) {
         return this.delegate.getBiome(pos);
     }
@@ -272,13 +267,13 @@ public abstract class DelegatedLevelAccessor implements WorldGenLevel {
 
 
     @Override
-    public Holder<Biome> getNoiseBiome(int quartX, int quartY, int quartZ) {
-        return this.delegate.getNoiseBiome(quartX, quartY, quartZ);
+    public Holder<Biome> getBiome(int x, int y, int z) {
+        return this.delegate.getBiome(x, y, z);
     }
 
     @Override
-    public Holder<Biome> getUncachedNoiseBiome(int quartX, int quartY, int quartZ) {
-        return this.delegate.getUncachedNoiseBiome(quartX, quartY, quartZ);
+    public Holder<Biome> getUncachedBiome(int x, int y, int z) {
+        return this.delegate.getUncachedBiome(x, y, z);
     }
 
     @Override
@@ -658,23 +653,8 @@ public abstract class DelegatedLevelAccessor implements WorldGenLevel {
     }
 
     @Override
-    public boolean setBlock(BlockPos pos, BlockState blockState, @Block.UpdateFlags int updateFlags) {
-        return this.delegate.setBlock(pos, blockState, updateFlags);
-    }
-
-    @Override
     public boolean removeBlock(BlockPos pos, boolean movedByPiston) {
         return this.delegate.removeBlock(pos, movedByPiston);
-    }
-
-    @Override
-    public boolean destroyBlock(BlockPos pos, boolean dropResources) {
-        return this.delegate.destroyBlock(pos, dropResources);
-    }
-
-    @Override
-    public boolean destroyBlock(BlockPos pos, boolean dropResources, Entity breaker) {
-        return this.delegate.destroyBlock(pos, dropResources, breaker);
     }
 
     @Override

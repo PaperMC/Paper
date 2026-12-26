@@ -3,6 +3,8 @@ package io.papermc.paper.connection;
 import com.destroystokyo.paper.ClientOption;
 import com.destroystokyo.paper.PaperSkinParts;
 import com.google.common.base.Preconditions;
+import io.papermc.paper.mods.ModList;
+import io.papermc.paper.mods.PaperModList;
 import io.papermc.paper.adventure.PaperAdventure;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
@@ -41,7 +43,7 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
 
     @Override
     public void transfer(final String host, final int port) {
-        this.packetListener.send(new ClientboundTransferPacket(host, port));
+        this.packetListener.send(new ClientboundTransferPacket(host, port, Map.of()));
     }
 
     @Override
@@ -72,7 +74,12 @@ public abstract class PaperCommonConnection<T extends ServerCommonPacketListener
 
     @Override
     public @Nullable String getClientBrandName() {
-        return this.packetListener.clientBrand;
+        return this.packetListener.debugInfo().getBrand();
+    }
+
+    @Override
+    public ModList getModList() {
+        return PaperModList.fromMinecraft(this.packetListener.debugInfo().getModProperties());
     }
 
     @Override

@@ -24,7 +24,10 @@ public enum Effect {
     DISPENSER_FAIL(1001, Type.SOUND),
     /**
      * Sound when a projectile is launched from a dispenser.
+     *
+     * @deprecated no longer exists
      */
+    @Deprecated(since = "26.4", forRemoval = true)
     DISPENSER_PROJECTILE_LAUNCH(1002, Type.SOUND),
     /**
      * Sound of a door opening.
@@ -115,7 +118,11 @@ public enum Effect {
     ENDEREYE_LAUNCH(1003, Type.SOUND),
     /**
      * The sound played when launching a firework.
+     *
+     * @deprecated no longer exists
+     * @see Sound#ENTITY_FIREWORK_ROCKET_LAUNCH
      */
+    @Deprecated(since = "26.4", forRemoval = true)
     FIREWORK_SHOOT(1004, Type.SOUND),
     /**
      * Sound of fire being extinguished.
@@ -261,8 +268,19 @@ public enum Effect {
     SKELETON_CONVERTED_TO_STRAY(1048, Type.SOUND),
     CRAFTER_CRAFT(1049, Type.SOUND),
     CRAFTER_FAIL(1050, Type.SOUND),
+    /**
+     * @deprecated no longer exists
+     * @see Sound#ENTITY_WIND_CHARGE_THROW
+     */
+    @Deprecated(since = "26.4", forRemoval = true)
     WIND_CHARGE_SHOOT(1051, Type.SOUND),
     SULFUR_SPIKE_LAND(1052, Type.SOUND),
+    SPELL_POTION_SPLASH(1053, Type.SOUND),
+    INSTANT_POTION_SPLASH(1054, Type.SOUND),
+    ICICLE_LAND(1055, Type.SOUND),
+    ZOMBIE_TO_FROSTBITE(1056, Type.SOUND),
+    FROSTBITE_TO_ZOMBIE(1057, Type.SOUND),
+    DROWNED_TO_ZOMBIE(1058, Type.SOUND),
     /**
      * The sound played / particles shown when a composter is being attempted to
      * fill.
@@ -312,10 +330,10 @@ public enum Effect {
     @Deprecated(since = "26.2", forRemoval = true)
     STEP_SOUND(2001, Type.SOUND, BlockData.class, Material.class), // block data is more correct, but the impl of the methods will still work with Material
     /**
-     * Block breaking.
+     * Block breaking with sound.
      * {@link BlockData} param is the block being broken.
      */
-    DESTROY_BLOCK(2001, Type.VISUAL, BlockData.class),
+    DESTROY_BLOCK_WITH_SOUND(2001, Type.VISUAL, BlockData.class),
     /**
      * Visual effect of a splash potion breaking.
      * {@link Color} param is the color of the potion.
@@ -365,6 +383,35 @@ public enum Effect {
      */
     SMASH_ATTACK(2013, Type.VISUAL, Integer.class),
     /**
+     * Block breaking.
+     * {@link BlockData} param is the block being broken.
+     */
+    DESTROY_BLOCK(2014, Type.VISUAL, BlockData.class),
+    /**
+     * The particles shown when an ender dragon egg teleports.
+     */
+    ENDER_DRAGON_EGG_TELEPORT(2015, Type.VISUAL, Integer.class), // not really nice but like SCULK_CHARGE not worth at this point to implement correctly
+    /**
+     * The particles shown when a shulker teleports.
+     */
+    SHULKER_TELEPORT(2016, Type.VISUAL, Integer.class),
+    /**
+     * The particles shown when a player consumes an item that teleports them.
+     */
+    CONSUME_EFFECT_TELEPORT(2017, Type.VISUAL, Integer.class),
+    /**
+     * The particles shown when an enderman teleports.
+     */
+    ENDERMAN_TELEPORT(2018, Type.VISUAL, Integer.class),
+    /**
+     * The particles shown when a block is being destroyed.
+     */
+    DESTROY_PROGRESS(2019, Type.VISUAL, BlockFace.class),
+    /**
+     * The particles shown when a block is being destroyed, with sound.
+     */
+    DESTROY_PROGRESS_WITH_SOUND(2020, Type.VISUAL, BlockFace.class),
+    /**
      * The sound/particles caused by an end gateway spawning.
      */
     END_GATEWAY_SPAWN(3000, Type.VISUAL),
@@ -380,7 +427,7 @@ public enum Effect {
      */
     ELECTRIC_SPARK(3002, Type.VISUAL, Axis.class),
     /**
-     * The sound played / particles shown when wax is applied to a copper block.
+     * The particles shown when wax is applied to a copper block.
      */
     COPPER_WAX_ON(3003, Type.VISUAL),
     /**

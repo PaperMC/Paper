@@ -3,19 +3,17 @@ package org.bukkit.loot;
 import org.bukkit.Bukkit;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * This enum holds a list of all known {@link LootTable}s offered by Mojang.
  * This list is not guaranteed to be accurate in future versions.
  * <br>
- * See the
- * <a href="https://minecraft.wiki/w/Loot_table#List_of_loot_tables">
+ * See the <a href="https://minecraft.wiki/w/Loot_table">
  * Minecraft Wiki</a> for more information on loot tables.
  */
 public enum LootTables implements Keyed {
 
-    // Chests/Dispensers - treasure chests
+    // Chests/Dispensers/Barrels - treasure chests
     ABANDONED_MINESHAFT("chests/abandoned_mineshaft"),
     BURIED_TREASURE("chests/buried_treasure"),
     DESERT_PYRAMID("chests/desert_pyramid"),
@@ -79,6 +77,9 @@ public enum LootTables implements Keyed {
     VILLAGE_TOOLSMITH("chests/village/village_toolsmith"),
     VILLAGE_WEAPONSMITH("chests/village/village_weaponsmith"),
     WOODLAND_MANSION("chests/woodland_mansion"),
+    ABANDONED_CAMP_COMMON_CHEST("chests/abandoned_camp_common_chest"),
+    ABANDONED_CAMP_SECRET_CHEST("chests/abandoned_camp_secret_chest"),
+    ABANDONED_CAMP_BARREL("barrels/abandoned_camp_barrel"),
     // Entities
     ARMOR_STAND("entities/armor_stand"),
     AXOLOTL("entities/axolotl"),
@@ -218,6 +219,8 @@ public enum LootTables implements Keyed {
     SHEARING_SHEEP_RED("shearing/sheep/red"),
     SHEARING_SHEEP_WHITE("shearing/sheep/white"),
     SHEARING_SHEEP_YELLOW("shearing/sheep/yellow"),
+    // tilling
+    TILL_ROOTED_DIRT("till/rooted_dirt"),
     // Carving
     CARVE_PUMPKIN("carve/pumpkin"),
     // Harvest
@@ -255,11 +258,10 @@ public enum LootTables implements Keyed {
 
     private final String location;
 
-    private LootTables(/*@NotNull*/ String location) {
+    LootTables(final String location) {
         this.location = location;
     }
 
-    @NotNull
     @Override
     public NamespacedKey getKey() {
         return NamespacedKey.minecraft(location);
@@ -271,7 +273,6 @@ public enum LootTables implements Keyed {
      *
      * @return the associated LootTable
      */
-    @NotNull
     public LootTable getLootTable() {
         return Bukkit.getLootTable(getKey());
     }

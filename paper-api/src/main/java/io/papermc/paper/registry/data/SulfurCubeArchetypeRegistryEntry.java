@@ -2,6 +2,7 @@ package io.papermc.paper.registry.data;
 
 import io.papermc.paper.registry.RegistryBuilder;
 import io.papermc.paper.registry.TypedKey;
+import io.papermc.paper.registry.holder.RegistryHolder;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import java.util.List;
 import org.bukkit.Sound;
@@ -16,20 +17,19 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
 import org.jspecify.annotations.Nullable;
 
+import static io.papermc.paper.registry.data.RegistryBuilderProvider.transientHolder;
 import static io.papermc.paper.util.BoundChecker.requireNonNegative;
 import static io.papermc.paper.util.BoundChecker.requirePositive;
 
 /**
  * A data-centric version-specific registry entry for the {@link SulfurCube.Archetype} type.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface SulfurCubeArchetypeRegistryEntry {
 
     /**
      * An attribute entry to apply to a sulfur cube of this archetype.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface AttributeEntry {
 
@@ -63,7 +63,6 @@ public interface SulfurCubeArchetypeRegistryEntry {
      * The contact damage a sulfur cube of this archetype will deal when pushed
      * by another entity.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface ContactDamage {
 
@@ -77,6 +76,7 @@ public interface SulfurCubeArchetypeRegistryEntry {
          * @apiNote for non-constant damage this will return one possible sample
          * instead of the exact amount
          */
+        @ApiStatus.Experimental
         @NonNegative float amount(); // todo expose FloatProvider/IntProvider in a consistent way (should match Machine's PR for dimension type)
 
         /**
@@ -94,6 +94,7 @@ public interface SulfurCubeArchetypeRegistryEntry {
          * @return the created instance
          */
         @Contract(value = "_, _, _ -> new", pure = true)
+        @ApiStatus.Experimental
         static ContactDamage of(final TypedKey<DamageType> damageType, final @NonNegative float amount, final boolean attributeToSource) {
             record Impl(TypedKey<DamageType> damageType, @NonNegative float amount, boolean attributeToSource) implements ContactDamage {
             }
@@ -105,7 +106,6 @@ public interface SulfurCubeArchetypeRegistryEntry {
     /**
      * The explosion settings of a sulfur cube of this archetype.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface ExplosionSettings {
 
@@ -147,7 +147,6 @@ public interface SulfurCubeArchetypeRegistryEntry {
      * The knockback modifiers a sulfur cube of this archetype will receive
      * when knocked by another entity.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface KnockbackModifiers {
 
@@ -180,19 +179,18 @@ public interface SulfurCubeArchetypeRegistryEntry {
     /**
      * The sound settings of a sulfur cube of this archetype.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface SoundSettings {
 
         /**
-         * {@return the sound played once the sulfur cube is knocked}
+         * {@return the sound played once the sulfur cube is knocked, or {@code null} if none}
          */
-        TypedKey<Sound> hitSound(); // todo should take a RegistryHolder but need more thoughts on the create method
+        @Nullable RegistryHolder<Sound, SoundEventRegistryEntry> hitSound();
 
         /**
-         * {@return the sound played once the sulfur cube is pushed}
+         * {@return the sound played once the sulfur cube is pushed, or {@code null} if none}
          */
-        TypedKey<Sound> pushSound();
+        @Nullable RegistryHolder<Sound, SoundEventRegistryEntry> pushSound();
 
         /**
          * {@return the smallest impulse required to play the push sound}
@@ -200,7 +198,7 @@ public interface SulfurCubeArchetypeRegistryEntry {
         float pushSoundImpulseThreshold();
 
         /**
-         * {@return the amount of seconds before the push sound can be played again}
+         * {@return the number of seconds before the push sound can be played again}
          */
         float pushSoundCooldown();
 
@@ -210,12 +208,33 @@ public interface SulfurCubeArchetypeRegistryEntry {
          * @param hitSound the sound played once the sulfur cube is knocked, as returned by {@link #hitSound()}
          * @param pushSound the sound played once the sulfur cube is pushed, as returned by {@link #pushSound()}
          * @param pushSoundImpulseThreshold the smallest impulse required to play the push sound, as returned by {@link #pushSoundImpulseThreshold()}
-         * @param pushSoundCooldown the amount of seconds before the push sound can be played again, as returned by {@link #pushSoundCooldown()}
+         * @param pushSoundCooldown the number of seconds before the push sound can be played again, as returned by {@link #pushSoundCooldown()}
          * @return the created instance
          */
         @Contract(value = "_, _, _, _ -> new", pure = true)
-        static SoundSettings of(final TypedKey<Sound> hitSound, final TypedKey<Sound> pushSound, final float pushSoundImpulseThreshold, final float pushSoundCooldown) {
-            record Impl(TypedKey<Sound> hitSound, TypedKey<Sound> pushSound, float pushSoundImpulseThreshold, float pushSoundCooldown) implements SoundSettings {
+        static SoundSettings of(final @Nullable TypedKey<Sound> hitSound, final @Nullable TypedKey<Sound> pushSound, final float pushSoundImpulseThreshold, final float pushSoundCooldown) {
+            return of(
+                hitSound == null ? null : transientHolder(hitSound),
+                pushSound == null ? null : transientHolder(pushSound),
+                pushSoundImpulseThreshold,
+                pushSoundCooldown
+            );
+        }
+
+        /**
+         * Creates a new sound settings instance based on the passed values.
+         * <p>
+         * {@link RegistryHolder} instances can be created with {@link io.papermc.paper.registry.event.RegistryFactory}.
+         *
+         * @param hitSound the sound played once the sulfur cube is knocked, as returned by {@link #hitSound()}
+         * @param pushSound the sound played once the sulfur cube is pushed, as returned by {@link #pushSound()}
+         * @param pushSoundImpulseThreshold the smallest impulse required to play the push sound, as returned by {@link #pushSoundImpulseThreshold()}
+         * @param pushSoundCooldown the number of seconds before the push sound can be played again, as returned by {@link #pushSoundCooldown()}
+         * @return the created instance
+         */
+        @Contract(value = "_, _, _, _ -> new", pure = true)
+        static SoundSettings of(final @Nullable RegistryHolder<Sound, SoundEventRegistryEntry> hitSound, final @Nullable RegistryHolder<Sound, SoundEventRegistryEntry> pushSound, final float pushSoundImpulseThreshold, final float pushSoundCooldown) {
+            record Impl(@Nullable RegistryHolder<Sound, SoundEventRegistryEntry> hitSound, @Nullable RegistryHolder<Sound, SoundEventRegistryEntry> pushSound, float pushSoundImpulseThreshold, float pushSoundCooldown) implements SoundSettings {
             }
 
             return new Impl(hitSound, pushSound, pushSoundImpulseThreshold, pushSoundCooldown);
@@ -284,7 +303,6 @@ public interface SulfurCubeArchetypeRegistryEntry {
      *     <li>{@link #soundSettings(SoundSettings)}</li>
      * </ul>
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface Builder extends SulfurCubeArchetypeRegistryEntry, RegistryBuilder<SulfurCube.Archetype> {
 

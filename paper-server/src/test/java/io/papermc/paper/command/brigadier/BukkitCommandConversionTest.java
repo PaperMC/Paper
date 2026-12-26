@@ -14,7 +14,6 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.command.SimpleCommandMap;
 import org.bukkit.support.RegistryHelper;
 import org.bukkit.support.environment.Normal;
-import org.jetbrains.annotations.NotNull;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -26,49 +25,50 @@ public class BukkitCommandConversionTest {
         return Mockito.mock(CommandSender.class);
     }
 
+    @SuppressWarnings({"unchecked", "rawtypes"})
     @Test
     public void test() throws CommandSyntaxException {
         CommandSender sender = this.getSender();
         CommandSourceStack object = Mockito.mock(CommandSourceStack.class);
         Mockito.when(object.getLocation()).thenReturn(new Location(null, 0, 0, 0));
 
-        CommandDispatcher dispatcher = RegistryHelper.context().datapack().getCommands().getDispatcher();
+        CommandDispatcher dispatcher = RegistryHelper.context().datapack().getCommands().upstreamDispatcher;
         dispatcher.setConsumer((context, success, result) -> {});
         CommandMap commandMap = new SimpleCommandMap(Bukkit.getServer(), new BukkitBrigForwardingMap());
         Map<String, Command> stringCommandMap = commandMap.getKnownCommands();
         // All commands should be mirrored -- or equal
-        int commandMapSize = stringCommandMap.values().size();
+        int commandMapSize = stringCommandMap.size();
         ExampleCommand exampleCommand = new ExampleCommand();
 
         Assertions.assertEquals(commandMapSize, dispatcher.getRoot().getChildren().size());
 
         // Register a new command
         commandMap.register("test", exampleCommand);
-        Assertions.assertEquals(commandMapSize + (3 * 2), stringCommandMap.values().size()); // Make sure commands are accounted for, including those with namespaced keys
+        Assertions.assertEquals(commandMapSize + (3 * 2), stringCommandMap.size()); // Make sure commands are accounted for, including those with namespaced keys
 
         // Test Registration
         for (String alias : exampleCommand.getAliases()) {
-            Assertions.assertEquals(stringCommandMap.get(alias), exampleCommand);
-            Assertions.assertEquals(stringCommandMap.get("test:" + alias), exampleCommand);
+            Assertions.assertEquals(exampleCommand, stringCommandMap.get(alias));
+            Assertions.assertEquals(exampleCommand, stringCommandMap.get("test:" + alias));
         }
         // Test command instance equality
-        Assertions.assertEquals(stringCommandMap.get(exampleCommand.getName()), exampleCommand);
-        Assertions.assertEquals(stringCommandMap.get("test:" + exampleCommand.getName()), exampleCommand);
+        Assertions.assertEquals(exampleCommand, stringCommandMap.get(exampleCommand.getName()));
+        Assertions.assertEquals(exampleCommand, stringCommandMap.get("test:" + exampleCommand.getName()));
 
         // Test command map execution
         commandMap.dispatch(sender, "main-example example");
-        Assertions.assertEquals(exampleCommand.invocations, 1);
-        Assertions.assertEquals(commandMap.tabComplete(sender, "main-example 1 2"), List.of("complete"));
+        Assertions.assertEquals(1, exampleCommand.invocations);
+        Assertions.assertEquals(List.of("complete"), commandMap.tabComplete(sender, "main-example 1 2"));
 
         // Test dispatcher execution
         dispatcher.execute("main-example example", object);
-        Assertions.assertEquals(exampleCommand.invocations, 2);
+        Assertions.assertEquals(2, exampleCommand.invocations);
 
         dispatcher.execute("test:example2 example", object);
-        Assertions.assertEquals(exampleCommand.invocations, 3);
+        Assertions.assertEquals(3, exampleCommand.invocations);
 
         Suggestions suggestions = (Suggestions) dispatcher.getCompletionSuggestions(dispatcher.parse("main-example 1 2", object)).join();
-        Assertions.assertEquals(suggestions.getList().get(0).getText(), "complete");
+        Assertions.assertEquals("complete", suggestions.getList().getFirst().getText());
 
 
         // Test command map removal
@@ -86,15 +86,15 @@ public class BukkitCommandConversionTest {
         }
 
         @Override
-        public boolean execute(@NotNull CommandSender sender, @NotNull String commandLabel, @NotNull String[] args) {
-            Assertions.assertEquals(args[0], "example");
+        public boolean execute(final CommandSender sender, final String commandLabel, final String[] args) {
+            Assertions.assertEquals("example", args[0]);
             this.invocations++;
             return true;
         }
 
         @Override
-        public @NotNull List<String> tabComplete(@NotNull CommandSender sender, @NotNull String alias, @NotNull String[] args) throws IllegalArgumentException {
-            Assertions.assertEquals(args.length, 2);
+        public List<String> tabComplete(final CommandSender sender, final String alias, final String[] args) throws IllegalArgumentException {
+            Assertions.assertEquals(2, args.length);
             return List.of("complete");
         }
     }

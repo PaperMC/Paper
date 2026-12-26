@@ -35,10 +35,10 @@ public class PaperJukeboxSongRegistryEntry implements JukeboxSongRegistryEntry {
 
     public PaperJukeboxSongRegistryEntry(final Conversions conversions, final @Nullable JukeboxSong internal) {
         this.conversions = conversions;
-
         if (internal == null) {
             return;
         }
+
         this.soundEvent = internal.soundEvent();
         this.description = internal.description();
         this.lengthInSeconds = internal.lengthInSeconds();
@@ -48,7 +48,7 @@ public class PaperJukeboxSongRegistryEntry implements JukeboxSongRegistryEntry {
     @Override
     public RegistryHolder<Sound, SoundEventRegistryEntry> soundEvent() {
         final Holder<SoundEvent> current = asConfigured(this.soundEvent, "soundEvent");
-        return PaperRegistryHolders.create(current, e -> new PaperSoundEventRegistryEntry(this.conversions, e));
+        return PaperRegistryHolders.create(RegistryKey.SOUND_EVENT, current, this.conversions);
     }
 
     @Override

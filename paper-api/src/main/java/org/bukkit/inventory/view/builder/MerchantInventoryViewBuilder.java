@@ -1,10 +1,11 @@
 package org.bukkit.inventory.view.builder;
 
+import java.util.function.Predicate;
 import net.kyori.adventure.text.Component;
 import org.bukkit.Server;
+import org.bukkit.entity.HumanEntity;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.Merchant;
-import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -12,14 +13,16 @@ import org.jspecify.annotations.Nullable;
  *
  * @param <V> the type of InventoryView created by this builder
  */
-@ApiStatus.Experimental
 public interface MerchantInventoryViewBuilder<V extends InventoryView> extends InventoryViewBuilder<V> {
 
     @Override
     MerchantInventoryViewBuilder<V> copy();
 
     @Override
-    MerchantInventoryViewBuilder<V> title(final @Nullable Component title);
+    MerchantInventoryViewBuilder<V> title(@Nullable Component title);
+
+    @Override
+    MerchantInventoryViewBuilder<V> validator(@Nullable Predicate<? super HumanEntity> validator);
 
     /**
      * Adds a merchant to this builder
@@ -28,7 +31,7 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
      * @return this builder
      * @see Server#createMerchant()
      */
-    MerchantInventoryViewBuilder<V> merchant(final Merchant merchant);
+    MerchantInventoryViewBuilder<V> merchant(Merchant merchant);
 
     /**
      * Determines whether or not the server should check if the player can reach
@@ -41,5 +44,5 @@ public interface MerchantInventoryViewBuilder<V extends InventoryView> extends I
      * @param checkReachable whether or not to check if the view is "reachable"
      * @return this builder
      */
-    MerchantInventoryViewBuilder<V> checkReachable(final boolean checkReachable);
+    MerchantInventoryViewBuilder<V> checkReachable(boolean checkReachable);
 }

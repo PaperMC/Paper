@@ -183,8 +183,9 @@ public interface ItemMeta extends Cloneable, ConfigurationSerializable, Persiste
      *
      * @param name the name to set, null to remove it
      */
-    void itemName(@Nullable final Component name);
+    void itemName(@Nullable Component name);
     // Paper end
+
     /**
      * Gets the item name that is set.
      * <br>

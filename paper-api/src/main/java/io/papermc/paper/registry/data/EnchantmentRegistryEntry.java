@@ -22,7 +22,6 @@ import org.jspecify.annotations.Nullable;
 /**
  * A data-centric version-specific registry entry for the {@link Enchantment} type.
  */
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface EnchantmentRegistryEntry {
 
@@ -138,7 +137,6 @@ public interface EnchantmentRegistryEntry {
      *     <li>{@link #activeSlots(Iterable)}</li>
      * </ul>
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface Builder extends EnchantmentRegistryEntry, RegistryBuilder<Enchantment> {
 
@@ -163,6 +161,7 @@ public interface EnchantmentRegistryEntry {
          * @param supportedItems the registry key set representing the supported items
          * @return this builder instance
          * @see RegistrySet#keySet(RegistryKey, TypedKey[])
+         * @see RegistrySet#keySet(TypedKey, TypedKey[])
          * @see RegistryComposeEvent#getOrCreateTag(TagKey)
          */
         @Contract(value = "_ -> this", mutates = "this")
@@ -184,6 +183,7 @@ public interface EnchantmentRegistryEntry {
          * @param primaryItems the registry key set representing the primary items.
          * @return this builder instance.
          * @see RegistrySet#keySet(RegistryKey, TypedKey[])
+         * @see RegistrySet#keySet(TypedKey, TypedKey[])
          * @see RegistryComposeEvent#getOrCreateTag(TagKey)
          */
         @Contract(value = "_ -> this", mutates = "this")
@@ -287,6 +287,7 @@ public interface EnchantmentRegistryEntry {
          * @param exclusiveWith a registry set of enchantments exclusive to this one
          * @return this builder instance
          * @see RegistrySet#keySet(RegistryKey, TypedKey[])
+         * @see RegistrySet#keySet(TypedKey, TypedKey[])
          * @see RegistryComposeEvent#getOrCreateTag(TagKey)
          */
         @Contract(value = "_ -> this", mutates = "this")
@@ -296,7 +297,6 @@ public interface EnchantmentRegistryEntry {
     /**
      * The enchantment cost interface represents the cost of applying an enchantment, split up into its different components.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface EnchantmentCost {
 

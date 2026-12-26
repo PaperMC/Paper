@@ -6,6 +6,8 @@ import io.papermc.paper.registry.PaperRegistries;
 import io.papermc.paper.registry.PaperRegistryBuilder;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.data.util.Conversions;
+import io.papermc.paper.registry.holder.PaperRegistryHolders;
+import io.papermc.paper.registry.holder.RegistryHolder;
 import io.papermc.paper.registry.set.PaperRegistrySets;
 import io.papermc.paper.registry.set.RegistryKeySet;
 import io.papermc.paper.util.MCUtil;
@@ -18,6 +20,9 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import net.minecraft.world.entity.SulfurCubeArchetype;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.enchantment.ConditionalEffect;
+import net.minecraft.world.item.enchantment.effects.EnchantmentLocationBasedEffect;
+import org.bukkit.Sound;
 import org.bukkit.craftbukkit.attribute.CraftAttributeInstance;
 import org.bukkit.craftbukkit.util.RandomSourceWrapper;
 import org.bukkit.entity.SulfurCube;
@@ -37,11 +42,13 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
     protected SulfurCubeArchetype.@Nullable ContactDamage contactDamage;
     protected SulfurCubeArchetype.@Nullable KnockbackModifiers knockbackModifiers;
     protected SulfurCubeArchetype.@Nullable SoundSettings soundSettings;
+    protected List<ConditionalEffect<EnchantmentLocationBasedEffect>> locationBasedEffects;
 
     public PaperSulfurCubeArchetypeRegistryEntry(final Conversions conversions, final @Nullable SulfurCubeArchetype archetype) {
         this.conversions = conversions;
         if (archetype == null) {
             this.attributeModifiers = List.of();
+            this.locationBasedEffects = List.of();
             return;
         }
 
@@ -52,6 +59,7 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
         this.contactDamage = archetype.contactDamage().orElse(null);
         this.knockbackModifiers = archetype.knockbackModifiers();
         this.soundSettings = archetype.soundSettings();
+        this.locationBasedEffects = archetype.locationBasedEffects();
     }
 
     @Override
@@ -113,8 +121,8 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
     public SoundSettings soundSettings() {
         asConfigured(this.soundSettings, "soundSettings");
         return SoundSettings.of(
-            PaperRegistries.fromNms(this.soundSettings.hitSound().unwrapKey().orElseThrow()),
-            PaperRegistries.fromNms(this.soundSettings.pushSound().unwrapKey().orElseThrow()),
+            this.soundSettings.hitSound().<RegistryHolder<Sound, SoundEventRegistryEntry>>map(sound -> PaperRegistryHolders.create(RegistryKey.SOUND_EVENT, sound, this.conversions)).orElse(null),
+            this.soundSettings.pushSound().<RegistryHolder<Sound, SoundEventRegistryEntry>>map(sound -> PaperRegistryHolders.create(RegistryKey.SOUND_EVENT, sound, this.conversions)).orElse(null),
             this.soundSettings.pushSoundImpulseThreshold(),
             this.soundSettings.pushSoundCooldown()
         );
@@ -181,8 +189,8 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
         @Override
         public Builder soundSettings(final SoundSettings settings) {
             this.soundSettings = new SulfurCubeArchetype.SoundSettings(
-                this.conversions.getReferenceHolder(PaperRegistries.toNms(settings.hitSound())),
-                this.conversions.getReferenceHolder(PaperRegistries.toNms(settings.pushSound())),
+                Optional.ofNullable(settings.hitSound()).map(sound -> PaperRegistryHolders.convert(sound, this.conversions)),
+                Optional.ofNullable(settings.pushSound()).map(sound -> PaperRegistryHolders.convert(sound, this.conversions)),
                 settings.pushSoundImpulseThreshold(),
                 settings.pushSoundCooldown()
             );
@@ -198,7 +206,8 @@ public class PaperSulfurCubeArchetypeRegistryEntry implements SulfurCubeArchetyp
                 Optional.ofNullable(this.explosion),
                 Optional.ofNullable(this.contactDamage),
                 asConfigured(this.knockbackModifiers, "knockbackModifiers"),
-                asConfigured(this.soundSettings, "soundSettings")
+                asConfigured(this.soundSettings, "soundSettings"),
+                this.locationBasedEffects
             );
         }
     }

@@ -4,7 +4,6 @@ import java.util.List;
 import org.bukkit.block.banner.PatternType;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.LoomInventory;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * An instance of {@link InventoryView} which provides extra methods related to
@@ -12,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface LoomView extends InventoryView {
 
-    @NotNull
     @Override
     LoomInventory getTopInventory();
 
@@ -22,7 +20,6 @@ public interface LoomView extends InventoryView {
      * @return A copy of the {@link PatternType}'s currently selectable by the
      * player
      */
-    @NotNull
     List<PatternType> getSelectablePatterns();
 
     /**

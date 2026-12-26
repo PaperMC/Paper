@@ -34,7 +34,7 @@
  
      @Override
      public void tick() {
-+        if (this.level().spigotConfig.maxTntTicksPerTick > 0 && ++this.level().spigotConfig.currentPrimedTnt > this.level().spigotConfig.maxTntTicksPerTick) { return; } // Spigot
++        if (this.level().paperConfig().fixes.maxTntPerTick > 0 && ++this.level().currentPrimedTnt > this.level().paperConfig().fixes.maxTntPerTick) { return; } // Paper - max TNT per tick
          this.handlePortal();
          this.applyGravity();
          this.move(MoverType.SELF, this.getDeltaMovement());
@@ -48,7 +48,7 @@
          this.setDeltaMovement(this.getDeltaMovement().scale(this.getAirDrag()));
          if (this.onGround()) {
              this.setDeltaMovement(this.getDeltaMovement().multiply(0.7, -0.5, 0.7));
-@@ -109,20 +_,35 @@
+@@ -109,10 +_,13 @@
          int fuse = this.getFuse() - 1;
          this.setFuse(fuse);
          if (fuse <= 0) {
@@ -63,12 +63,13 @@
          } else {
              this.updateFluidInteraction();
              if (this.level().isClientSide()) {
-                 this.level().addParticle(ParticleTypes.SMOKE, this.getX(), this.getY() + 0.5, this.getZ(), 0.0, 0.0, 0.0);
-             }
+@@ -121,10 +_,22 @@
          }
+ 
+         this.setRequiresPrecisePosition(this.horizontalCollision || this.verticalCollision);
 +        // Paper start - Option to prevent TNT from moving in water
-+        if (!this.isRemoved() && this.wasTouchingWater && this.level().paperConfig().fixes.preventTntFromMovingInWater) {
-+            this.hurtMarked = true;
++        if (!this.isRemoved() && this.isInWater() && this.level().paperConfig().fixes.preventTntFromMovingInWater) {
++            this.syncVelocity = true;
 +            this.needsSync = true;
 +        }
 +        // Paper end - Option to prevent TNT from moving in water
@@ -85,7 +86,7 @@
              this.level()
                  .explode(
                      this,
-@@ -131,8 +_,8 @@
+@@ -133,8 +_,8 @@
                      this.getX(),
                      this.getY(0.0625),
                      this.getZ(),
@@ -96,9 +97,9 @@
                      Level.ExplosionInteraction.TNT
                  );
          }
-@@ -208,4 +_,11 @@
-     public final boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
-         return false;
+@@ -215,4 +_,11 @@
+     public MoveSimulationType getMoveSimulationType() {
+         return MoveSimulationType.SERVER_AND_CLIENT;
      }
 +
 +    // Paper start - Option to prevent TNT from moving in water

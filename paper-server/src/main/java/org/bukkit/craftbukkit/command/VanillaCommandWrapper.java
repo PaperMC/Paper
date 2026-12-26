@@ -7,8 +7,13 @@ import com.mojang.brigadier.tree.CommandNode;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import io.papermc.paper.command.brigadier.CommandSourceStackSuggestionContext;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.ParseBox;
+import net.minecraft.commands.ParseContext;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import net.minecraft.server.level.ServerLevel;
 import org.bukkit.Location;
 import org.bukkit.command.BlockCommandSender;
@@ -61,10 +66,10 @@ public class VanillaCommandWrapper extends BukkitCommand { // Paper
         Preconditions.checkArgument(alias != null, "Alias cannot be null");
 
         CommandSourceStack source = VanillaCommandWrapper.getListener(sender);
-        ParseResults<CommandSourceStack> parsed = this.commands().getDispatcher().parse(this.toDispatcher(args, this.getName()), source); // Paper
+        SuggestionBox.Result parsed = this.commands().suggestionBox().parse(this.toDispatcher(args, this.getName()), CommandSourceStackSuggestionContext.from(sender, source)); // Paper
 
         List<String> results = new ArrayList<>();
-        this.commands().getDispatcher().getCompletionSuggestions(parsed).thenAccept((suggestions) -> { // Paper
+        parsed.computeSuggestions().thenAccept((suggestions) -> { // Paper
             suggestions.getList().forEach((s) -> results.add(s.getText()));
         });
 

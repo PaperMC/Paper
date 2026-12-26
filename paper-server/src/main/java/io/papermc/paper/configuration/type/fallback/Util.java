@@ -4,7 +4,7 @@ import java.util.OptionalInt;
 
 final class Util {
 
-    static OptionalInt negToDef(int value) {
+    static OptionalInt negToDef(final int value) {
         return value < 0 ?  OptionalInt.empty() : OptionalInt.of(value);
     }
 }

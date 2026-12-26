@@ -12,6 +12,8 @@ import java.util.Map;
 import java.util.Set;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.checkerframework.framework.qual.DefaultQualifier;
+import org.spigotmc.RestartCommand;
+import org.spigotmc.TicksPerSecondCommand;
 
 @DefaultQualifier(NonNull.class)
 public final class PaperCommands {
@@ -23,7 +25,8 @@ public final class PaperCommands {
 
     public static void registerCommands(final MinecraftServer server) {
         COMMANDS.put("paper", new PaperCommand("paper"));
-        COMMANDS.put("mspt", new MSPTCommand("mspt"));
+        COMMANDS.put("tps", new TicksPerSecondCommand("tps")); // from spigot
+        COMMANDS.put("restart", new RestartCommand("restart")); // from spigot
 
         COMMANDS.forEach((s, command) -> {
             server.server.getCommandMap().register(s, "Paper", command);
@@ -32,6 +35,7 @@ public final class PaperCommands {
 
     public static void registerCommands() {
         // Paper commands go here
+        registerInternalCommand(PaperMSPTCommand.create(), "paper", PaperMSPTCommand.DESCRIPTION, List.of(), Set.of());
         registerInternalCommand(PaperVersionCommand.create(), "bukkit", PaperVersionCommand.DESCRIPTION, List.of("ver", "about"), Set.of());
         registerInternalCommand(PaperPluginsCommand.create(), "bukkit", PaperPluginsCommand.DESCRIPTION, List.of("pl"), Set.of());
     }

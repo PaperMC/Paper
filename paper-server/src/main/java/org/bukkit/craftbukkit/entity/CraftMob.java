@@ -6,7 +6,6 @@ import net.kyori.adventure.util.TriState;
 import net.minecraft.Optionull;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.tags.EntityTypeTags;
-import net.minecraft.world.entity.Entity;
 import org.bukkit.Sound;
 import org.bukkit.craftbukkit.CraftLootTable;
 import org.bukkit.craftbukkit.CraftServer;
@@ -42,11 +41,13 @@ public abstract class CraftMob extends CraftLivingEntity implements Mob, io.pape
 
     @Override
     public void setDespawnInPeacefulOverride(final TriState state) {
+        Preconditions.checkArgument(state != null, "TriState cannot be null");
+        this.getHandle().despawnInPeacefulOverride = state;
     }
 
     @Override
     public TriState getDespawnInPeacefulOverride() {
-        return TriState.NOT_SET;
+        return this.getHandle().despawnInPeacefulOverride;
     }
 
     @Override
@@ -68,7 +69,7 @@ public abstract class CraftMob extends CraftLivingEntity implements Mob, io.pape
 
     @Override
     public LivingEntity getTarget() {
-        return (LivingEntity) Optionull.map(this.getHandle().getTarget(), Entity::getBukkitEntity);
+        return Optionull.map(this.getHandle().getTarget(), net.minecraft.world.entity.LivingEntity::getBukkitEntity);
     }
 
     @Override
@@ -217,4 +218,15 @@ public abstract class CraftMob extends CraftLivingEntity implements Mob, io.pape
     public TriState getBurnInDaylightOverride() {
         return this.getHandle().burnInDaylightOverride;
     }
+
+    @Override
+    public boolean isPersistenceRequired() {
+        return this.getHandle().isPersistenceRequired();
+    }
+
+    @Override
+    public void setPersistenceRequired(final boolean persistent) {
+        this.getHandle().persistenceRequired = persistent;
+    }
+
 }

@@ -23,10 +23,8 @@ public interface JukeboxInventory extends Inventory {
      *
      * @return the current record
      */
-    @Nullable
-    ItemStack getRecord();
+    @Nullable ItemStack getRecord();
 
-    @Nullable
     @Override
-    public Jukebox getHolder();
+    @Nullable Jukebox getHolder();
 }

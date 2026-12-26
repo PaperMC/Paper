@@ -2,10 +2,12 @@ package io.papermc.paper.datacomponent.item;
 
 import io.papermc.paper.datacomponent.DataComponentType;
 import io.papermc.paper.datacomponent.PaperDataComponentType;
+import io.papermc.paper.registry.set.RegistryKeySet;
 import it.unimi.dsi.fastutil.objects.ReferenceLinkedOpenHashSet;
 import java.util.Arrays;
 import java.util.Set;
 import java.util.stream.Collectors;
+import org.bukkit.Registry;
 import org.bukkit.craftbukkit.util.Handleable;
 
 public record PaperTooltipDisplay(
@@ -15,6 +17,11 @@ public record PaperTooltipDisplay(
     @Override
     public net.minecraft.world.item.component.TooltipDisplay getHandle() {
         return this.impl;
+    }
+
+    @Override
+    public boolean splitLines() {
+        return this.impl.splitLines();
     }
 
     @Override
@@ -32,7 +39,14 @@ public record PaperTooltipDisplay(
     static final class BuilderImpl implements Builder {
 
         private final Set<DataComponentType> hiddenComponents = new ReferenceLinkedOpenHashSet<>();
-        private boolean hideTooltip;
+        private boolean hideTooltip = false;
+        private boolean splitLines = true;
+
+        @Override
+        public Builder splitLines(final boolean splitLines) {
+            this.splitLines = splitLines;
+            return this;
+        }
 
         @Override
         public Builder hideTooltip(final boolean hide) {
@@ -53,8 +67,14 @@ public record PaperTooltipDisplay(
         }
 
         @Override
+        public Builder hiddenComponents(final RegistryKeySet<DataComponentType> components) {
+            return this.hiddenComponents(components.values().stream().map(Registry.DATA_COMPONENT_TYPE::getOrThrow).collect(Collectors.toSet()));
+        }
+
+        @Override
         public TooltipDisplay build() {
             return new PaperTooltipDisplay(new net.minecraft.world.item.component.TooltipDisplay(
+                this.splitLines,
                 this.hideTooltip,
                 this.hiddenComponents.stream().map(PaperDataComponentType::bukkitToMinecraft).collect(Collectors.toCollection(ReferenceLinkedOpenHashSet::new))
             ));

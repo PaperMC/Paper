@@ -43,7 +43,7 @@ public class PaperPluginsCommand {
         .append(asPlainComponents("""
                                       Server plugins can add new behavior to your server!
                                       You can find new plugins on Paper's plugin repository, Hangar.
-                                      
+
                                       https://hangar.papermc.io/
                                       """));
 
@@ -51,7 +51,7 @@ public class PaperPluginsCommand {
         .append(asPlainComponents("""
                                       A legacy plugin is a plugin that was made on
                                       very old unsupported versions of the game.
-                                      
+
                                       It is encouraged that you replace this plugin,
                                       as they might not work in the future and may cause
                                       performance issues.
@@ -69,7 +69,7 @@ public class PaperPluginsCommand {
     public static LiteralCommandNode<CommandSourceStack> create() {
         final PaperPluginsCommand command = new PaperPluginsCommand();
         return Commands.literal("plugins")
-            .requires(source -> source.getSender().hasPermission("bukkit.command.plugins"))
+            .requires(Commands.hasPermission("bukkit.command.plugins"))
             .executes(command::execute)
             .build();
     }

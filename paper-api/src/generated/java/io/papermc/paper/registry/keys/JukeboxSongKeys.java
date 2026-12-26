@@ -96,6 +96,13 @@ public final class JukeboxSongKeys {
     public static final TypedKey<JukeboxSong> FAR = create(key("far"));
 
     /**
+     * {@code minecraft:flurry}
+     *
+     * @apiNote This field is version-dependant and may be removed in future Minecraft versions
+     */
+    public static final TypedKey<JukeboxSong> FLURRY = create(key("flurry"));
+
+    /**
      * {@code minecraft:lava_chicken}
      *
      * @apiNote This field is version-dependant and may be removed in future Minecraft versions

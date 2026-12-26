@@ -3,9 +3,12 @@ package org.bukkit.potion;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.BiMap;
 import com.google.common.collect.HashBiMap;
+import io.papermc.paper.registry.RegistryElement;
 import java.util.Locale;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.key.KeyPattern;
+import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextColor;
 import org.bukkit.Color;
 import org.bukkit.Keyed;
 import org.bukkit.NamespacedKey;
@@ -18,7 +21,7 @@ import org.jetbrains.annotations.Nullable;
 /**
  * Represents a type of potion and its effect on an entity.
  */
-public abstract class PotionEffectType implements Keyed, Translatable, net.kyori.adventure.translation.Translatable, io.papermc.paper.world.flag.FeatureDependant { // Paper - implement Translatable & feature flag API
+public abstract class PotionEffectType implements RegistryElement<PotionEffectType>, Keyed, Translatable, net.kyori.adventure.translation.Translatable, io.papermc.paper.world.flag.FeatureDependant { // Paper - implement Translatable & feature flag API
     private static final BiMap<Integer, PotionEffectType> ID_MAP = HashBiMap.create();
 
     /**
@@ -226,6 +229,11 @@ public abstract class PotionEffectType implements Keyed, Translatable, net.kyori
      */
     public static final PotionEffectType BREATH_OF_THE_NAUTILUS = getPotionEffectType(40, "breath_of_the_nautilus");
 
+    /**
+     * Freezes an entity as if it was in powdered snow.
+     */
+    public static final PotionEffectType FREEZING = getPotionEffectType(41, "freezing");
+
     @NotNull
     private static PotionEffectType getPotionEffectType(int typeId, @NotNull @KeyPattern.Value String key) {
         PotionEffectType potionEffectType = Registry.MOB_EFFECT.getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
@@ -258,8 +266,10 @@ public abstract class PotionEffectType implements Keyed, Translatable, net.kyori
      * Returns the {@link PotionEffectTypeCategory category} of this effect type.
      *
      * @return the category
+     * @deprecated use {@link #getEffectCategory()}
      */
     @NotNull
+    @Deprecated(since = "26.3")
     public abstract PotionEffectTypeCategory getCategory();
 
     /**
@@ -370,7 +380,6 @@ public abstract class PotionEffectType implements Keyed, Translatable, net.kyori
         return Registry.MOB_EFFECT.stream().toArray(PotionEffectType[]::new);
     }
 
-    // Paper start
     /**
      * Gets the effect attributes in an immutable map.
      *
@@ -396,17 +405,31 @@ public abstract class PotionEffectType implements Keyed, Translatable, net.kyori
     public abstract @NotNull PotionEffectType.Category getEffectCategory();
 
     /**
-     * Category of {@link PotionEffectType}s
+     * Represents a category of {@link PotionEffectType} and its effect on an entity.
      */
     public enum Category {
 
-        BENEFICIAL(net.kyori.adventure.text.format.NamedTextColor.BLUE),
-        HARMFUL(net.kyori.adventure.text.format.NamedTextColor.RED),
-        NEUTRAL(net.kyori.adventure.text.format.NamedTextColor.BLUE);
+        /**
+         * Beneficial effects that positively impact an entity, such as Regeneration,
+         * Absorption, or Fire Resistance.
+         */
+        BENEFICIAL(NamedTextColor.BLUE),
 
-        private final net.kyori.adventure.text.format.TextColor color;
+        /**
+         * Harmful effects that negatively impact an entity, such as Blindness, Wither,
+         * or Levitation.
+         */
+        HARMFUL(NamedTextColor.RED),
 
-        Category(net.kyori.adventure.text.format.TextColor color) {
+        /**
+         * Neutral effects that have neither a positive nor negative effect on an
+         * entity, such as Glowing or Bad Omen.
+         */
+        NEUTRAL(NamedTextColor.BLUE);
+
+        private final TextColor color;
+
+        Category(TextColor color) {
             this.color = color;
         }
 
@@ -417,9 +440,8 @@ public abstract class PotionEffectType implements Keyed, Translatable, net.kyori
          * @return the text color
          */
         @NotNull
-        public net.kyori.adventure.text.format.TextColor getColor() {
+        public TextColor getColor() {
             return color;
         }
     }
-    // Paper end
 }

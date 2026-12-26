@@ -1,16 +1,17 @@
 package org.bukkit.tag;
 
+import io.papermc.paper.annotation.MinecraftVersionDependent;
+import java.util.Objects;
 import org.bukkit.Bukkit;
 import org.bukkit.NamespacedKey;
 import org.bukkit.Tag;
 import org.bukkit.damage.DamageType;
 import org.jetbrains.annotations.ApiStatus;
-import org.jetbrains.annotations.Nullable;
 
 /**
  * Vanilla {@link DamageType} {@link Tag tags}.
  */
-@ApiStatus.Experimental
+@MinecraftVersionDependent
 public final class DamageTypeTags {
 
     // Start generate - DamageTypeTags
@@ -30,6 +31,8 @@ public final class DamageTypeTags {
 
     public static final Tag<DamageType> BYPASSES_ARMOR = getTag("bypasses_armor");
 
+    public static final Tag<DamageType> BYPASSES_COOLDOWN = getTag("bypasses_cooldown");
+
     public static final Tag<DamageType> BYPASSES_EFFECTS = getTag("bypasses_effects");
 
     public static final Tag<DamageType> BYPASSES_ENCHANTMENTS = getTag("bypasses_enchantments");
@@ -43,6 +46,8 @@ public final class DamageTypeTags {
     public static final Tag<DamageType> BYPASSES_WOLF_ARMOR = getTag("bypasses_wolf_armor");
 
     public static final Tag<DamageType> CAN_BREAK_ARMOR_STAND = getTag("can_break_armor_stand");
+
+    public static final Tag<DamageType> CANNOT_HURT_PERCHING_ENDER_DRAGON = getTag("cannot_hurt_perching_ender_dragon");
 
     public static final Tag<DamageType> DAMAGES_HELMET = getTag("damages_helmet");
 
@@ -68,9 +73,13 @@ public final class DamageTypeTags {
 
     public static final Tag<DamageType> NO_ANGER = getTag("no_anger");
 
+    public static final Tag<DamageType> NO_HURT_SOUND = getTag("no_hurt_sound");
+
     public static final Tag<DamageType> NO_IMPACT = getTag("no_impact");
 
     public static final Tag<DamageType> NO_KNOCKBACK = getTag("no_knockback");
+
+    public static final Tag<DamageType> NO_WOLF_RETALIATION = getTag("no_wolf_retaliation");
 
     public static final Tag<DamageType> PANIC_CAUSES = getTag("panic_causes");
 
@@ -95,9 +104,11 @@ public final class DamageTypeTags {
     @ApiStatus.Internal
     public static final String REGISTRY_DAMAGE_TYPES = "damage_types";
 
-    @Nullable
-    private static Tag<DamageType> getTag(String key) {
-        return Bukkit.getTag(REGISTRY_DAMAGE_TYPES, NamespacedKey.minecraft(key), DamageType.class);
+    private static Tag<DamageType> getTag(final String key) {
+        return Objects.requireNonNull(
+            Bukkit.getTag(REGISTRY_DAMAGE_TYPES, NamespacedKey.minecraft(key), DamageType.class),
+            () -> "Missing vanilla damage type tag minecraft:" + key
+        );
     }
 
     private DamageTypeTags() {

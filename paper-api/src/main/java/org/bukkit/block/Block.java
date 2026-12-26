@@ -5,6 +5,7 @@ import org.bukkit.Chunk;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.SoundGroup;
 import org.bukkit.Translatable;
 import org.bukkit.World;
 import org.bukkit.block.data.Bisected;
@@ -778,25 +779,12 @@ public interface Block extends Metadatable, Translatable, net.kyori.adventure.tr
      */
     boolean canPlace(@NotNull BlockData data);
 
-    // Paper start
     /**
-     * Gets the {@link com.destroystokyo.paper.block.BlockSoundGroup} for this block.
-     * <p>
-     * This object contains the block, step, place, hit, and fall sounds.
-     *
-     * @return the sound group for this block
-     * @deprecated use {@link #getBlockSoundGroup()}
-     */
-    @NotNull
-    @Deprecated(forRemoval = true, since = "1.18.2")
-    com.destroystokyo.paper.block.BlockSoundGroup getSoundGroup();
-
-    /**
-     * Gets the {@link org.bukkit.SoundGroup} for this block.
+     * Gets the {@link SoundGroup} for this block.
      *
      * @return the sound group for this block
      */
-    @NotNull org.bukkit.SoundGroup getBlockSoundGroup();
+    @NotNull SoundGroup getBlockSoundGroup();
 
     /**
      * @deprecated use {@link #translationKey()}
@@ -804,7 +792,6 @@ public interface Block extends Metadatable, Translatable, net.kyori.adventure.tr
     @NotNull
     @Deprecated(forRemoval = true)
     String getTranslationKey();
-    // Paper end
 
     // Paper start - destroy speed API
     /**

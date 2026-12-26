@@ -2,17 +2,24 @@ import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.gradle.api.tasks.testing.logging.TestLogEvent
 
 plugins {
-    id("io.papermc.paperweight.core") version "2.0.0-beta.21" apply false
+    id("io.papermc.paperweight.core") version "2.0.0-beta.24" apply false
 }
 
 subprojects {
-    apply(plugin = "java-library")
-    apply(plugin = "maven-publish")
+    apply {
+        plugin("java-library")
+        plugin("maven-publish")
+        plugin("io.papermc.paperweight.paper-checkstyle")
+    }
 
     extensions.configure<JavaPluginExtension> {
         toolchain {
             languageVersion = JavaLanguageVersion.of(25)
         }
+    }
+
+    dependencies {
+        "checkstyle"(project(":paper-checkstyle"))
     }
 }
 
@@ -40,7 +47,6 @@ subprojects {
     }
 
     repositories {
-        mavenCentral()
         maven(paperMavenPublicUrl)
     }
 

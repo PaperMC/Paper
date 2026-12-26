@@ -31,8 +31,10 @@ public abstract class FastutilMapSerializer<M extends Map<?, ?>> implements Type
 
     @Override
     public void serialize(final AnnotatedType annotatedType, final @Nullable M obj, final ConfigurationNode node) throws SerializationException {
-        if (obj == null || obj.isEmpty()) {
+        if (obj == null) {
             node.raw(null);
+        } else if (obj.isEmpty()) {
+            node.set(Collections.emptyMap());
         } else {
             final AnnotatedType baseMapType = this.createAnnotatedMapType((AnnotatedParameterizedType) annotatedType);
             node.set(baseMapType, obj);

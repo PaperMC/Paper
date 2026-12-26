@@ -20,8 +20,8 @@ public final class StandardPaperServerListPingEventImpl extends PaperServerListP
 
     private List<NameAndId> originalSample;
 
-    private StandardPaperServerListPingEventImpl(MinecraftServer server, Connection connection, ServerStatus ping) {
-        super(server, new PaperStatusClient(connection), ping.version().map(ServerStatus.Version::protocol).orElse(-1), server.server.getServerIcon());
+    private StandardPaperServerListPingEventImpl(final MinecraftServer server, final Connection connection, final ServerStatus ping) {
+        super(server, new PaperStatusClient(connection), ping.version().map(ServerStatus.Version::protocol).orElse(-1), server.server.getServerIcon(), ping.contact().orElse(null));
         this.originalSample = ping.players().map(ServerStatus.Players::sample).orElse(null); // GH-1473 - pre-tick race condition NPE
     }
 
@@ -90,13 +90,13 @@ public final class StandardPaperServerListPingEventImpl extends PaperServerListP
         final ServerStatus.Version version = new ServerStatus.Version(event.getVersion(), event.getProtocolVersion());
 
         // Favicon
-        final Optional<ServerStatus.Favicon> favicon;
-        if (event.getServerIcon() != null) {
-            favicon = Optional.of(new ServerStatus.Favicon(((CraftIconCache) event.getServerIcon()).value));
-        } else {
-            favicon = Optional.empty();
-        }
-        final ServerStatus ping = new ServerStatus(description, players, Optional.of(version), favicon, server.enforceSecureProfile());
+        final Optional<ServerStatus.Favicon> favicon = Optional.ofNullable(event.getServerIcon())
+            .map(icon -> new ServerStatus.Favicon(((CraftIconCache) icon).value));
+
+        // Contact
+        final Optional<String> contact = Optional.ofNullable(event.getContact());
+
+        final ServerStatus ping = new ServerStatus(description, players, Optional.of(version), favicon, server.enforceSecureProfile(), contact);
 
         // Send response
         connection.send(new ClientboundStatusResponsePacket(ping));

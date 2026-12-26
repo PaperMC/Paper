@@ -40,8 +40,8 @@ public class MinecraftCommandPermissionsTest {
         CraftDefaultPermissions.registerCorePermissions();
         Set<String> perms = collectMinecraftCommandPerms();
 
-        Commands commands = new Commands(Commands.CommandSelection.DEDICATED, CommandBuildContext.simple(RegistryHelper.registryAccess(), FeatureFlags.VANILLA_SET), true);
-        RootCommandNode<CommandSourceStack> root = commands.getDispatcher().getRoot();
+        Commands commands = Commands.createVanilla(Commands.CommandSelection.DEDICATED, CommandBuildContext.simple(FeatureFlags.VANILLA_SET), true);
+        RootCommandNode<CommandSourceStack> root = commands.upstreamDispatcher.getRoot();
         Set<String> missing = new LinkedHashSet<>();
         Set<String> foundPerms = new HashSet<>();
         for (CommandNode<CommandSourceStack> child : root.getChildren()) {

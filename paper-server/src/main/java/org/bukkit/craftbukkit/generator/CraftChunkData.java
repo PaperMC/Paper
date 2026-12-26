@@ -3,7 +3,7 @@ package org.bukkit.craftbukkit.generator;
 import com.google.common.base.Preconditions;
 import java.lang.ref.WeakReference;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.QuartPos;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -28,15 +28,21 @@ public final class CraftChunkData implements ChunkGenerator.ChunkData {
     private final int maxHeight;
     private final int minHeight;
     private final WeakReference<ChunkAccess> weakChunk;
+    private final WeakReference<BiomeResolver> weakBiomeResolver;
 
     public CraftChunkData(World world, ChunkAccess chunk) {
-        this(world.getMaxHeight(), world.getMinHeight(), chunk);
+        this(world, chunk, chunk);
     }
 
-    CraftChunkData(int maxHeight, int minHeight, ChunkAccess chunk) {
+    public CraftChunkData(World world, ChunkAccess chunk, final BiomeResolver biomeResolver) {
+        this(world.getMaxHeight(), world.getMinHeight(), chunk, biomeResolver);
+    }
+
+    CraftChunkData(int maxHeight, int minHeight, ChunkAccess chunk, final BiomeResolver biomeResolver) {
         this.maxHeight = maxHeight;
         this.minHeight = minHeight;
         this.weakChunk = new WeakReference<>(chunk);
+        this.weakBiomeResolver = new WeakReference<>(biomeResolver);
     }
 
     public ChunkAccess getHandle() {
@@ -44,6 +50,13 @@ public final class CraftChunkData implements ChunkGenerator.ChunkData {
         Preconditions.checkState(chunk != null, "ChunkAccess no longer present, are you using it in a different tick?");
 
         return chunk;
+    }
+
+    public BiomeResolver getBiomeResolver() {
+        BiomeResolver biomeResolver = this.weakBiomeResolver.get();
+        Preconditions.checkState(biomeResolver != null, "BiomeResolver no longer present, are you using it in a different tick?");
+
+        return biomeResolver;
     }
 
     public void breakLink() {
@@ -62,9 +75,7 @@ public final class CraftChunkData implements ChunkGenerator.ChunkData {
 
     @Override
     public Biome getBiome(int x, int y, int z) {
-        return CraftBiome.minecraftHolderToBukkit(this.getHandle().getNoiseBiome(
-            QuartPos.fromBlock(x), QuartPos.fromBlock(y), QuartPos.fromBlock(z))
-        );
+        return CraftBiome.minecraftHolderToBukkit(this.getBiomeResolver().getBiome(x, y, z));
     }
 
     @Override

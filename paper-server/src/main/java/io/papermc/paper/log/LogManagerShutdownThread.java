@@ -1,5 +1,7 @@
 package io.papermc.paper.log;
 
+import io.papermc.pearl.console.log4j.ConsoleShutdown;
+
 public final class LogManagerShutdownThread extends Thread {
 
     static LogManagerShutdownThread INSTANCE = new LogManagerShutdownThread();
@@ -22,6 +24,7 @@ public final class LogManagerShutdownThread extends Thread {
 
     @Override
     public void run() {
-        LoggerShutdown.shutdownLogging();
+        CustomLogManager.forceReset();
+        ConsoleShutdown.shutdown();
     }
 }

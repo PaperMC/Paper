@@ -7,9 +7,7 @@ import java.util.Iterator;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.flag.FeatureFlags;
 import org.bukkit.FeatureFlag;
-import org.jspecify.annotations.NullMarked;
 
-@NullMarked
 public class PaperFeatureFlagMapping extends SearchReplaceRewriter {
 
     @Override
@@ -18,9 +16,9 @@ public class PaperFeatureFlagMapping extends SearchReplaceRewriter {
 
         while (flagIterator.hasNext()) {
             Identifier name = flagIterator.next();
-            String keyedName = Formatting.formatKeyAsField(name.getPath());
+            String fieldName = Formatting.formatKeyAsField(name.getPath());
             builder.append(metadata.indent());
-            builder.append("%s.%s, %s.%s".formatted(FeatureFlag.class.getSimpleName(), keyedName, FeatureFlags.class.getSimpleName(), keyedName));
+            builder.append("%s.%s, %s.%s".formatted(FeatureFlag.class.getSimpleName(), fieldName, FeatureFlags.class.getSimpleName(), fieldName));
             if (flagIterator.hasNext()) {
                 builder.append(',');
             }
