@@ -13,17 +13,15 @@
      );
      private static final Identifier REINFORCEMENT_CALLER_CHARGE_ID = Identifier.withDefaultNamespace("reinforcement_caller_charge");
      private static final AttributeModifier ZOMBIE_REINFORCEMENT_CALLEE_CHARGE = new AttributeModifier(
-@@ -99,8 +_,9 @@
+@@ -99,7 +_,7 @@
      public static final Predicate<Difficulty> DOOR_BREAKING_PREDICATE = d -> d == Difficulty.HARD;
      private static final boolean DEFAULT_BABY = false;
      private static final boolean DEFAULT_CAN_BREAK_DOORS = false;
 -    private final BreakDoorGoal breakDoorGoal = new BreakDoorGoal(this, DOOR_BREAKING_PREDICATE);
 +    private final BreakDoorGoal breakDoorGoal; // Paper - move down
      private boolean canBreakDoors = false;
-+    private boolean shouldBurnInDay = true; // Paper - Add more Zombie API
      public final ConversionTracker<Zombie> drowningTracker = new ConversionTracker<>(
          this,
-         DATA_DROWNED_CONVERSION_ID,
 @@ -114,7 +_,7 @@
          (converted, serverLevel) -> converted.handleAttributes(
              serverLevel.getCurrentDifficultyAt(converted.blockPosition()).getSpecialMultiplier(), EntitySpawnReason.CONVERSION
@@ -102,7 +100,7 @@
          ZombieVillager zombieVillager = villager.convertTo(
              EntityTypes.ZOMBIE_VILLAGER,
              ConversionParams.single(villager, true, true),
-@@ -274,17 +_,24 @@
+@@ -274,12 +_,13 @@
                  zombie.setGossips(villager.getGossips().copy());
                  zombie.setTradeOffers(villager.getOffers().copy());
                  zombie.setVillagerXp(villager.getVillagerXp());
@@ -121,19 +119,6 @@
      }
  
      public boolean isSunSensitive() {
--        return true;
--    }
-+        return this.shouldBurnInDay; // Paper - Add more Zombie API
-+    }
-+
-+    // Paper start - Add more Zombie API
-+    public void setShouldBurnInDay(boolean shouldBurnInDay) {
-+        this.shouldBurnInDay = shouldBurnInDay;
-+    }
-+    // Paper end - Add more Zombie API
- 
-     @Override
-     public boolean hurtServer(final ServerLevel level, final DamageSource source, final float damage) {
 @@ -318,13 +_,13 @@
                  if (SpawnPlacements.isSpawnPositionOk(type, level, spawnPos)
                      && SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.REINFORCEMENT, spawnPos, level.getRandom())) {
@@ -165,19 +150,11 @@
              }
          }
  
-@@ -424,6 +_,7 @@
-         super.addAdditionalSaveData(output);
-         output.putBoolean("IsBaby", this.isBaby());
-         output.putBoolean("CanBreakDoors", this.canBreakDoors());
-+        output.putBoolean("Paper.ShouldBurnInDay", this.shouldBurnInDay); // Paper - Add more Zombie API
-         if (this.convertsInWater()) {
-             this.drowningTracker.addAdditionalSaveData(output);
-         }
 @@ -438,6 +_,7 @@
          super.readAdditionalSaveData(input);
          this.setBaby(input.getBooleanOr("IsBaby", false));
          this.setCanBreakDoors(input.getBooleanOr("CanBreakDoors", false));
-+        this.shouldBurnInDay = input.getBooleanOr("Paper.ShouldBurnInDay", true); // Paper - Add more Zombie API
++        if (!input.getBooleanOr("Paper.ShouldBurnInDay", true)) super.burnInDaylightOverride = net.kyori.adventure.util.TriState.FALSE; // Paper - burnInDaylight API - read old value
          if (this.convertsInWater()) {
              this.drowningTracker.readAdditionalSaveData(input);
          }
