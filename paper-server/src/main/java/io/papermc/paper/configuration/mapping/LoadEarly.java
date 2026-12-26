@@ -18,13 +18,13 @@ import static io.leangen.geantyref.GenericTypeReflector.erase;
 /**
  * Marks a field of the {@link GlobalConfiguration} that is deserialized early during startup,
  * before {@link net.minecraft.server.Bootstrap} has run and before a {@link net.minecraft.core.RegistryAccess} exists.
- * The same instance is populated again with every other field once the full config is loaded.
+ * The full load creates a separate instance, so the early one is only read from until then.
  * <p>
  * Every {@link ConfigurationPart} containing an early field is instantiated during the early load,
  * which runs <b>all</b> of its field initializers, not just the ones of early fields. Those must therefore
  * not touch anything that requires the game to be bootstrapped, like registries.
  * <p>
- * Early fields may only use registry-free types, and {@link org.spongepowered.configurate.objectmapping.meta.PostProcess}
+ * Early fields may only use registry-free types, and {@link PostLoad} and {@link SideEffect}
  * methods are not run during the early load. Marking a {@link ConfigurationPart} field itself has no effect, mark its fields instead.
  */
 @Documented

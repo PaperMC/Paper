@@ -39,6 +39,34 @@ public abstract class MapRenderer {
     }
 
     /**
+     * Gets whether this renderer allows its map to be unloaded.
+     * <p>
+     * Maps whose renderers were changed are normally kept loaded, since their
+     * renderers would be lost when the map is read from disk again. If every
+     * renderer that plugins added to a map allows unloading, the server may
+     * unload it. The plugins that own the renderers must then restore them,
+     * including removing any default renderer they removed, in
+     * {@link org.bukkit.event.server.MapInitializeEvent}.
+     * <p>
+     * A map without any renderers is never unloaded, since there is no
+     * renderer to allow it. To show nothing on a map and still allow it to be
+     * unloaded, add a renderer that draws nothing and allows unloading instead
+     * of removing all renderers.
+     * <p>
+     * An unloaded map stays in memory while anything still references its
+     * {@link MapView}. To let it be freed, keep per-map state in the renderer
+     * itself, or reference the map weakly, e.g. by its id or with a
+     * {@link java.lang.ref.WeakReference}.
+     * <p>
+     * The return value should not change over the lifetime of the renderer.
+     *
+     * @return whether this renderer allows its map to be unloaded
+     */
+    public boolean allowsMapUnload() {
+        return false;
+    }
+
+    /**
      * Initialize this MapRenderer for the given map.
      *
      * @param map The MapView being initialized.

@@ -134,6 +134,12 @@ public class EarlyGlobalConfigPreBootstrapTest {
             parser.accepts("spigot-settings").withRequiredArg().ofType(File.class);
             PaperConfigurationsInitializer.load(parser.parse(
                 "--paper-settings-directory=" + configDir,
+                "--bukkit-settings=" + dir.resolve("missing-bukkit.yml"),
+                "--spigot-settings=" + dir.resolve("missing-spigot.yml")
+            ));
+            // only as long as the global config doesn't have them merged in
+            PaperConfigurationsInitializer.load(parser.parse(
+                "--paper-settings-directory=" + dir.resolve("missing-config"),
                 "--bukkit-settings=" + bukkitConfig,
                 "--spigot-settings=" + spigotConfig
             ));

@@ -5,6 +5,9 @@ import com.mojang.logging.LogUtils;
 import io.leangen.geantyref.TypeToken;
 import io.papermc.paper.configuration.constraint.Constraint;
 import io.papermc.paper.configuration.constraint.Constraints;
+import io.papermc.paper.configuration.mapping.LoadMethodProcessor;
+import io.papermc.paper.configuration.mapping.PostLoad;
+import io.papermc.paper.configuration.mapping.SideEffect;
 import io.papermc.paper.configuration.transformation.ServerPropertiesAccess;
 import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import java.io.IOException;
@@ -20,6 +23,7 @@ import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -86,8 +90,23 @@ public abstract class Configurations<G, W> {
 
     protected abstract int worldConfigVersion();
 
-    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder() {
-        return this.createObjectMapper();
+    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder(final ContextMap contextMap) {
+        return addLoadProcessors(this.createObjectMapper(), contextMap);
+    }
+
+    /**
+     * Adds the {@link PostLoad} post-processor, and the {@link SideEffect} one if the load is for the running {@link #SERVER server}.
+     *
+     * @param builder object mapper factory builder
+     * @param contextMap load context
+     * @return the builder
+     */
+    static ObjectMapper.Factory.Builder addLoadProcessors(final ObjectMapper.Factory.Builder builder, final ContextMap contextMap) {
+        builder.addPostProcessor(new LoadMethodProcessor<>(PostLoad.class, RegistryAccess.class, contextMap.require(REGISTRY_ACCESS)));
+        if (contextMap.has(SERVER)) {
+            builder.addPostProcessor(new LoadMethodProcessor<>(SideEffect.class, MinecraftServer.class, contextMap.require(SERVER)));
+        }
+        return builder;
     }
 
     @MustBeInvokedByOverriders
@@ -118,6 +137,23 @@ public abstract class Configurations<G, W> {
         return this.initializeGlobalConfiguration(this.createGlobalContextMap(server).build(), creator(this.globalConfigClass, true));
     }
 
+    /**
+     * Writes the global and world defaults configuration files with their default values, if they don't exist yet.
+     * <p>
+     * Existing files are neither loaded nor upgraded, and no {@link SideEffect side effects} run.
+     *
+     * @param registryAccess registry access
+     * @param serverProperties server properties
+     */
+    public void generateMissingConfigurations(final RegistryAccess registryAccess, final ServerPropertiesAccess serverProperties) throws ConfigurateException {
+        if (Files.notExists(this.globalFolder.resolve(this.globalConfigFileName))) {
+            this.initializeGlobalConfiguration(this.createGlobalContextMap(registryAccess, serverProperties).build(), creator(this.globalConfigClass, true));
+        }
+        if (Files.notExists(this.globalFolder.resolve(this.defaultWorldConfigFileName))) {
+            this.initializeWorldDefaultsConfiguration(registryAccess);
+        }
+    }
+
     private void trySaveFileNode(YamlConfigurationLoader loader, ConfigurationNode node, String filename) throws ConfigurateException {
         // The header is read as the comment of the first node, don't write it out a second time
         if (node.node(Configuration.VERSION_FIELD) instanceof final CommentedConfigurationNode version) {
@@ -135,7 +171,7 @@ public abstract class Configurations<G, W> {
     protected G initializeGlobalConfiguration(final ContextMap contextMap, final CheckedFunction<ConfigurationNode, G, SerializationException> creator) throws ConfigurateException {
         final Path configFile = this.globalFolder.resolve(this.globalConfigFileName);
         final YamlConfigurationLoader loader = this.createGlobalLoaderBuilder(contextMap)
-            .defaultOptions(this.applyObjectMapperFactory(this.createGlobalObjectMapperFactoryBuilder().build()))
+            .defaultOptions(this.applyObjectMapperFactory(this.createGlobalObjectMapperFactoryBuilder(contextMap).build()))
             .path(configFile)
             .build();
         final ConfigurationNode node;
@@ -168,9 +204,15 @@ public abstract class Configurations<G, W> {
 
     @MustBeInvokedByOverriders
     protected ContextMap.Builder createGlobalContextMap(final DedicatedServer server) {
+        return this.createGlobalContextMap(server.registryAccess(), ServerPropertiesAccess.of(server))
+            .put(SERVER, server);
+    }
+
+    @MustBeInvokedByOverriders
+    protected ContextMap.Builder createGlobalContextMap(final RegistryAccess registryAccess, final ServerPropertiesAccess serverProperties) {
         return ContextMap.builder()
-            .put(REGISTRY_ACCESS, server.registryAccess())
-            .put(SERVER_PROPERTIES, ServerPropertiesAccess.of(server));
+            .put(REGISTRY_ACCESS, registryAccess)
+            .put(SERVER_PROPERTIES, serverProperties);
     }
 
     @MustBeInvokedByOverriders
@@ -217,7 +259,7 @@ public abstract class Configurations<G, W> {
     }
 
     protected ObjectMapper.Factory.Builder createWorldObjectMapperFactoryBuilder(final ContextMap contextMap) {
-        return this.createObjectMapper();
+        return addLoadProcessors(this.createObjectMapper(), contextMap);
     }
 
     @MustBeInvokedByOverriders
@@ -368,6 +410,7 @@ public abstract class Configurations<G, W> {
     public static final ContextKey<Void> FIRST_DEFAULT = new ContextKey<>(Void.class, "first default");
     public static final ContextKey<RegistryAccess> REGISTRY_ACCESS = new ContextKey<>(RegistryAccess.class, "registry access");
     public static final ContextKey<GameRules> GAME_RULES = new ContextKey<>(GameRules.class, "game rules");
+    public static final ContextKey<MinecraftServer> SERVER = new ContextKey<>(MinecraftServer.class, "server");
     public static final ContextKey<ServerPropertiesAccess> SERVER_PROPERTIES = new ContextKey<>(ServerPropertiesAccess.class, "server properties");
 
     public record ContextKey<T>(TypeToken<T> type, String name) {

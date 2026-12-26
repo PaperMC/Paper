@@ -114,6 +114,13 @@ public class Main {
 
                 this.accepts("initSettings", "Only create configuration files and then exit"); // SPIGOT-5761: Add initSettings option
 
+                // Paper start - export-config-docs option
+                this.accepts("export-config-docs", "Write the Paper configuration docs to the given directory, then exit")
+                        .withRequiredArg()
+                        .ofType(File.class)
+                        .describedAs("Directory");
+                // Paper end - export-config-docs option
+
                 this.acceptsAll(asList("S", "spigot-settings"), "File for spigot settings")
                         .withRequiredArg()
                         .ofType(File.class)
