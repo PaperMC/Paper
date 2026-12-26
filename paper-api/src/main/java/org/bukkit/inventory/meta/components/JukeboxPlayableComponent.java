@@ -5,8 +5,7 @@ import org.bukkit.NamespacedKey;
 import org.bukkit.configuration.serialization.ConfigurationSerializable;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a component which can be inserted into a jukebox.
@@ -19,15 +18,13 @@ public interface JukeboxPlayableComponent extends ConfigurationSerializable {
      *
      * @return song, or null if the song does not exist on the server
      */
-    @Nullable
-    JukeboxSong getSong();
+    @Nullable JukeboxSong getSong();
 
     /**
      * Gets the key of the song assigned to this component.
      *
      * @return the song key
      */
-    @NotNull
     NamespacedKey getSongKey();
 
     /**
@@ -35,14 +32,14 @@ public interface JukeboxPlayableComponent extends ConfigurationSerializable {
      *
      * @param song the song
      */
-    void setSong(@NotNull JukeboxSong song);
+    void setSong(JukeboxSong song);
 
     /**
      * Sets the key of the song assigned to this component.
      *
      * @param song the song key
      */
-    void setSongKey(@NotNull NamespacedKey song);
+    void setSongKey(NamespacedKey song);
 
     /**
      * Gets if the song will show in the item tooltip.

@@ -1,0 +1,29 @@
+--- a/net/minecraft/server/network/ServerCommandSuggestionsProvider.java
++++ b/net/minecraft/server/network/ServerCommandSuggestionsProvider.java
+@@ -46,11 +_,25 @@
+                     MinecraftServer server = this.player.level().getServer();
+                     SuggestionBox suggestionBox = server.getCommands().suggestionBox();
+                     SuggestionBox.Result result = suggestionBox.parse(reader, new ServerPlayerSuggestionContext(this.player));
++                    // Paper start - Handle non-recoverable exceptions
++                    if (!result.parseResults().getExceptions().isEmpty()
++                        && result.parseResults().getExceptions().values().stream().anyMatch(e -> e instanceof io.papermc.paper.brigadier.TagParseCommandSyntaxException)) {
++                        this.player.connection.disconnect(net.minecraft.network.chat.Component.translatable("disconnect.spam"), org.bukkit.event.player.PlayerKickEvent.Cause.SPAM);
++                        return;
++                    }
++                    // Paper end - Handle non-recoverable exceptions
+                     if (this.lastRequest.get() != null) {
+                         return;
+                     }
+ 
+-                    result.computeSuggestions().thenAccept(suggestions -> request.future.complete(limitSuggestionCount(suggestions)));
++                    // Paper start - Option to disable sending of namespaced commands
++                    result.computeSuggestions().thenAccept(suggestions -> {
++                        if (!io.papermc.paper.configuration.GlobalConfiguration.get().commands.sendNamespacedCommands && suggestions.getRange().getStart() <= 1) {
++                            suggestions.getList().removeIf(suggestion -> suggestion.getText().contains(":"));
++                        }
++                        request.future.complete(limitSuggestionCount(suggestions));
++                    });
++                    // Paper end - Option to disable sending of namespaced commands
+                 } catch (Exception e) {
+                     LOGGER.error("Failed to resolve command suggestions for {}", this.player.getGameProfile().name(), e);
+                 }

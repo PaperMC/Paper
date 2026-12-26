@@ -1,7 +1,7 @@
 /**
- * {@link org.bukkit.Tag Tag}-related API.
+ * Vanilla {@link org.bukkit.Tag tags} for registries that are not covered by {@link org.bukkit.Tag} itself.
  */
-@ApiStatus.Experimental
+@NullMarked
 package org.bukkit.tag;
 
-import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.NullMarked;

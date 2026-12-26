@@ -91,6 +91,10 @@ public class CreatureSpawnEvent extends EntitySpawnEvent {
          */
         BUILD_IRONGOLEM,
         /**
+         * When a copper golem is spawned by being built
+         */
+        BUILD_COPPERGOLEM,
+        /**
          * When a wither boss is spawned by being built
          */
         BUILD_WITHER,
@@ -190,7 +194,7 @@ public class CreatureSpawnEvent extends EntitySpawnEvent {
          */
         SPELL,
         /**
-         * When an entity is shaking in Powder Snow and a new entity spawns.
+         * When an entity is frozen (for example: shaking in Powder Snow or freezing effect) and a new entity spawns.
          */
         FROZEN,
         /**
@@ -222,6 +226,12 @@ public class CreatureSpawnEvent extends EntitySpawnEvent {
          * {@link org.bukkit.potion.PotionType#OOZING}, {@link org.bukkit.potion.PotionType#INFESTED}
          */
         POTION_EFFECT,
+        /**
+         * When a Copper Golem Statue turns back into a Copper Golem
+         *
+         * @apiNote Canceling a {@link CreatureSpawnEvent} with this reason does not prevent the statue block from being removed, use {@link EntityChangeBlockEvent} to account for all side effects
+         */
+        REANIMATE,
         /**
          * When a creature is spawned by being rehydrated
          */

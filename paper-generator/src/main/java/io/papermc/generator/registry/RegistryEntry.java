@@ -17,10 +17,8 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
 import org.bukkit.Keyed;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
-@NullMarked
 public final class RegistryEntry<T> {
 
     private final ResourceKey<? extends Registry<T>> registryKey;
@@ -41,6 +39,7 @@ public final class RegistryEntry<T> {
     private boolean delayed;
     private String apiAccessName = ConstantDescs.INIT_NAME;
     private Optional<String> apiRegistryField = Optional.empty();
+    private int genericArgCount = 0;
 
     private @Nullable Map<ResourceKey<T>, String> fieldNames;
 
@@ -59,11 +58,15 @@ public final class RegistryEntry<T> {
     }
 
     public Registry<T> registry() {
-        return Main.REGISTRY_ACCESS.lookupOrThrow(this.registryKey);
+        return Main.registryAccess.lookupOrThrow(this.registryKey);
     }
 
     public String registryKeyField() {
         return this.registryKeyField.name();
+    }
+
+    public Class<T> elementClass() {
+        return this.elementClass;
     }
 
     public Class<? extends Keyed> apiClass() {
@@ -86,6 +89,12 @@ public final class RegistryEntry<T> {
 
     public RegistryEntry<T> preload(Class<?> klass) {
         this.preloadClass = klass;
+        return this;
+    }
+
+    public RegistryEntry<T> genericArgCount(int count) {
+        Preconditions.checkArgument(count >= 0, "Generic argument count must be non-negative");
+        this.genericArgCount = count;
         return this;
     }
 
@@ -126,6 +135,10 @@ public final class RegistryEntry<T> {
 
     public @Nullable String apiRegistryBuilderImpl() {
         return this.apiRegistryBuilderImpl;
+    }
+
+    public int genericArgCount() {
+        return this.genericArgCount;
     }
 
     public @Nullable RegistryModificationApiSupport modificationApiSupport() {

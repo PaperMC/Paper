@@ -1,10 +1,14 @@
 package io.papermc.paper.command.brigadier.argument;
 
 import com.mojang.brigadier.arguments.ArgumentType;
+import io.papermc.paper.command.brigadier.argument.predicate.BlockInWorldPredicate;
 import io.papermc.paper.command.brigadier.argument.predicate.ItemStackPredicate;
 import io.papermc.paper.command.brigadier.argument.range.DoubleRangeProvider;
 import io.papermc.paper.command.brigadier.argument.range.IntegerRangeProvider;
+import io.papermc.paper.command.brigadier.argument.resolvers.AngleResolver;
 import io.papermc.paper.command.brigadier.argument.resolvers.BlockPositionResolver;
+import io.papermc.paper.command.brigadier.argument.resolvers.ColumnBlockPositionResolver;
+import io.papermc.paper.command.brigadier.argument.resolvers.ColumnFinePositionResolver;
 import io.papermc.paper.command.brigadier.argument.resolvers.FinePositionResolver;
 import io.papermc.paper.command.brigadier.argument.resolvers.PlayerProfileListResolver;
 import io.papermc.paper.command.brigadier.argument.resolvers.RotationResolver;
@@ -14,6 +18,8 @@ import io.papermc.paper.entity.LookAnchor;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 import java.util.UUID;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -29,6 +35,9 @@ import org.bukkit.block.structure.StructureRotation;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
+import org.intellij.lang.annotations.RegExp;
+import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 import static io.papermc.paper.command.brigadier.argument.VanillaArgumentProvider.provider;
 
@@ -102,6 +111,26 @@ public final class ArgumentTypes {
     }
 
     /**
+     * A column block position argument.
+     *
+     * @return column block position argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<ColumnBlockPositionResolver> columnBlockPosition() {
+        return provider().columnBlockPosition();
+    }
+
+    /**
+     * A block predicate argument.
+     *
+     * @return block predicate argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<BlockInWorldPredicate> blockInWorldPredicate() {
+        return provider().blockInWorldPredicate();
+    }
+
+    /**
      * A fine position argument.
      *
      * @return fine position argument
@@ -122,12 +151,55 @@ public final class ArgumentTypes {
     }
 
     /**
+     * A column fine position argument.
+     *
+     * @return column fine position argument
+     * @see #columnFinePosition(boolean) to center whole numbers
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<ColumnFinePositionResolver> columnFinePosition() {
+        return columnFinePosition(false);
+    }
+
+    /**
+     * A column fine position argument.
+     *
+     * @param centerIntegers if whole numbers should be centered (+0.5)
+     * @return column fine position argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<ColumnFinePositionResolver> columnFinePosition(final boolean centerIntegers) {
+        return provider().columnFinePosition(centerIntegers);
+    }
+
+    /**
      * A rotation argument.
      *
      * @return rotation argument
      */
     public static ArgumentType<RotationResolver> rotation() {
         return provider().rotation();
+    }
+
+    /**
+     * An angle argument.
+     *
+     * @return angle argument
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<AngleResolver> angle() {
+        return provider().angle();
+    }
+
+    /**
+     * An argument used to resolve a set of axes.
+     *
+     * @return a set of axes.
+     * @see org.bukkit.Axis
+     */
+    @ApiStatus.Experimental
+    public static ArgumentType<AxisSet> axes() {
+        return provider().axes();
     }
 
     /**
@@ -357,6 +429,70 @@ public final class ArgumentTypes {
      */
     public static ArgumentType<StructureRotation> templateRotation() {
         return provider().templateRotation();
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @return argument
+     */
+    public static ArgumentType<String> pattern(Pattern pattern) {
+        return provider().pattern(pattern, null);
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @param errorMessage the message to display for invalid input
+     * @return argument
+     * @apiNote the {@code errorMessage} is only displayed if the pattern does not match at all. If the pattern matches
+     *     initially, but only later input becomes invalid, a generic "expected whitespace" error message will be displayed
+     */
+    public static ArgumentType<String> pattern(Pattern pattern, @Nullable Component errorMessage) {
+        return provider().pattern(pattern, errorMessage);
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @return argument
+     * @throws PatternSyntaxException if the pattern's expression syntax is invalid
+     */
+    public static ArgumentType<String> pattern(@RegExp String pattern) {
+        return provider().pattern(Pattern.compile(pattern), null);
+    }
+
+    /**
+     * A pattern-based string argument.
+     * <p>
+     * This argument type allows you to pass a regular expression which the input
+     * for this argument needs to match. Validation for it is performed both client-side
+     * and on the server.
+     *
+     * @param pattern a regex for valid input
+     * @param errorMessage the message to display for invalid input
+     * @return argument
+     * @throws PatternSyntaxException if the pattern's expression syntax is invalid
+     * @apiNote the {@code errorMessage} is only displayed if the pattern does not match at all. If the pattern matches
+     *     initially, but only later input becomes invalid, a generic "expected whitespace" error message will be displayed
+     */
+    public static ArgumentType<String> pattern(@RegExp String pattern, @Nullable Component errorMessage) {
+        return provider().pattern(Pattern.compile(pattern), errorMessage);
     }
 
     /**

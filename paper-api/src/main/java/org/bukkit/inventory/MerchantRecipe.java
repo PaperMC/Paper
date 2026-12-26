@@ -57,7 +57,7 @@ public class MerchantRecipe implements Recipe {
     private int demand;
     private int villagerExperience;
     private float priceMultiplier;
-    private boolean ignoreDiscounts; // Paper
+    private boolean ignoreDiscounts;
 
     public MerchantRecipe(@NotNull ItemStack result, int maxUses) {
         this(result, 0, maxUses, false);
@@ -72,16 +72,16 @@ public class MerchantRecipe implements Recipe {
     }
 
     public MerchantRecipe(@NotNull ItemStack result, int uses, int maxUses, boolean experienceReward, int villagerExperience, float priceMultiplier, int demand, int specialPrice) {
-        // Paper start - add ignoreDiscounts param
         this(result, uses, maxUses, experienceReward, villagerExperience, priceMultiplier, demand, specialPrice, false);
     }
+
     public MerchantRecipe(@NotNull ItemStack result, int uses, int maxUses, boolean experienceReward, int villagerExperience, float priceMultiplier, boolean ignoreDiscounts) {
         this(result, uses, maxUses, experienceReward, villagerExperience, priceMultiplier, 0, 0, ignoreDiscounts);
     }
+
     public MerchantRecipe(@NotNull ItemStack result, int uses, int maxUses, boolean experienceReward, int villagerExperience, float priceMultiplier, int demand, int specialPrice, boolean ignoreDiscounts) {
-        Preconditions.checkArgument(!result.isEmpty(), "Recipe cannot have an empty result."); // Paper
+        Preconditions.checkArgument(!result.isEmpty(), "Recipe cannot have an empty result.");
         this.ignoreDiscounts = ignoreDiscounts;
-        // Paper end
         this.result = result;
         this.uses = uses;
         this.maxUses = maxUses;
@@ -92,22 +92,20 @@ public class MerchantRecipe implements Recipe {
         this.specialPrice = specialPrice;
     }
 
-    // Paper start - add copy ctor
     public MerchantRecipe(@NotNull MerchantRecipe recipe) {
-        this(recipe.result.clone(), recipe.uses, recipe.maxUses, recipe.experienceReward, recipe.villagerExperience, recipe.priceMultiplier, recipe.demand, recipe.specialPrice, recipe.ignoreDiscounts);
-        this.setIngredients(recipe.ingredients);
+        this(recipe.getResult(), recipe.getUses(), recipe.getMaxUses(), recipe.hasExperienceReward(), recipe.getVillagerExperience(), recipe.getPriceMultiplier(), recipe.getDemand(), recipe.getSpecialPrice(), recipe.shouldIgnoreDiscounts());
+        this.setIngredients(recipe.getIngredients());
     }
-    // Paper end
 
     @NotNull
     @Override
     public ItemStack getResult() {
-        return result.clone(); // Paper
+        return result.clone();
     }
 
     public void addIngredient(@NotNull ItemStack item) {
         Preconditions.checkState(ingredients.size() < 2, "MerchantRecipe can only have maximum 2 ingredients");
-        Preconditions.checkArgument(!item.isEmpty(), "Recipe cannot have an empty itemstack ingredient."); // Paper
+        Preconditions.checkArgument(!item.isEmpty(), "Recipe cannot have an empty itemstack ingredient.");
         ingredients.add(item.clone());
     }
 
@@ -119,7 +117,7 @@ public class MerchantRecipe implements Recipe {
         Preconditions.checkState(ingredients.size() <= 2, "MerchantRecipe can only have maximum 2 ingredients");
         this.ingredients = new ArrayList<ItemStack>();
         for (ItemStack item : ingredients) {
-            Preconditions.checkArgument(!item.isEmpty(), "Recipe cannot have an empty itemstack ingredient."); // Paper
+            Preconditions.checkArgument(!item.isEmpty(), "Recipe cannot have an empty itemstack ingredient.");
             this.ingredients.add(item.clone());
         }
     }
@@ -304,7 +302,6 @@ public class MerchantRecipe implements Recipe {
         this.priceMultiplier = priceMultiplier;
     }
 
-    // Paper start
     /**
      * @return Whether all discounts on this trade should be ignored.
      */
@@ -318,5 +315,4 @@ public class MerchantRecipe implements Recipe {
     public void setIgnoreDiscounts(boolean ignoreDiscounts) {
         this.ignoreDiscounts = ignoreDiscounts;
     }
-    // Paper end
 }

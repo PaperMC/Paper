@@ -16,15 +16,16 @@ import org.jetbrains.annotations.Nullable;
  */
 public enum PotionType implements Keyed, io.papermc.paper.world.flag.FeatureDependant { // Paper - feature flag API
     // Start generate - PotionType
-    // @GeneratedFrom 1.21.8
     AWKWARD("awkward"),
     FIRE_RESISTANCE("fire_resistance"),
+    FREEZING("freezing"),
     HARMING("harming"),
     HEALING("healing"),
     INFESTED("infested"),
     INVISIBILITY("invisibility"),
     LEAPING("leaping"),
     LONG_FIRE_RESISTANCE("long_fire_resistance"),
+    LONG_FREEZING("long_freezing"),
     LONG_INVISIBILITY("long_invisibility"),
     LONG_LEAPING("long_leaping"),
     LONG_NIGHT_VISION("long_night_vision"),

@@ -18,7 +18,7 @@ import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 @NullMarked
-public class CraftMenuType<V extends @NonNull InventoryView, B extends InventoryViewBuilder<V>> extends HolderableBase<net.minecraft.world.inventory.MenuType<?>> implements MenuType.Typed<V, B>, io.papermc.paper.world.flag.PaperFeatureDependent<net.minecraft.world.inventory.MenuType<?>> { // Paper - make FeatureDependant
+public class CraftMenuType<V extends @NonNull InventoryView, B extends InventoryViewBuilder<V>> extends HolderableBase<net.minecraft.world.inventory.MenuType<?>, MenuType> implements MenuType.Typed<V, B>, io.papermc.paper.world.flag.PaperFeatureDependent<net.minecraft.world.inventory.MenuType<?>> { // Paper - make FeatureDependant
 
     private final Supplier<CraftMenus.MenuTypeData<V, B>> typeData;
 
@@ -61,15 +61,11 @@ public class CraftMenuType<V extends @NonNull InventoryView, B extends Inventory
         return this.typeData.get().viewClass();
     }
 
-    public static net.minecraft.world.inventory.MenuType<?> bukkitToMinecraft(MenuType bukkit) {
-        return CraftRegistry.bukkitToMinecraft(bukkit);
-    }
-
     public static MenuType minecraftToBukkit(net.minecraft.world.inventory.MenuType<?> minecraft) {
         return CraftRegistry.minecraftToBukkit(minecraft, Registries.MENU);
     }
 
     public static MenuType minecraftHolderToBukkit(Holder<net.minecraft.world.inventory.MenuType<?>> minecraft) {
-        return CraftMenuType.minecraftToBukkit(minecraft.value());
+        return CraftRegistry.minecraftHolderToBukkit(minecraft, Registries.MENU);
     }
 }

@@ -5,6 +5,11 @@ import com.mojang.logging.LogUtils;
 import io.leangen.geantyref.TypeToken;
 import io.papermc.paper.configuration.constraint.Constraint;
 import io.papermc.paper.configuration.constraint.Constraints;
+import io.papermc.paper.configuration.mapping.LoadMethodProcessor;
+import io.papermc.paper.configuration.mapping.PostLoad;
+import io.papermc.paper.configuration.mapping.SideEffect;
+import io.papermc.paper.configuration.transformation.ServerPropertiesAccess;
+import org.geysermc.configurate.yaml.YamlConfigurationLoader;
 import java.io.IOException;
 import java.lang.reflect.Type;
 import java.nio.file.AccessDeniedException;
@@ -14,11 +19,14 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Objects;
+import java.util.function.Predicate;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.RegistryAccess;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.dedicated.DedicatedServer;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.gamerules.GameRules;
 import org.jetbrains.annotations.MustBeInvokedByOverriders;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
@@ -29,13 +37,11 @@ import org.spongepowered.configurate.ConfigurationOptions;
 import org.spongepowered.configurate.objectmapping.ObjectMapper;
 import org.spongepowered.configurate.serialize.SerializationException;
 import org.spongepowered.configurate.util.CheckedFunction;
-import org.spongepowered.configurate.yaml.YamlConfigurationLoader;
 
 public abstract class Configurations<G, W> {
 
     private static final Logger LOGGER = LogUtils.getClassLogger();
-    public static final String WORLD_DEFAULTS = "__world_defaults__";
-    public static final ResourceLocation WORLD_DEFAULTS_KEY = ResourceLocation.fromNamespaceAndPath("configurations", WORLD_DEFAULTS);
+    public static final Identifier WORLD_DEFAULTS_KEY = Identifier.fromNamespaceAndPath("configurations", "__world_defaults__");
     protected final Path globalFolder;
     protected final Class<G> globalConfigClass;
     protected final Class<W> worldConfigClass;
@@ -60,10 +66,18 @@ public abstract class Configurations<G, W> {
     }
 
     protected ObjectMapper.Factory.Builder createObjectMapper() {
-        return ObjectMapper.factoryBuilder()
+        return defaultObjectMapperFactoryBuilder();
+    }
+
+    static ObjectMapper.Factory.Builder defaultObjectMapperFactoryBuilder() {
+        return addDefaultConstraints(ObjectMapper.factoryBuilder());
+    }
+
+    static ObjectMapper.Factory.Builder addDefaultConstraints(final ObjectMapper.Factory.Builder builder) {
+        return builder
             .addConstraint(Constraint.class, new Constraint.Factory())
-            .addConstraint(Constraints.Min.class, Number.class, new Constraints.Min.Factory())
-            .addConstraint(Constraints.Max.class, Number.class, new Constraints.Max.Factory());
+            .addConstraint(Constraints.Min.class, new Constraints.Min.Factory())
+            .addConstraint(Constraints.Max.class, new Constraints.Max.Factory());
     }
 
     protected YamlConfigurationLoader.Builder createLoaderBuilder() {
@@ -76,12 +90,27 @@ public abstract class Configurations<G, W> {
 
     protected abstract int worldConfigVersion();
 
-    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder() {
-        return this.createObjectMapper();
+    protected ObjectMapper.Factory.Builder createGlobalObjectMapperFactoryBuilder(final ContextMap contextMap) {
+        return addLoadProcessors(this.createObjectMapper(), contextMap);
+    }
+
+    /**
+     * Adds the {@link PostLoad} post-processor, and the {@link SideEffect} one if the load is for the running {@link #SERVER server}.
+     *
+     * @param builder object mapper factory builder
+     * @param contextMap load context
+     * @return the builder
+     */
+    static ObjectMapper.Factory.Builder addLoadProcessors(final ObjectMapper.Factory.Builder builder, final ContextMap contextMap) {
+        builder.addPostProcessor(new LoadMethodProcessor<>(PostLoad.class, RegistryAccess.class, contextMap.require(REGISTRY_ACCESS)));
+        if (contextMap.has(SERVER)) {
+            builder.addPostProcessor(new LoadMethodProcessor<>(SideEffect.class, MinecraftServer.class, contextMap.require(SERVER)));
+        }
+        return builder;
     }
 
     @MustBeInvokedByOverriders
-    protected YamlConfigurationLoader.Builder createGlobalLoaderBuilder(RegistryAccess registryAccess) {
+    protected YamlConfigurationLoader.Builder createGlobalLoaderBuilder(final ContextMap contextMap) {
         return this.createLoaderBuilder();
     }
 
@@ -104,11 +133,32 @@ public abstract class Configurations<G, W> {
         };
     }
 
-    public G initializeGlobalConfiguration(final RegistryAccess registryAccess) throws ConfigurateException {
-        return this.initializeGlobalConfiguration(registryAccess, creator(this.globalConfigClass, true));
+    public G initializeGlobalConfiguration(final DedicatedServer server) throws ConfigurateException {
+        return this.initializeGlobalConfiguration(this.createGlobalContextMap(server).build(), creator(this.globalConfigClass, true));
+    }
+
+    /**
+     * Writes the global and world defaults configuration files with their default values, if they don't exist yet.
+     * <p>
+     * Existing files are neither loaded nor upgraded, and no {@link SideEffect side effects} run.
+     *
+     * @param registryAccess registry access
+     * @param serverProperties server properties
+     */
+    public void generateMissingConfigurations(final RegistryAccess registryAccess, final ServerPropertiesAccess serverProperties) throws ConfigurateException {
+        if (Files.notExists(this.globalFolder.resolve(this.globalConfigFileName))) {
+            this.initializeGlobalConfiguration(this.createGlobalContextMap(registryAccess, serverProperties).build(), creator(this.globalConfigClass, true));
+        }
+        if (Files.notExists(this.globalFolder.resolve(this.defaultWorldConfigFileName))) {
+            this.initializeWorldDefaultsConfiguration(registryAccess);
+        }
     }
 
     private void trySaveFileNode(YamlConfigurationLoader loader, ConfigurationNode node, String filename) throws ConfigurateException {
+        // The header is read as the comment of the first node, don't write it out a second time
+        if (node.node(Configuration.VERSION_FIELD) instanceof final CommentedConfigurationNode version) {
+            version.comment(null);
+        }
         try {
             loader.save(node);
         } catch (ConfigurateException ex) {
@@ -118,10 +168,10 @@ public abstract class Configurations<G, W> {
         }
     }
 
-    protected G initializeGlobalConfiguration(final RegistryAccess registryAccess, final CheckedFunction<ConfigurationNode, G, SerializationException> creator) throws ConfigurateException {
+    protected G initializeGlobalConfiguration(final ContextMap contextMap, final CheckedFunction<ConfigurationNode, G, SerializationException> creator) throws ConfigurateException {
         final Path configFile = this.globalFolder.resolve(this.globalConfigFileName);
-        final YamlConfigurationLoader loader = this.createGlobalLoaderBuilder(registryAccess)
-            .defaultOptions(this.applyObjectMapperFactory(this.createGlobalObjectMapperFactoryBuilder().build()))
+        final YamlConfigurationLoader loader = this.createGlobalLoaderBuilder(contextMap)
+            .defaultOptions(this.applyObjectMapperFactory(this.createGlobalObjectMapperFactoryBuilder(contextMap).build()))
             .path(configFile)
             .build();
         final ConfigurationNode node;
@@ -133,9 +183,9 @@ public abstract class Configurations<G, W> {
             node = loader.load();
             this.verifyGlobalConfigVersion(node);
         }
-        this.applyGlobalConfigTransformations(node);
+        this.applyGlobalConfigTransformations(contextMap, node);
         final G instance = creator.apply(node);
-        trySaveFileNode(loader, node, configFile.toString());
+        this.trySaveFileNode(loader, node, configFile.toString());
         return instance;
     }
 
@@ -149,13 +199,25 @@ public abstract class Configurations<G, W> {
         }
     }
 
-    protected void applyGlobalConfigTransformations(final ConfigurationNode node) throws ConfigurateException {
+    protected void applyGlobalConfigTransformations(final ContextMap contextMap, final ConfigurationNode node) throws ConfigurateException {
+    }
+
+    @MustBeInvokedByOverriders
+    protected ContextMap.Builder createGlobalContextMap(final DedicatedServer server) {
+        return this.createGlobalContextMap(server.registryAccess(), ServerPropertiesAccess.of(server))
+            .put(SERVER, server);
+    }
+
+    @MustBeInvokedByOverriders
+    protected ContextMap.Builder createGlobalContextMap(final RegistryAccess registryAccess, final ServerPropertiesAccess serverProperties) {
+        return ContextMap.builder()
+            .put(REGISTRY_ACCESS, registryAccess)
+            .put(SERVER_PROPERTIES, serverProperties);
     }
 
     @MustBeInvokedByOverriders
     protected ContextMap.Builder createDefaultContextMap(final RegistryAccess registryAccess) {
         return ContextMap.builder()
-            .put(WORLD_NAME, WORLD_DEFAULTS)
             .put(WORLD_KEY, WORLD_DEFAULTS_KEY)
             .put(REGISTRY_ACCESS, registryAccess);
     }
@@ -197,7 +259,7 @@ public abstract class Configurations<G, W> {
     }
 
     protected ObjectMapper.Factory.Builder createWorldObjectMapperFactoryBuilder(final ContextMap contextMap) {
-        return this.createObjectMapper();
+        return addLoadProcessors(this.createObjectMapper(), contextMap);
     }
 
     @MustBeInvokedByOverriders
@@ -244,20 +306,20 @@ public abstract class Configurations<G, W> {
 
     protected void verifyWorldConfigVersion(final ContextMap contextMap, final ConfigurationNode worldNode) {
         final ConfigurationNode version = worldNode.node(Configuration.VERSION_FIELD);
-        final String worldName = contextMap.require(WORLD_NAME);
+        final Identifier worldKey = contextMap.require(WORLD_KEY);
         if (version.virtual()) {
-            if (worldName.equals(WORLD_DEFAULTS)) {
+            if (worldKey.equals(WORLD_DEFAULTS_KEY)) {
                 LOGGER.warn("The world defaults config file didn't have a version set, assuming latest");
             } else {
-                LOGGER.warn("The world config file for " + worldName + " didn't have a version set, assuming latest");
+                LOGGER.warn("The world config file for " + worldKey + " didn't have a version set, assuming latest");
             }
             version.raw(this.worldConfigVersion());
         } else if (version.getInt() > this.worldConfigVersion()) {
             String msg = "Loading a newer configuration than is supported ({} > {})! ";
-            if (worldName.equals(WORLD_DEFAULTS)) {
+            if (worldKey.equals(WORLD_DEFAULTS_KEY)) {
                 msg += "You may have to backup & delete the world defaults config file to start the server.";
             } else {
-                msg += "You may have to backup & delete the " + worldName + " config file to start the server.";
+                msg += "You may have to backup & delete the " + worldKey + " config file to start the server.";
             }
             LOGGER.error(msg, version.getInt(), this.worldConfigVersion());
         }
@@ -270,13 +332,17 @@ public abstract class Configurations<G, W> {
     }
 
     private UnaryOperator<ConfigurationOptions> applyObjectMapperFactory(final ObjectMapper.Factory factory) {
-        return options -> options.serializers(builder -> builder
-            .register(this::isConfigType, factory.asTypeSerializer())
+        return options -> applyObjectMapperFactory(options, this::isConfigType, factory);
+    }
+
+    static ConfigurationOptions applyObjectMapperFactory(final ConfigurationOptions options, final Predicate<Type> isConfigType, final ObjectMapper.Factory factory) {
+        return options.serializers(builder -> builder
+            .register(isConfigType, factory.asTypeSerializer())
             .registerAnnotatedObjects(factory));
     }
 
     public Path getWorldConfigFile(ServerLevel level) {
-        return level.levelStorageAccess.levelDirectory.path().resolve(this.worldConfigFileName);
+        return level.getServer().storageSource.getDimensionPath(level.dimension()).resolve(this.worldConfigFileName);
     }
 
     public static class ContextMap {
@@ -340,11 +406,12 @@ public abstract class Configurations<G, W> {
     }
 
     public static final ContextKey<Path> WORLD_DIRECTORY = new ContextKey<>(Path.class, "world directory");
-    public static final ContextKey<String> WORLD_NAME = new ContextKey<>(String.class, "world name"); // TODO remove when we deprecate level names
-    public static final ContextKey<ResourceLocation> WORLD_KEY = new ContextKey<>(ResourceLocation.class, "world key");
+    public static final ContextKey<Identifier> WORLD_KEY = new ContextKey<>(Identifier.class, "world key");
     public static final ContextKey<Void> FIRST_DEFAULT = new ContextKey<>(Void.class, "first default");
     public static final ContextKey<RegistryAccess> REGISTRY_ACCESS = new ContextKey<>(RegistryAccess.class, "registry access");
     public static final ContextKey<GameRules> GAME_RULES = new ContextKey<>(GameRules.class, "game rules");
+    public static final ContextKey<MinecraftServer> SERVER = new ContextKey<>(MinecraftServer.class, "server");
+    public static final ContextKey<ServerPropertiesAccess> SERVER_PROPERTIES = new ContextKey<>(ServerPropertiesAccess.class, "server properties");
 
     public record ContextKey<T>(TypeToken<T> type, String name) {
 

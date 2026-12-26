@@ -11,7 +11,7 @@ import org.bukkit.damage.DeathMessageType;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
-public class CraftDamageType extends HolderableBase<net.minecraft.world.damagesource.DamageType> implements DamageType {
+public class CraftDamageType extends HolderableBase<net.minecraft.world.damagesource.DamageType, DamageType> implements DamageType {
 
     public CraftDamageType(final Holder<net.minecraft.world.damagesource.DamageType> holder) {
         super(holder);
@@ -80,13 +80,5 @@ public class CraftDamageType extends HolderableBase<net.minecraft.world.damageso
 
     public static Holder<net.minecraft.world.damagesource.DamageType> bukkitToMinecraftHolder(DamageType bukkitDamageType) {
         return CraftRegistry.bukkitToMinecraftHolder(bukkitDamageType);
-    }
-
-    public static net.minecraft.world.damagesource.DamageType bukkitToMinecraft(DamageType bukkitDamageType) {
-        return CraftRegistry.bukkitToMinecraft(bukkitDamageType);
-    }
-
-    public static DamageType minecraftToBukkit(net.minecraft.world.damagesource.DamageType minecraftDamageType) {
-        return CraftRegistry.minecraftToBukkit(minecraftDamageType, Registries.DAMAGE_TYPE);
     }
 }

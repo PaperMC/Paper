@@ -6,6 +6,7 @@ import net.minecraft.world.MenuProvider;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.MenuConstructor;
 import net.minecraft.world.inventory.MenuType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,7 +17,6 @@ import org.jspecify.annotations.Nullable;
 public class CraftBlockEntityInventoryViewBuilder<V extends InventoryView> extends CraftAbstractLocationInventoryViewBuilder<V> {
 
     private final Block block;
-    private final boolean useFakeBlockEntity;
     private final @Nullable CraftBlockInventoryBuilder builder;
 
     public CraftBlockEntityInventoryViewBuilder(
@@ -24,40 +24,32 @@ public class CraftBlockEntityInventoryViewBuilder<V extends InventoryView> exten
         final Block block,
         final @Nullable CraftBlockInventoryBuilder builder
     ) {
-        this(handle, block, builder, true);
-    }
-
-    public CraftBlockEntityInventoryViewBuilder(
-        final MenuType<?> handle,
-        final Block block,
-        final @Nullable CraftBlockInventoryBuilder builder,
-        final boolean useFakeBlockEntity
-    ) {
         super(handle);
-        this.useFakeBlockEntity = useFakeBlockEntity;
         this.block = block;
         this.builder = builder;
     }
 
+    private CraftBlockEntityInventoryViewBuilder(final CraftBlockEntityInventoryViewBuilder<V> other) {
+        super(other);
+        this.block = other.block;
+        this.builder = other.builder;
+    }
+
     @Override
     protected AbstractContainerMenu buildContainer(final ServerPlayer player) {
-        if (this.world == null) {
-            this.world = player.level();
-        }
-
+        final Level level = this.world != null ? this.world : player.level();
         if (this.position == null) {
-            this.position = player.blockPosition();
-            return buildFakeBlockEntity(player);
+            return buildFakeBlockEntity(player, level, player.blockPosition());
         }
 
-        final BlockEntity entity = this.world.getBlockEntity(position);
+        final BlockEntity entity = level.getBlockEntity(this.position);
         if (!(entity instanceof final MenuConstructor container)) {
-            return buildFakeBlockEntity(player);
+            return buildFakeBlockEntity(player, level, this.position);
         }
 
         final AbstractContainerMenu atBlock = container.createMenu(player.nextContainerCounter(), player.getInventory(), player);
         if (atBlock.getType() != super.handle) {
-            return buildFakeBlockEntity(player);
+            return buildFakeBlockEntity(player, level, this.position);
         }
 
         if (!(entity instanceof final MenuProvider provider)) {
@@ -68,15 +60,13 @@ public class CraftBlockEntityInventoryViewBuilder<V extends InventoryView> exten
         return atBlock;
     }
 
-    private AbstractContainerMenu buildFakeBlockEntity(final ServerPlayer player) {
-        final MenuProvider inventory = this.builder.build(this.position, this.block.defaultBlockState());
+    private AbstractContainerMenu buildFakeBlockEntity(final ServerPlayer player, final Level level, final BlockPos pos) {
+        final MenuProvider inventory = this.builder.build(pos, this.block.defaultBlockState());
         if (inventory instanceof final BlockEntity blockEntity) {
-            blockEntity.setLevel(this.world);
+            blockEntity.setLevel(level);
+            // marks this as "not in world" for gating general level broadcasts
+            blockEntity.real = false;
             super.defaultTitle = inventory.getDisplayName();
-        }
-
-        if (!this.useFakeBlockEntity) { // gets around open noise for chest
-            return handle.create(player.nextContainerCounter(), player.getInventory());
         }
 
         return inventory.createMenu(player.nextContainerCounter(), player.getInventory(), player);
@@ -84,12 +74,7 @@ public class CraftBlockEntityInventoryViewBuilder<V extends InventoryView> exten
 
     @Override
     public LocationInventoryViewBuilder<V> copy() {
-        final CraftBlockEntityInventoryViewBuilder<V> copy = new CraftBlockEntityInventoryViewBuilder<>(super.handle, this.block, this.builder, this.useFakeBlockEntity);
-        copy.world = this.world;
-        copy.position = this.position;
-        copy.checkReachable = super.checkReachable;
-        copy.title = title;
-        return copy;
+        return new CraftBlockEntityInventoryViewBuilder<>(this);
     }
 
     public interface CraftBlockInventoryBuilder {

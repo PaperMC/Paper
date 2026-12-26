@@ -2,7 +2,6 @@ package org.bukkit.inventory.view;
 
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.LecternInventory;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * An instance of {@link InventoryView} which provides extra methods related to
@@ -10,7 +9,6 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface LecternView extends InventoryView {
 
-    @NotNull
     @Override
     LecternInventory getTopInventory();
 
@@ -26,5 +24,5 @@ public interface LecternView extends InventoryView {
      *
      * @param page the lectern book page
      */
-    void setPage(final int page);
+    void setPage(int page);
 }

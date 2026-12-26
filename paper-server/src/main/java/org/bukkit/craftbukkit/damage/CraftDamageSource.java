@@ -1,17 +1,19 @@
 package org.bukkit.craftbukkit.damage;
 
 import java.util.Objects;
+import net.kyori.adventure.pointer.Pointers;
 import net.minecraft.Optionull;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.World;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.craftbukkit.util.CraftLocation;
+import org.bukkit.craftbukkit.util.Handleable;
 import org.bukkit.damage.DamageSource;
 import org.bukkit.damage.DamageType;
 import org.bukkit.entity.Entity;
 
-public class CraftDamageSource implements DamageSource {
+public class CraftDamageSource implements DamageSource, Handleable<net.minecraft.world.damagesource.DamageSource> {
 
     private final net.minecraft.world.damagesource.DamageSource damageSource;
     private final DamageType damageType;
@@ -21,6 +23,7 @@ public class CraftDamageSource implements DamageSource {
         this.damageType = CraftDamageType.minecraftHolderToBukkit(damageSource.typeHolder());
     }
 
+    @Override
     public net.minecraft.world.damagesource.DamageSource getHandle() {
         return this.damageSource;
     }
@@ -70,6 +73,11 @@ public class CraftDamageSource implements DamageSource {
     }
 
     @Override
+    public Pointers getDamageContext() {
+        return this.getHandle().getDamageContext();
+    }
+
+    @Override
     public boolean equals(Object obj) {
         if (obj == this) {
             return true;
@@ -98,7 +106,7 @@ public class CraftDamageSource implements DamageSource {
         return "DamageSource{damageType=" + this.getDamageType() + ", causingEntity=" + this.getCausingEntity() + ", directEntity=" + this.getDirectEntity() + ", damageLocation=" + this.getDamageLocation() + "}";
     }
 
-    public static DamageSource buildFromBukkit(DamageType damageType, Entity causingEntity, Entity directEntity, Location damageLocation) {
+    public static DamageSource buildFromBukkit(DamageType damageType, Entity causingEntity, Entity directEntity, Location damageLocation, Pointers damageContext) {
         net.minecraft.core.Holder<net.minecraft.world.damagesource.DamageType> holderDamageType = CraftDamageType.bukkitToMinecraftHolder(damageType);
 
         net.minecraft.world.entity.Entity nmsCausingEntity = null;
@@ -113,6 +121,6 @@ public class CraftDamageSource implements DamageSource {
 
         Vec3 sourcePos = (damageLocation == null) ? null : CraftLocation.toVec3(damageLocation);
 
-        return new CraftDamageSource(new net.minecraft.world.damagesource.DamageSource(holderDamageType, nmsDirectEntity, nmsCausingEntity, sourcePos));
+        return new CraftDamageSource(new net.minecraft.world.damagesource.DamageSource(holderDamageType, nmsDirectEntity, nmsCausingEntity, sourcePos, damageContext));
     }
 }

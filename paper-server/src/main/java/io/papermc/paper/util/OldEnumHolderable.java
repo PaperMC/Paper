@@ -13,7 +13,7 @@ import org.jspecify.annotations.Nullable;
 @SuppressWarnings({"removal", "DeprecatedIsStillUsed"})
 @Deprecated
 @NullMarked
-public abstract class OldEnumHolderable<A extends OldEnum<A>, M> extends HolderableBase<M> implements Holderable<M>, OldEnum<A>, Keyed {
+public abstract class OldEnumHolderable<A extends OldEnum<A>, M> extends HolderableBase<M, A> implements Holderable<M>, OldEnum<A>, Keyed {
 
     private final int ordinal;
     private final @Nullable String name;
@@ -26,10 +26,10 @@ public abstract class OldEnumHolderable<A extends OldEnum<A>, M> extends Holdera
             // in case plugins use for example the name as key in a config file to receive registry item specific values.
             // Custom registry items will return the key with namespace. For a plugin this should look than like a new registry item
             // (which can always be added in new minecraft versions and the plugin should therefore handle it accordingly).
-            if (NamespacedKey.MINECRAFT.equals(reference.key().location().getNamespace())) {
-                this.name = reference.key().location().getPath().toUpperCase(Locale.ROOT);
+            if (NamespacedKey.MINECRAFT.equals(reference.key().identifier().getNamespace())) {
+                this.name = reference.key().identifier().getPath().toUpperCase(Locale.ROOT);
             } else {
-                this.name = reference.key().location().toString();
+                this.name = reference.key().identifier().toString();
             }
         } else {
             this.name = null;
@@ -59,14 +59,5 @@ public abstract class OldEnumHolderable<A extends OldEnum<A>, M> extends Holdera
 
     private void checkIsReference() {
         Preconditions.checkState(this.holder.kind() == Holder.Kind.REFERENCE, "Cannot call method for this registry item, because it is not registered.");
-    }
-
-    @Override
-    public String toString() {
-        if (this.name != null) {
-            // TODO remove in next feature release or 1.22
-            return this.name;
-        }
-        return this.implToString();
     }
 }

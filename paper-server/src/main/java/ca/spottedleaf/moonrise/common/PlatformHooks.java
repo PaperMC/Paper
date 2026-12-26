@@ -6,6 +6,7 @@ import com.mojang.datafixers.DataFixer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ChunkHolder;
+import net.minecraft.server.level.FullChunkStatus;
 import net.minecraft.server.level.GenerationChunkHolder;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -31,6 +32,10 @@ public interface PlatformHooks extends ChunkSystemHooks {
 
     public String getBrand();
 
+    public default boolean isModLoaded(final String modId) {
+        return false;
+    }
+
     public int getLightEmission(final BlockState blockState, final BlockGetter world, final BlockPos pos);
 
     public Predicate<BlockState> maybeHasLightEmission();
@@ -49,6 +54,8 @@ public interface PlatformHooks extends ChunkSystemHooks {
 
     public void chunkUnloadFromWorld(final LevelChunk chunk);
 
+    public void onFullChunkStatusChange(final LevelChunk chunk, final FullChunkStatus from, final FullChunkStatus to);
+
     public void chunkSyncSave(final ServerLevel world, final ChunkAccess chunk, final SerializableChunkData data);
 
     public void onChunkWatch(final ServerLevel world, final LevelChunk chunk, final ServerPlayer player);
@@ -66,6 +73,8 @@ public interface PlatformHooks extends ChunkSystemHooks {
 
     public boolean configFixMC224294();
 
+    public boolean configFixMC119599(final ServerLevel world);
+
     public boolean configAutoConfigSendDistance();
 
     public double configPlayerMaxLoadRate();
@@ -82,7 +91,9 @@ public interface PlatformHooks extends ChunkSystemHooks {
 
     public int configMaxAutoSavePerTick(final ServerLevel world);
 
-    public boolean configFixMC159283();
+    public int configMinChunkUnloadCount(final ServerLevel world);
+
+    public double configMinChunkUnloadFraction(final ServerLevel world);
 
     // support for CB chunk mustNotSave
     public boolean forceNoSave(final ChunkAccess chunk);
@@ -112,7 +123,7 @@ public interface PlatformHooks extends ChunkSystemHooks {
 
         static {
             INSTANCE = ServiceLoader.load(PlatformHooks.class, PlatformHooks.class.getClassLoader()).findFirst()
-                .orElseThrow(() -> new RuntimeException("Failed to locate PlatformHooks"));
+                    .orElseThrow(() -> new RuntimeException("Failed to locate PlatformHooks"));
         }
     }
 }

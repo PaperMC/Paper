@@ -8,8 +8,7 @@ import java.util.UUID;
 import org.bukkit.Keyed;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.jetbrains.annotations.NotNull;
-import org.jetbrains.annotations.Nullable;
+import org.jspecify.annotations.Nullable;
 
 /**
  * Represents a key used for accessing memory values of a
@@ -17,21 +16,22 @@ import org.jetbrains.annotations.Nullable;
  *
  * @param <T> the class type of the memory value
  */
+// MEMORY_KEYS has to be initialized before the constants, as each key registers itself in it
+@SuppressWarnings("checkstyle:DeclarationOrder")
 public final class MemoryKey<T> implements Keyed {
 
     private final NamespacedKey namespacedKey;
     private final Class<T> tClass;
 
-    private MemoryKey(NamespacedKey namespacedKey, Class<T> tClass) {
+    private MemoryKey(final NamespacedKey namespacedKey, final Class<T> tClass) {
         this.namespacedKey = namespacedKey;
         this.tClass = tClass;
         MEMORY_KEYS.put(namespacedKey, this);
     }
 
-    @NotNull
     @Override
     public NamespacedKey getKey() {
-        return namespacedKey;
+        return this.namespacedKey;
     }
 
     /**
@@ -39,15 +39,13 @@ public final class MemoryKey<T> implements Keyed {
      *
      * @return the class of value objects
      */
-    @NotNull
     public Class<T> getMemoryClass() {
-        return tClass;
+        return this.tClass;
     }
 
     private static final Map<NamespacedKey, MemoryKey<?>> MEMORY_KEYS = new HashMap<>();
 
     // Start generate - MemoryKey
-    // @GeneratedFrom 1.21.8
     public static final MemoryKey<Boolean> ADMIRING_DISABLED = new MemoryKey<>(NamespacedKey.minecraft("admiring_disabled"), Boolean.class);
 
     public static final MemoryKey<Boolean> ADMIRING_ITEM = new MemoryKey<>(NamespacedKey.minecraft("admiring_item"), Boolean.class);
@@ -58,7 +56,11 @@ public final class MemoryKey<T> implements Keyed {
 
     public static final MemoryKey<Boolean> ATTACK_COOLING_DOWN = new MemoryKey<>(NamespacedKey.minecraft("attack_cooling_down"), Boolean.class);
 
+    public static final MemoryKey<Integer> ATTACK_TARGET_COOLDOWN = new MemoryKey<>(NamespacedKey.minecraft("attack_target_cooldown"), Integer.class);
+
     public static final MemoryKey<Long> CANT_REACH_WALK_TARGET_SINCE = new MemoryKey<>(NamespacedKey.minecraft("cant_reach_walk_target_since"), Long.class);
+
+    public static final MemoryKey<Integer> CHARGE_COOLDOWN_TICKS = new MemoryKey<>(NamespacedKey.minecraft("charge_cooldown_ticks"), Integer.class);
 
     public static final MemoryKey<Boolean> DANCING = new MemoryKey<>(NamespacedKey.minecraft("dancing"), Boolean.class);
 
@@ -81,8 +83,6 @@ public final class MemoryKey<T> implements Keyed {
     public static final MemoryKey<Boolean> HUNTED_RECENTLY = new MemoryKey<>(NamespacedKey.minecraft("hunted_recently"), Boolean.class);
 
     public static final MemoryKey<Boolean> IS_PANICKING = new MemoryKey<>(NamespacedKey.minecraft("is_panicking"), Boolean.class);
-
-    public static final MemoryKey<Boolean> IS_TEMPTED = new MemoryKey<>(NamespacedKey.minecraft("is_tempted"), Boolean.class);
 
     public static final MemoryKey<Integer> ITEM_PICKUP_COOLDOWN_TICKS = new MemoryKey<>(NamespacedKey.minecraft("item_pickup_cooldown_ticks"), Integer.class);
 
@@ -118,9 +118,15 @@ public final class MemoryKey<T> implements Keyed {
 
     public static final MemoryKey<Boolean> SNIFFER_HAPPY = new MemoryKey<>(NamespacedKey.minecraft("sniffer_happy"), Boolean.class);
 
+    public static final MemoryKey<Integer> SPEAR_ENGAGE_TIME = new MemoryKey<>(NamespacedKey.minecraft("spear_engage_time"), Integer.class);
+
+    public static final MemoryKey<Integer> SPEAR_FLEEING_TIME = new MemoryKey<>(NamespacedKey.minecraft("spear_fleeing_time"), Integer.class);
+
     public static final MemoryKey<Integer> TEMPTATION_COOLDOWN_TICKS = new MemoryKey<>(NamespacedKey.minecraft("temptation_cooldown_ticks"), Integer.class);
 
     public static final MemoryKey<Integer> TIME_TRYING_TO_REACH_ADMIRE_ITEM = new MemoryKey<>(NamespacedKey.minecraft("time_trying_to_reach_admire_item"), Integer.class);
+
+    public static final MemoryKey<Integer> TRANSPORT_ITEMS_COOLDOWN_TICKS = new MemoryKey<>(NamespacedKey.minecraft("transport_items_cooldown_ticks"), Integer.class);
 
     public static final MemoryKey<Boolean> UNIVERSAL_ANGER = new MemoryKey<>(NamespacedKey.minecraft("universal_anger"), Boolean.class);
 
@@ -129,23 +135,24 @@ public final class MemoryKey<T> implements Keyed {
     public static final MemoryKey<Integer> VISIBLE_ADULT_PIGLIN_COUNT = new MemoryKey<>(NamespacedKey.minecraft("visible_adult_piglin_count"), Integer.class);
     // End generate - MemoryKey
     /**
+     * Memory of the positions a sniffer has explored.
+     *
      * @deprecated this constant uses the wrong generic type, the sniffer now stores different positions
-     * from possibly different worlds. Use the relevant methods in {@link org.bukkit.entity.Sniffer} directly
-     * for now.
+     *     from possibly different worlds. Use the relevant methods in {@link org.bukkit.entity.Sniffer} directly
+     *     for now.
      */
-    @Deprecated // Paper
+    @Deprecated
     public static final MemoryKey<Location> SNIFFER_EXPLORED_POSITIONS = new MemoryKey<>(NamespacedKey.minecraft("sniffer_explored_positions"), Location.class);
 
     /**
-     * Returns a {@link MemoryKey} by a {@link NamespacedKey}.
+     * Returns a MemoryKey by a {@link NamespacedKey}.
      *
-     * @param namespacedKey the {@link NamespacedKey} referencing a
-     * {@link MemoryKey}
-     * @return the {@link MemoryKey} or null when no {@link MemoryKey} is
-     * available under that key
+     * @param namespacedKey the {@link NamespacedKey} referencing a MemoryKey
+     *
+     * @return the MemoryKey or null when no MemoryKey is
+     *     available under that key
      */
-    @Nullable
-    public static MemoryKey<?> getByKey(@NotNull NamespacedKey namespacedKey) {
+    public static @Nullable MemoryKey<?> getByKey(final NamespacedKey namespacedKey) {
         return MEMORY_KEYS.get(namespacedKey);
     }
 
@@ -154,7 +161,6 @@ public final class MemoryKey<T> implements Keyed {
      *
      * @return the memoryKeys
      */
-    @NotNull
     public static Set<MemoryKey<?>> values() {
         return new HashSet<>(MEMORY_KEYS.values());
     }

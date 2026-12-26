@@ -1,10 +1,14 @@
 package org.bukkit.entity;
 
 import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.WolfSoundVariantRegistryEntry;
+import io.papermc.paper.registry.data.WolfVariantRegistryEntry;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.DyeColor;
 import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
 import org.jetbrains.annotations.NotNull;
 
 /**
@@ -107,7 +111,7 @@ public interface Wolf extends Tameable, Sittable, io.papermc.paper.entity.Collar
     /**
      * Represents the variant of a wolf.
      */
-    interface Variant extends Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, WolfVariantRegistryEntry, WolfVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - WolfVariant
         // @GeneratedFrom 1.21.5
@@ -131,18 +135,17 @@ public interface Wolf extends Tameable, Sittable, io.papermc.paper.entity.Collar
         // End generate - WolfVariant
 
         @NotNull
-        private static Variant getVariant(@NotNull String key) {
-            return RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_VARIANT).getOrThrow(NamespacedKey.minecraft(key));
+        private static Variant getVariant(@NotNull @KeyPattern.Value String key) {
+            return RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }
 
     /**
      * Represents the sound variant of a wolf.
      */
-    interface SoundVariant extends Keyed {
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, WolfSoundVariantRegistryEntry, WolfSoundVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - WolfSoundVariant
-        // @GeneratedFrom 1.21.8
         SoundVariant ANGRY = getSoundVariant("angry");
 
         SoundVariant BIG = getSoundVariant("big");
@@ -159,8 +162,8 @@ public interface Wolf extends Tameable, Sittable, io.papermc.paper.entity.Collar
         // End generate - WolfSoundVariant
 
         @NotNull
-        private static SoundVariant getSoundVariant(@NotNull String key) {
-            return RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_SOUND_VARIANT).getOrThrow(NamespacedKey.minecraft(key));
+        private static SoundVariant getSoundVariant(@NotNull @KeyPattern.Value String key) {
+            return RegistryAccess.registryAccess().getRegistry(RegistryKey.WOLF_SOUND_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }
 }

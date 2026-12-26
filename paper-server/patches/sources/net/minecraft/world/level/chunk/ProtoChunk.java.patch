@@ -1,7 +1,15 @@
 --- a/net/minecraft/world/level/chunk/ProtoChunk.java
 +++ b/net/minecraft/world/level/chunk/ProtoChunk.java
-@@ -90,14 +_,33 @@
-         return new ChunkAccess.PackedTicks(this.blockTicks.pack(gametime), this.fluidTicks.pack(gametime));
+@@ -48,6 +_,7 @@
+     private volatile ChunkStatus status = ChunkStatus.EMPTY;
+     private final List<CompoundTag> entities = new ArrayList<>();
+     private @Nullable RetroGen retroGen;
++    public boolean upgradedFullChunk; // Paper
+     private @Nullable NoiseBiomeChunk noiseBiomeChunk;
+     private final ProtoChunkTicks<Block> blockTicks;
+     private final ProtoChunkTicks<Fluid> fluidTicks;
+@@ -92,15 +_,32 @@
+         return new ChunkAccess.PackedTicks(this.blockTicks.pack(currentTick), this.fluidTicks.pack(currentTick));
      }
  
 +    // Paper start - If loaded util
@@ -17,7 +25,7 @@
 +    // Paper end
 +
      @Override
-     public BlockState getBlockState(BlockPos pos) {
+     public BlockState getBlockState(final BlockPos pos) {
 -        int y = pos.getY();
 +        // Paper start
 +        return this.getBlockState(pos.getX(), pos.getY(), pos.getZ());
@@ -27,13 +35,23 @@
 +        // Paper end
          if (this.isOutsideBuildHeight(y)) {
              return Blocks.VOID_AIR.defaultBlockState();
-         } else {
--            LevelChunkSection section = this.getSection(this.getSectionIndex(y));
--            return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(pos.getX() & 15, y & 15, pos.getZ() & 15);
-+            // Paper start
-+            LevelChunkSection section = this.getSections()[this.getSectionIndex(y)];
-+            return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(x & 15, y & 15, z & 15);
-+            // Paper end
          }
+ 
+         LevelChunkSection section = this.getSection(this.getSectionIndex(y));
+-        return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(pos.getX() & 15, y & 15, pos.getZ() & 15);
++        return section.hasOnlyAir() ? Blocks.AIR.defaultBlockState() : section.getBlockState(x & 15, y & 15, z & 15); // Paper
      }
  
+     @Override
+@@ -301,6 +_,11 @@
+ 
+     public void setRetroGen(final @Nullable RetroGen retroGen) {
+         this.retroGen = retroGen;
++        // Paper start
++        if (retroGen != null && retroGen.targetStatus() == ChunkStatus.FULL) {
++            this.upgradedFullChunk = true;
++        }
++        // Paper end
+     }
+ 
+     @Override

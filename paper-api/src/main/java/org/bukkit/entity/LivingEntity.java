@@ -1,18 +1,23 @@
 package org.bukkit.entity;
 
+import com.google.common.base.Preconditions;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import io.papermc.paper.world.damagesource.CombatTracker;
 import io.papermc.paper.world.damagesource.FallLocationType;
+import net.kyori.adventure.key.Key;
+import org.bukkit.Color;
 import org.bukkit.FluidCollisionMode;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
 import org.bukkit.Sound;
 import org.bukkit.World;
 import org.bukkit.attribute.Attributable;
 import org.bukkit.block.Block;
+import org.bukkit.damage.DamageSource;
 import org.bukkit.entity.memory.MemoryKey;
 import org.bukkit.inventory.EntityEquipment;
 import org.bukkit.inventory.ItemStack;
@@ -23,6 +28,7 @@ import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.Team;
 import org.bukkit.util.RayTraceResult;
 import org.bukkit.util.Vector;
+import org.checkerframework.checker.index.qual.NonNegative;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -281,7 +287,9 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * @see #getTargetBlockExact(int, org.bukkit.FluidCollisionMode)
      */
     @Nullable
-    public Block getTargetBlockExact(int maxDistance);
+    default Block getTargetBlockExact(int maxDistance) {
+        return this.getTargetBlockExact(maxDistance, FluidCollisionMode.NEVER);
+    }
 
     /**
      * Gets the block that the living entity has targeted.
@@ -314,7 +322,9 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * @see #rayTraceBlocks(double, FluidCollisionMode)
      */
     @Nullable
-    public RayTraceResult rayTraceBlocks(double maxDistance);
+    default RayTraceResult rayTraceBlocks(double maxDistance) {
+        return this.rayTraceBlocks(maxDistance, FluidCollisionMode.NEVER);
+    }
 
     /**
      * Performs a ray trace that provides information on the targeted block.
@@ -399,23 +409,24 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      *
      * @return ticks until arrow leaves
      */
-    public int getArrowCooldown();
+    public @NonNegative int getArrowCooldown();
 
     /**
      * Sets the time in ticks until the next arrow leaves the entity's body.
+     * <p>
+     * A value of 0 will cause the server to re-calculate the time on the next tick.
      *
      * @param ticks time until arrow leaves
      */
-    public void setArrowCooldown(int ticks);
+    public void setArrowCooldown(@NonNegative int ticks);
 
     /**
      * Gets the amount of arrows in an entity's body.
      *
      * @return amount of arrows in body
      */
-    public int getArrowsInBody();
+    public @NonNegative int getArrowsInBody();
 
-    // Paper start
     /**
      * Set the amount of arrows in the entity's body.
      * <p>
@@ -423,10 +434,9 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      *
      * @param count amount of arrows in entity's body
      */
-    default void setArrowsInBody(final int count) {
+    default void setArrowsInBody(final @NonNegative int count) {
         this.setArrowsInBody(count, false);
     }
-    // Paper end
 
     /**
      * Set the amount of arrows in the entity's body.
@@ -434,54 +444,61 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * @param count amount of arrows in entity's body
      * @param fireEvent whether to fire the {@link org.bukkit.event.entity.ArrowBodyCountChangeEvent} event
      */
-    void setArrowsInBody(int count, boolean fireEvent); // Paper
+    void setArrowsInBody(@NonNegative int count, boolean fireEvent); // Paper
 
-    // Paper start - Add methods for working with arrows stuck in living entities
     /**
      * Sets the amount of ticks before the next arrow gets removed from the entities body.
      * <p>
      * A value of 0 will cause the server to re-calculate the amount of ticks on the next tick.
      *
      * @param ticks Amount of ticks
+     * @deprecated use {@link #setArrowCooldown(int)}
      */
-    void setNextArrowRemoval(@org.jetbrains.annotations.Range(from = 0, to = Integer.MAX_VALUE) int ticks);
+    @Deprecated(since = "1.21.10")
+    default void setNextArrowRemoval(@NonNegative int ticks) {
+        this.setArrowCooldown(ticks);
+    }
 
     /**
      * Gets the amount of ticks before the next arrow gets removed from the entities body.
      *
      * @return ticks Amount of ticks
+     * @deprecated use {@link #getArrowCooldown()}
      */
-    int getNextArrowRemoval();
-    // Paper end - Add methods for working with arrows stuck in living entities
+    @Deprecated(since = "1.21.10")
+    default @NonNegative int getNextArrowRemoval() {
+        return this.getArrowCooldown();
+    }
 
-    // Paper start - Bee Stinger API
     /**
      * Gets the time in ticks until the next bee stinger leaves the entity's body.
      *
      * @return ticks until bee stinger leaves
      */
-    public int getBeeStingerCooldown();
+    public @NonNegative int getBeeStingerCooldown();
 
     /**
      * Sets the time in ticks until the next stinger leaves the entity's body.
+     * <p>
+     * A value of 0 will cause the server to re-calculate the time on the next tick.
      *
      * @param ticks time until bee stinger leaves
      */
-    public void setBeeStingerCooldown(int ticks);
+    public void setBeeStingerCooldown(@NonNegative int ticks);
 
     /**
      * Gets the amount of bee stingers in an entity's body.
      *
      * @return amount of bee stingers in body
      */
-    public int getBeeStingersInBody();
+    public @NonNegative int getBeeStingersInBody();
 
     /**
      * Set the amount of bee stingers in the entity's body.
      *
      * @param count amount of bee stingers in entity's body
      */
-    public void setBeeStingersInBody(int count);
+    public void setBeeStingersInBody(@NonNegative int count);
 
     /**
      * Sets the amount of ticks before the next bee stinger gets removed from the entities body.
@@ -489,16 +506,23 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * A value of 0 will cause the server to re-calculate the amount of ticks on the next tick.
      *
      * @param ticks Amount of ticks
+     * @deprecated use {@link #setBeeStingerCooldown(int)}
      */
-    void setNextBeeStingerRemoval(@org.jetbrains.annotations.Range(from = 0, to = Integer.MAX_VALUE) int ticks);
+    @Deprecated(since = "1.21.10")
+    default void setNextBeeStingerRemoval(@NonNegative int ticks) {
+        this.setBeeStingerCooldown(ticks);
+    }
 
     /**
      * Gets the amount of ticks before the next bee stinger gets removed from the entities body.
      *
      * @return ticks Amount of ticks
+     * @deprecated use {@link #getBeeStingerCooldown()}
      */
-    int getNextBeeStingerRemoval();
-    // Paper end - Stinger API
+    @Deprecated(since = "1.21.10")
+    default @NonNegative int getNextBeeStingerRemoval() {
+        return this.getBeeStingerCooldown();
+    }
 
     /**
      * Returns the living entity's current maximum no damage ticks.
@@ -601,13 +625,12 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * @param effect PotionEffect to be added
      * @return whether the effect could be added
      */
-    public boolean addPotionEffect(@NotNull PotionEffect effect);
+    boolean addPotionEffect(@NotNull PotionEffect effect);
 
     /**
      * Adds the given {@link PotionEffect} to the living entity.
      * <p>
-     * Only one potion effect can be present for a given {@link
-     * PotionEffectType}.
+     * Only one potion effect can be present for a given {@link PotionEffectType}.
      *
      * @param effect PotionEffect to be added
      * @param force whether conflicting effects should be removed
@@ -616,7 +639,9 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * now supported.
      */
     @Deprecated(since = "1.15.2")
-    public boolean addPotionEffect(@NotNull PotionEffect effect, boolean force);
+    default boolean addPotionEffect(@NotNull PotionEffect effect, boolean force) {
+        return this.addPotionEffect(effect);
+    }
 
     /**
      * Attempts to add all of the given {@link PotionEffect} to the living
@@ -696,21 +721,35 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
     public boolean hasLineOfSight(@NotNull Location location);
 
     /**
-     * Returns if the living entity despawns when away from players or not.
+     * Gets whether this living entity is allowed to be removed when far away.
      * <p>
-     * By default, animals are not removed while other mobs are.
+     * For mobs, this is the inverse of {@link Mob#isPersistenceRequired()}.
+     * A return value of {@code true} does not guarantee that the mob will
+     * despawn, as other conditions may prevent despawning.
      *
-     * @return true if the living entity is removed when away from players
+     * @return true if this living entity is allowed to be removed when far away
+     * @deprecated use {@link Mob#isPersistenceRequired()} for mobs
      */
-    public boolean getRemoveWhenFarAway();
+    @Deprecated(since = "26.3")
+    default boolean getRemoveWhenFarAway() {
+        return this instanceof Mob mob && !mob.isPersistenceRequired();
+    }
 
     /**
-     * Sets whether or not the living entity despawns when away from players
-     * or not.
+     * Sets whether this living entity is allowed to be removed when far away.
+     * <p>
+     * For mobs, this is the inverse of
+     * {@link Mob#setPersistenceRequired(boolean)}.
      *
-     * @param remove the removal status
+     * @param remove whether this living entity is allowed to be removed
+     * @deprecated use {@link Mob#setPersistenceRequired(boolean)} for mobs
      */
-    public void setRemoveWhenFarAway(boolean remove);
+    @Deprecated(since = "26.3")
+    default void setRemoveWhenFarAway(final boolean remove) {
+        if (this instanceof Mob mob) {
+            mob.setPersistenceRequired(!remove);
+        }
+    }
 
     /**
      * Gets the inventory with the equipment worn by the living entity.
@@ -954,7 +993,7 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      *
      * @param memoryKey memory to access
      * @param <T> the type of the return value
-     * @return a instance of the memory section value or null if not present
+     * @return an instance of the memory section value or null if not present
      */
     @Nullable
     <T> T getMemory(@NotNull MemoryKey<T> memoryKey);
@@ -972,12 +1011,35 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
     <T> void setMemory(@NotNull MemoryKey<T> memoryKey, @Nullable T memoryValue);
 
     /**
+     * Get the sound volume at which this entity plays its sounds with.
+     *
+     * @return the sound volume of this entity
+     */
+    float getSoundVolume();
+
+    /**
+     * Get the sound pitch at which this entity plays its sounds with.
+     * Might not be constant across all invocations.
+     *
+     * @return the sound pitch of this entity
+     */
+    float getSoundPitch();
+
+    /**
      * Get the {@link Sound} this entity will make when damaged.
      *
      * @return the hurt sound, or null if the entity does not make any sound
      */
     @Nullable
     public Sound getHurtSound();
+
+    /**
+     * Get the {@link Sound} this entity will make when damaged by the given {@link DamageSource}.
+     *
+     * @param damageSource the damage source to get the hurt sound of
+     * @return the hurt sound, or null if the entity does not make any sound
+     */
+    @Nullable Sound getHurtSound(@NotNull DamageSource damageSource);
 
     /**
      * Get the {@link Sound} this entity will make on death.
@@ -1040,7 +1102,7 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
 
     /**
      * Returns true if this entity can breathe underwater and will not take
-     * suffocation damage when its air supply reaches zero.
+     * drowning damage when its air supply reaches zero.
      *
      * @return <code>true</code> if the entity can breathe underwater
      */
@@ -1061,11 +1123,14 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
 
     /**
      * Get the number of arrows stuck in this entity
+     *
      * @return Number of arrows stuck
      * @deprecated use {@link #getArrowsInBody()}
      */
     @Deprecated
-    int getArrowsStuck();
+    default @NonNegative int getArrowsStuck() {
+        return this.getArrowsInBody();
+    }
 
     /**
      * Set the number of arrows stuck in this entity
@@ -1075,21 +1140,30 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * you want to retain exact functionality, pass {@code true} for {@code fireEvent}.</b>
      */
     @Deprecated
-    void setArrowsStuck(int arrows);
+    default void setArrowsStuck(@NonNegative int arrows) {
+        this.setArrowsInBody(arrows, true);
+    }
 
     /**
      * Get the delay (in ticks) before blocking is effective for this entity
      *
      * @return Delay in ticks
+     * @deprecated no longer applicable, check the blocks_attacks component on the shield
      */
-    int getShieldBlockingDelay();
+    @Deprecated(since = "1.21.9")
+    default int getShieldBlockingDelay() {
+        return 5;
+    }
 
     /**
      * Set the delay (in ticks) before blocking is effective for this entity
      *
      * @param delay Delay in ticks
+     * @deprecated no longer applicable, use the blocks_attacks component on the shield
      */
-    void setShieldBlockingDelay(int delay);
+    @Deprecated(since = "1.21.9")
+    default void setShieldBlockingDelay(int delay) {
+    }
 
     /**
      * Retrieves the sideways movement direction of the entity.
@@ -1164,7 +1238,6 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      *
      * @param hand the hand that contains the item to be used
      */
-    @org.jetbrains.annotations.ApiStatus.Experimental
     void startUsingItem(@NotNull org.bukkit.inventory.EquipmentSlot hand);
 
     /**
@@ -1175,7 +1248,6 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      * This method does not make any guarantees about the effect of this method
      * as such depends on the entity and its state.
      */
-    @org.jetbrains.annotations.ApiStatus.Experimental
     void completeUsingActiveItem();
 
     /**
@@ -1344,25 +1416,39 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
     void setHurtDirection(float hurtDirection);
     // Paper end - hurt direction API
 
-    // Paper start - swing hand API
     /**
-     * Makes this entity swing their hand.
+     * Makes this entity swing their hand, using the {@link io.papermc.paper.datacomponent.DataComponentTypes#ATTACK_ANIMATION}
+     * component on the item held in that hand to determine the animation type and duration.
+     * If the held item does not have the component, the default {@link io.papermc.paper.datacomponent.item.SwingAnimation.Animation#WHACK}
+     * animation with a duration of {@code 6} ticks is used.
      *
      * <p>This method does nothing if this entity does not
      * have an animation for swinging their hand.
      *
      * @param hand hand to be swung, either {@link org.bukkit.inventory.EquipmentSlot#HAND} or {@link org.bukkit.inventory.EquipmentSlot#OFF_HAND}
-     * @throws IllegalArgumentException if invalid hand is passed
+     * @throws IllegalArgumentException if an invalid hand is passed
      */
     default void swingHand(@NotNull org.bukkit.inventory.EquipmentSlot hand) {
-        com.google.common.base.Preconditions.checkArgument(hand != null && hand.isHand(), String.format("Expected a valid hand, got \"%s\" instead!", hand));
+        Preconditions.checkArgument(hand != null && hand.isHand(), "Expected a valid hand, got \"%s\" instead!", hand);
         if (hand == org.bukkit.inventory.EquipmentSlot.HAND) {
             this.swingMainHand();
         } else {
             this.swingOffHand();
         }
     }
-    // Paper end - swing hand API
+
+    /**
+     * Makes this entity swing their hand using the provided {@link io.papermc.paper.datacomponent.item.SwingAnimation},
+     * instead of the swing animation component the held item may have.
+     *
+     * <p>This method does nothing if this entity does not
+     * have an animation for swinging their hand.
+     *
+     * @param hand hand to be swung, either {@link org.bukkit.inventory.EquipmentSlot#HAND} or {@link org.bukkit.inventory.EquipmentSlot#OFF_HAND}
+     * @param swingAnimation the swing animation to use
+     * @throws IllegalArgumentException if an invalid hand is passed
+     */
+    void swingHand(@NotNull org.bukkit.inventory.EquipmentSlot hand, @NotNull io.papermc.paper.datacomponent.item.SwingAnimation swingAnimation);
 
     // Paper start - knockback API
     /**
@@ -1461,6 +1547,45 @@ public interface LivingEntity extends Attributable, Damageable, ProjectileSource
      *
      * @return the entity's combat tracker
      */
-    @ApiStatus.Experimental
     @NotNull CombatTracker getCombatTracker();
+
+    /**
+     * Sets the visual style of the waypoint icon using the specified {@link Key}.
+     * <p>
+     * Minecraft has the keys "minecraft:bowtie" and "minecraft:default" built in.
+     *
+     * @param key the key representing the style, or {@code null} to use the default style
+     * @see <a href="https://minecraft.wiki/w/Waypoint_style">https://minecraft.wiki/w/Waypoint_style</a>
+     */
+    void setWaypointStyle(@Nullable Key key);
+
+    /**
+     * Sets the color of the waypoint icon.
+     *
+     * @param color the new color to apply to the waypoint icon, or {@code null} to use the default color.
+     *              While the color may contain alpha values, the client does not receive them.
+     * @see <a href="https://minecraft.wiki/w/Locator_Bar#Usage">https://minecraft.wiki/w/Locator_Bar#Usage</a>
+     */
+    void setWaypointColor(@Nullable Color color);
+
+    /**
+     * Gets the current visual style of the waypoint icon.
+     *
+     * @return the {@link Key} representing the icon's style
+     * @see #setWaypointStyle(Key)
+     * @see <a href="https://minecraft.wiki/w/Waypoint_style">https://minecraft.wiki/w/Waypoint_style</a>
+     */
+    @NotNull
+    Key getWaypointStyle();
+
+    /**
+     * Gets the current color of the waypoint icon, if any.
+     *
+     * @return the icon's color, or {@code null} if the default color is used.
+     *         While the color may contain alpha values, the client does not receive them.
+     * @see #setWaypointColor(Color)
+     * @see <a href="https://minecraft.wiki/w/Locator_Bar#Usage">https://minecraft.wiki/w/Locator_Bar#Usage</a>
+     */
+    @Nullable
+    Color getWaypointColor();
 }

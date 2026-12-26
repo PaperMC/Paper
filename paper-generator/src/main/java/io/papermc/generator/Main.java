@@ -15,26 +15,34 @@ import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 import net.minecraft.SharedConstants;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.LayeredRegistryAccess;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryDataLoader;
 import net.minecraft.server.Bootstrap;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.RegistryLayer;
 import net.minecraft.server.ReloadableServerResources;
 import net.minecraft.server.packs.PackType;
-import net.minecraft.server.packs.repository.Pack;
 import net.minecraft.server.packs.repository.PackRepository;
 import net.minecraft.server.packs.repository.ServerPacksSource;
+import net.minecraft.server.packs.resources.CloseableResourceManager;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagLoader;
+import net.minecraft.util.Util;
+import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.level.DataPackConfig;
+import net.minecraft.world.level.WorldDataConfiguration;
 import org.apache.commons.io.file.PathUtils;
-import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import picocli.CommandLine;
 
@@ -44,60 +52,65 @@ import picocli.CommandLine;
 )
 public class Main implements Callable<Integer> {
 
-    @CommandLine.Option(names = {"--sourceset"}, required = true)
+    public static RegistryAccess.@Nullable Frozen registryAccess;
+    public static @Nullable Map<TagKey<?>, String> experimentalTags;
+
+    private static final Logger LOGGER = LogUtils.getLogger();
+
+    @CommandLine.Option(names = "--sourceset", required = true)
     Path sourceSet;
 
     @CommandLine.Option(names = {"-cp", "--classpath"}, split = "[;:]", required = true)
     Set<Path> classpath;
 
-    @CommandLine.Option(names = {"--rewrite"})
+    @CommandLine.Option(names = "--rewrite")
     boolean isRewrite;
 
-    @CommandLine.Option(names = {"--side"}, required = true)
+    @CommandLine.Option(names = "--side", required = true)
     String side;
 
-    @CommandLine.Option(names = {"--bootstrap-tags"})
+    @CommandLine.Option(names = "--bootstrap-tags")
     boolean tagBootstrap;
-
-    private static final Logger LOGGER = LogUtils.getLogger();
-
-    public static RegistryAccess.@MonotonicNonNull Frozen REGISTRY_ACCESS;
-    public static @MonotonicNonNull Map<TagKey<?>, String> EXPERIMENTAL_TAGS;
 
     public static CompletableFuture<Void> bootStrap(boolean withTags) {
         SharedConstants.tryDetectVersion();
         Bootstrap.bootStrap();
         Bootstrap.validate();
 
-        PackRepository resourceRepository = ServerPacksSource.createVanillaTrustedRepository();
-        resourceRepository.reload();
-        MultiPackResourceManager resourceManager = new MultiPackResourceManager(PackType.SERVER_DATA, resourceRepository.getAvailablePacks().stream().map(Pack::open).toList());
+        PackRepository packRepository = ServerPacksSource.createVanillaTrustedRepository();
+        FeatureFlagSet flags = FeatureFlags.REGISTRY.allFlags();
+        MinecraftServer.configurePackRepository(packRepository, new WorldDataConfiguration(new DataPackConfig(FeatureFlags.REGISTRY.toNames(flags).stream().map(Identifier::getPath).toList(), List.of()), flags), true, false);
+        CloseableResourceManager resourceManager = new MultiPackResourceManager(PackType.SERVER_DATA, packRepository.openAllSelected());
+
         LayeredRegistryAccess<RegistryLayer> layers = RegistryLayer.createRegistryAccess();
         List<Registry.PendingTags<?>> pendingTags = TagLoader.loadTagsForExistingRegistries(resourceManager, layers.getLayer(RegistryLayer.STATIC));
-        List<HolderLookup.RegistryLookup<?>> worldGenLayer = TagLoader.buildUpdatedLookups(layers.getAccessForLoading(RegistryLayer.WORLDGEN), pendingTags);
-        RegistryAccess.Frozen frozenWorldgenRegistries = RegistryDataLoader.load(resourceManager, worldGenLayer, RegistryDataLoader.WORLDGEN_REGISTRIES);
-        layers = layers.replaceFrom(RegistryLayer.WORLDGEN, frozenWorldgenRegistries);
-        REGISTRY_ACCESS = layers.compositeAccess().freeze();
+        List<HolderLookup.RegistryLookup<?>> worldGenLayer = TagLoader.buildUpdatedLookups(layers.getAccessForLoading(RegistryLayer.WORLD), pendingTags);
+        RegistryAccess.Frozen frozenWorldgenRegistries = RegistryDataLoader.load(resourceManager, worldGenLayer, RegistryDataLoader.WORLD_REGISTRIES, Util.backgroundExecutor()).join();
+        layers = layers.replaceFrom(RegistryLayer.WORLD, frozenWorldgenRegistries);
+        List<HolderLookup.RegistryLookup<?>> staticAndWorldgenLookups = Stream.concat(worldGenLayer.stream(), frozenWorldgenRegistries.listRegistries()).toList();
+        RegistryAccess.Frozen dimensionRegistries = RegistryDataLoader.load(resourceManager, staticAndWorldgenLookups, RegistryDataLoader.DIMENSION_REGISTRIES, Util.backgroundExecutor()).join();
+        layers = layers.replaceFrom(RegistryLayer.DIMENSIONS, dimensionRegistries);
+        registryAccess = layers.compositeAccess().freeze();
         if (withTags) {
             return ReloadableServerResources.loadResources(
                 resourceManager,
                 layers,
                 pendingTags,
-                FeatureFlags.REGISTRY.allFlags(),
+                flags,
                 Commands.CommandSelection.DEDICATED,
-                Commands.LEVEL_GAMEMASTERS,
-                Runnable::run,
+                LevelBasedPermissionSet.GAMEMASTER,
+                Util.backgroundExecutor(),
                 Runnable::run
             ).whenComplete((result, ex) -> {
                 if (ex != null) {
                     resourceManager.close();
                 }
             }).thenAccept(resources -> {
-                resources.updateStaticRegistryTags();
-                EXPERIMENTAL_TAGS = ExperimentalCollector.collectTags(resourceManager);
+                resources.updateComponentsAndStaticRegistryTags();
+                experimentalTags = ExperimentalCollector.collectTags(resourceManager);
             });
         } else {
-            EXPERIMENTAL_TAGS = Map.of();
+            experimentalTags = Map.of();
             return CompletableFuture.completedFuture(null);
         }
     }

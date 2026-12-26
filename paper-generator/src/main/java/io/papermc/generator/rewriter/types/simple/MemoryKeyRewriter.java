@@ -16,6 +16,7 @@ import net.minecraft.util.Unit;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.behavior.PositionTracker;
+import net.minecraft.world.entity.ai.behavior.SpearAttack;
 import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.memory.NearestVisibleLivingEntities;
 import net.minecraft.world.entity.ai.memory.WalkTarget;
@@ -23,7 +24,7 @@ import net.minecraft.world.level.pathfinder.Path;
 import net.minecraft.world.phys.Vec3;
 import org.bukkit.Location;
 import org.bukkit.NamespacedKey;
-import org.checkerframework.checker.nullness.qual.MonotonicNonNull;
+import org.jspecify.annotations.Nullable;
 
 import static io.papermc.generator.utils.Formatting.quoted;
 
@@ -37,15 +38,12 @@ public class MemoryKeyRewriter extends RegistryFieldRewriter<MemoryModuleType<?>
         return null;
     });
 
-    public MemoryKeyRewriter() {
-        super(Registries.MEMORY_MODULE_TYPE, null);
-    }
-
     // this api is not implemented and is not backed by a proper registry
     private static final Set<Class<?>> IGNORED_TYPES = Set.of(
         NearestVisibleLivingEntities.class,
         WalkTarget.class,
         PositionTracker.class,
+        SpearAttack.SpearStatus.class,
         Path.class,
         DamageSource.class,
         Vec3.class,
@@ -68,6 +66,12 @@ public class MemoryKeyRewriter extends RegistryFieldRewriter<MemoryModuleType<?>
         "LIKED_NOTEBLOCK", "LIKED_NOTEBLOCK_POSITION"
     );
 
+    private @Nullable Class<?> apiMemoryType;
+
+    public MemoryKeyRewriter() {
+        super(Registries.MEMORY_MODULE_TYPE, null);
+    }
+
     @Override
     protected boolean canPrintField(Holder.Reference<MemoryModuleType<?>> reference) {
         Class<?> memoryType = MEMORY_GENERIC_TYPES.get(reference.key());
@@ -83,8 +87,6 @@ public class MemoryKeyRewriter extends RegistryFieldRewriter<MemoryModuleType<?>
         return true;
     }
 
-    private @MonotonicNonNull Class<?> apiMemoryType;
-
     @Override
     protected String rewriteFieldType(Holder.Reference<MemoryModuleType<?>> reference) {
         Class<?> memoryType = MEMORY_GENERIC_TYPES.get(reference.key());
@@ -95,22 +97,22 @@ public class MemoryKeyRewriter extends RegistryFieldRewriter<MemoryModuleType<?>
             this.apiMemoryType = memoryType;
         }
 
-        return "%s<%s>".formatted(this.fieldClass.simpleName(), this.importCollector.getShortName(this.apiMemoryType));
+        return "%s<%s>".formatted(this.registryEntry.apiClass().getSimpleName(), this.importCollector.getShortName(this.apiMemoryType));
     }
 
     @Override
     protected String rewriteFieldName(Holder.Reference<MemoryModuleType<?>> reference) {
-        String keyedName = super.rewriteFieldName(reference);
-        return FIELD_RENAMES.getOrDefault(keyedName, keyedName);
+        String constantName = super.rewriteFieldName(reference);
+        return FIELD_RENAMES.getOrDefault(constantName, constantName);
     }
 
     @Override
     protected String rewriteFieldValue(Holder.Reference<MemoryModuleType<?>> reference) {
         return "new %s<>(%s.minecraft(%s), %s.class)".formatted(
-            this.fieldClass.simpleName(),
+            this.registryEntry.apiClass().getSimpleName(),
             NamespacedKey.class.getSimpleName(),
-            quoted(reference.key().location().getPath()),
-            this.apiMemoryType.getSimpleName() // assume the type is already import (see above in rewriteFieldType)
+            quoted(reference.key().identifier().getPath()),
+            io.papermc.typewriter.util.ClassHelper.retrieveFullNestedName(this.apiMemoryType) // assume the type is already imported (see above in rewriteFieldType)
         );
     }
 }

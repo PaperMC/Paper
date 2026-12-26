@@ -55,10 +55,11 @@ interface RemovedConfigurations {
         path("entities", "mob-effects", "undead-immune-to-certain-effects"),
         path("entities", "entities-target-with-follow-range"),
         path("environment", "disable-teleportation-suffocation-check"),
-        path("misc", "light-queue-size")
+        path("misc", "light-queue-size"),
+        path("spawn", "keep-spawn-loaded"),
+        path("spawn", "keep-spawn-loaded-range"),
+        path("misc", "shield-blocking-delay")
     };
-    // spawn.keep-spawn-loaded and spawn.keep-spawn-loaded-range are no longer used, but kept
-    // in the world default config for compatibility with old worlds being migrated to use the gamerule
 
     NodePath[] REMOVED_GLOBAL_PATHS = {
         path("data-value-allowed-items"),
@@ -75,6 +76,7 @@ interface RemovedConfigurations {
         path("chunk-tasks-per-tick"), // removed in tuinity merge
         path("item-validation", "loc-name"),
         path("commandErrorMessage"),
+        path("noPermissionMessage"),
         path("baby-zombie-movement-speed"),
         path("limit-player-interactions"),
         path("warnWhenSettingExcessiveVelocity"),
@@ -82,7 +84,19 @@ interface RemovedConfigurations {
         path("unsupported-settings", "allow-grindstone-overstacking"),
         path("unsupported-settings", "allow-tripwire-disarming-exploits"),
         path("commands", "fix-target-selector-tag-completion"),
-        path("misc", "fix-entity-position-desync")
+        path("misc", "fix-entity-position-desync"),
+        path("chunk-system", "gen-parallelism"),
+        path("logging", "deobfuscate-stacktraces"), // server is no longer obfuscated since 26.1
+        path("unsupported-settings", "compression-format"),
+        path("commands", "time-command-affects-all-worlds"), // replaced with time.affects-all-worlds
+        path("misc", "fix-far-end-terrain-generation"),
+        path("misc", "send-full-pos-for-item-entities"),
+        path("timings"),
+        // limits applied when reading legacy item NBT, unused since 1.20.5 data components
+        path("item-validation", "display-name"),
+        path("item-validation", "lore-line"),
+        path("item-validation", "book"),
+        path("collisions", "send-full-pos-for-hard-colliding-entities"), // the collision optimizations patch was dropped
     };
 
 }

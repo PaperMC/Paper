@@ -1,14 +1,8 @@
 --- a/net/minecraft/world/entity/InsideBlockEffectType.java
 +++ b/net/minecraft/world/entity/InsideBlockEffectType.java
-@@ -6,21 +_,34 @@
- public enum InsideBlockEffectType {
-     FREEZE(entity -> {
-         entity.setIsInPowderSnow(true);
--        if (entity.canFreeze()) {
-+        if (entity.canFreeze() && !entity.freezeLocked) { // Paper - Freeze Tick Lock API
-             entity.setTicksFrozen(Math.min(entity.getTicksRequiredToFreeze(), entity.getTicksFrozen() + 1));
-         }
+@@ -10,16 +_,29 @@
      }),
+     CLEAR_FREEZE(Entity::clearFreeze),
      FIRE_IGNITE(BaseFireBlock::fireIgnite),
 -    LAVA_IGNITE(Entity::lavaIgnite),
 +    LAVA_IGNITE((entity, pos) -> entity.lavaIgnite(pos)), // Paper - track lava contact
@@ -17,11 +11,11 @@
 -    private final Consumer<Entity> effect;
 +    private final Applier effect; // Paper - track position inside effect was triggered on
  
-     private InsideBlockEffectType(final Consumer<Entity> effect) {
+     InsideBlockEffectType(final Consumer<Entity> effect) {
 +    // Paper start - track position inside effect was triggered on
 +        this((entity, block) -> effect.accept(entity));
 +    }
-+    private InsideBlockEffectType(final Applier effect) {
++    InsideBlockEffectType(final Applier effect) {
 +    // Paper end - track position inside effect was triggered on
          this.effect = effect;
      }

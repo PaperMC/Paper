@@ -2,12 +2,15 @@ package org.bukkit.craftbukkit.generator;
 
 import com.google.common.base.Preconditions;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.BiConsumer;
+import java.util.function.Function;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
-import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.core.SectionPos;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.WorldGenRegion;
@@ -16,33 +19,37 @@ import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelHeightAccessor;
-import net.minecraft.world.level.NoiseColumn;
 import net.minecraft.world.level.StructureManager;
 import net.minecraft.world.level.WorldGenLevel;
-import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.biome.MobSpawnSettings;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
 import net.minecraft.world.level.chunk.LevelChunkSection;
-import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.NoiseBasedChunkGenerator;
+import net.minecraft.world.level.levelgen.NoiseColumn;
 import net.minecraft.world.level.levelgen.RandomState;
 import net.minecraft.world.level.levelgen.WorldgenRandom;
 import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.densityfunction.SamplerContext;
 import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplateManager;
 import org.bukkit.block.Biome;
-import org.bukkit.craftbukkit.CraftHeightMap;
 import org.bukkit.craftbukkit.block.CraftBiome;
 import org.bukkit.craftbukkit.util.RandomSourceWrapper;
 import org.bukkit.generator.ChunkGenerator;
 import org.bukkit.generator.ChunkGenerator.BiomeGrid;
 import org.bukkit.generator.ChunkGenerator.ChunkData;
+import org.jspecify.annotations.Nullable;
 
 public class CustomChunkGenerator extends InternalChunkGenerator {
+
+    private static final long INITIAL_SEED = 0;
 
     private final net.minecraft.world.level.chunk.ChunkGenerator delegate;
     private final ChunkGenerator generator;
@@ -54,10 +61,10 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     @Deprecated
     private class CustomBiomeGrid implements BiomeGrid {
 
-        private final ChunkAccess biome;
+        private final ChunkAccess chunk;
 
-        public CustomBiomeGrid(ChunkAccess biome) {
-            this.biome = biome;
+        public CustomBiomeGrid(ChunkAccess chunk) {
+            this.chunk = chunk;
         }
 
         @Override
@@ -66,21 +73,22 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
         }
 
         @Override
-        public void setBiome(int x, int z, Biome bio) {
-            for (int y = CustomChunkGenerator.this.world.getWorld().getMinHeight(); y < CustomChunkGenerator.this.world.getWorld().getMaxHeight(); y += 4) {
-                this.setBiome(x, y, z, bio);
+        public void setBiome(int x, int z, Biome biome) {
+            for (int y = CustomChunkGenerator.this.world.getWorld().getMinHeight(); y < CustomChunkGenerator.this.world.getWorld().getMaxHeight(); y++) {
+                this.setBiome(x, y, z, biome);
             }
         }
 
         @Override
         public Biome getBiome(int x, int y, int z) {
-            return CraftBiome.minecraftHolderToBukkit(this.biome.getNoiseBiome(x >> 2, y >> 2, z >> 2));
+            return CraftBiome.minecraftHolderToBukkit(this.chunk.getBiome(x, y, z));
         }
 
         @Override
-        public void setBiome(int x, int y, int z, Biome bio) {
-            Preconditions.checkArgument(bio != Biome.CUSTOM, "Cannot set the biome to %s", bio);
-            this.biome.setBiome(x >> 2, y >> 2, z >> 2, CraftBiome.bukkitToMinecraftHolder(bio));
+        public void setBiome(int x, int y, int z, Biome biome) {
+            Holder<net.minecraft.world.level.biome.Biome> b = CraftBiome.bukkitToMinecraftHolder(biome);
+            Preconditions.checkArgument(b != null, "Cannot set the biome to %s", biome);
+            this.chunk.setBiome(x, y, z, b);
         }
     }
 
@@ -97,7 +105,7 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     }
 
     private static WorldgenRandom getSeededRandom() {
-        return new WorldgenRandom(new LegacyRandomSource(0));
+        return new WorldgenRandom(new LegacyRandomSource(INITIAL_SEED));
     }
 
     @Override
@@ -116,41 +124,49 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     }
 
     @Override
-    public void createStructures(RegistryAccess registryManager, ChunkGeneratorStructureState placementCalculator, StructureManager structureAccessor, ChunkAccess chunk, StructureTemplateManager structureTemplateManager, ResourceKey<Level> dimension) {
+    public CompletableFuture<ChunkAccess> createStructures(HolderGetter.Provider registryAccess, ChunkGeneratorStructureState state, StructureManager structureManager, ChunkAccess centerChunk, StructureTemplateManager structureTemplateManager, ResourceKey<Level> level) {
         WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-        int x = chunk.getPos().x;
-        int z = chunk.getPos().z;
+        int x = centerChunk.getPos().x();
+        int z = centerChunk.getPos().z();
 
         random.setSeed(Mth.getSeed(x, "should-structures".hashCode(), z) ^ this.world.getSeed());
         if (this.generator.shouldGenerateStructures(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            super.createStructures(registryManager, placementCalculator, structureAccessor, chunk, structureTemplateManager, dimension);
+            return super.createStructures(registryAccess, state, structureManager, centerChunk, structureTemplateManager, level);
         }
+        return CompletableFuture.completedFuture(centerChunk);
     }
 
-    @Override
-    public void buildSurface(WorldGenRegion region, StructureManager structures, RandomState noiseConfig, ChunkAccess chunk) {
-        WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-        int x = chunk.getPos().x;
-        int z = chunk.getPos().z;
+    public BlockState getLegacyDefaultNoiseBlockState() {
+        return Blocks.STONE.defaultBlockState();
+    }
 
-        random.setSeed(Mth.getSeed(x, "should-surface".hashCode(), z) ^ region.getSeed());
-        if (this.generator.shouldGenerateSurface(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            this.delegate.buildSurface(region, structures, noiseConfig, chunk);
-        }
+    public boolean shouldGenerateSurface(ChunkAccess protoChunk) {
+        WorldgenRandom random = getSeededRandom();
+        int x = protoChunk.getPos().x();
+        int z = protoChunk.getPos().z();
 
-        CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), chunk);
+        random.setSeed(Mth.getSeed(x, "should-surface".hashCode(), z) ^ this.world.getSeed());
+        return this.generator.shouldGenerateSurface(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z);
+    }
 
-        random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
+    public void buildSurface(ChunkAccess protoChunk) {
+        WorldgenRandom random = getSeededRandom();
+        int x = protoChunk.getPos().x();
+        int z = protoChunk.getPos().z();
+
+        CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), protoChunk);
+
+        random.setLargeFeatureWithSalt(INITIAL_SEED, x, z, 0);
         this.generator.generateSurface(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
 
-        if (this.generator.shouldGenerateBedrock()) {
-            random = CustomChunkGenerator.getSeededRandom();
-            random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
-            // delegate.buildBedrock(ichunkaccess, random);
+        if (false && this.generator.shouldGenerateBedrock()) {
+            random = getSeededRandom();
+            random.setLargeFeatureWithSalt(INITIAL_SEED, x, z, 0);
+            // this.delegate.buildBedrock(protoChunk, random);
         }
 
-        random = CustomChunkGenerator.getSeededRandom();
-        random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
+        random = getSeededRandom();
+        random.setLargeFeatureWithSalt(INITIAL_SEED, x, z, 0);
         this.generator.generateBedrock(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
         chunkData.breakLink();
 
@@ -164,15 +180,15 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
         this.random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
 
         // Get default biome data for chunk
-        CustomBiomeGrid biomegrid = new CustomBiomeGrid(chunk);
+        CustomBiomeGrid biomeGrid = new CustomBiomeGrid(protoChunk);
 
         ChunkData data;
         try {
             if (this.generator.isParallelCapable()) {
-                data = this.generator.generateChunkData(this.world.getWorld(), this.random, x, z, biomegrid);
+                data = this.generator.generateChunkData(this.world.getWorld(), this.random, x, z, biomeGrid);
             } else {
                 synchronized (this) {
-                    data = this.generator.generateChunkData(this.world.getWorld(), this.random, x, z, biomegrid);
+                    data = this.generator.generateChunkData(this.world.getWorld(), this.random, x, z, biomeGrid);
                 }
             }
         } catch (UnsupportedOperationException exception) {
@@ -184,28 +200,28 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
         OldCraftChunkData craftData = (OldCraftChunkData) data;
         LevelChunkSection[] sections = craftData.getRawChunkData();
 
-        LevelChunkSection[] csect = chunk.getSections();
-        int scnt = Math.min(csect.length, sections.length);
+        LevelChunkSection[] protoSections = protoChunk.getSections();
+        int sectionCount = Math.min(protoSections.length, sections.length);
 
         // Loop through returned sections
-        for (int sec = 0; sec < scnt; sec++) {
-            if (sections[sec] == null) {
+        for (int sectionIndex = 0; sectionIndex < sectionCount; sectionIndex++) {
+            if (sections[sectionIndex] == null) {
                 continue;
             }
-            LevelChunkSection section = sections[sec];
+            LevelChunkSection section = sections[sectionIndex];
 
             // SPIGOT-6843: Copy biomes over to new section.
             // Not the most performant way, but has a small footprint and developer should move to the new api anyway
-            LevelChunkSection oldSection = csect[sec];
-            for (int biomeX = 0; biomeX < 4; biomeX++) {
-                for (int biomeY = 0; biomeY < 4; biomeY++) {
-                    for (int biomeZ = 0; biomeZ < 4; biomeZ++) {
-                        section.setBiome(biomeX, biomeY, biomeZ, oldSection.getNoiseBiome(biomeX, biomeY, biomeZ));
+            LevelChunkSection oldSection = protoSections[sectionIndex];
+            for (int biomeX = 0; biomeX < SectionPos.SECTION_SIZE; biomeX++) {
+                for (int biomeY = 0; biomeY < SectionPos.SECTION_SIZE; biomeY++) {
+                    for (int biomeZ = 0; biomeZ < SectionPos.SECTION_SIZE; biomeZ++) {
+                        section.setBiome(biomeX, biomeY, biomeZ, oldSection.getBiome(biomeX, biomeY, biomeZ));
                     }
                 }
             }
 
-            csect[sec] = section;
+            protoSections[sectionIndex] = section;
         }
 
         if (craftData.getTiles() != null) {
@@ -213,113 +229,129 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
                 int tx = pos.getX();
                 int ty = pos.getY();
                 int tz = pos.getZ();
-                BlockState block = craftData.getTypeId(tx, ty, tz);
 
-                if (block.hasBlockEntity()) {
-                    BlockEntity blockEntity = ((EntityBlock) block.getBlock()).newBlockEntity(new BlockPos((x << 4) + tx, ty, (z << 4) + tz), block);
-                    chunk.setBlockEntity(blockEntity);
+                BlockState state = craftData.getBlockState(tx, ty, tz);
+                if (state.hasBlockEntity()) {
+                    BlockEntity blockEntity = ((EntityBlock) state.getBlock()).newBlockEntity(new BlockPos((x << 4) + tx, ty, (z << 4) + tz), state);
+                    if (blockEntity != null) {
+                        protoChunk.setBlockEntity(blockEntity);
+                    }
                 }
             }
         }
     }
 
-    @Override
-    public void applyCarvers(WorldGenRegion chunkRegion, long seed, RandomState noiseConfig, BiomeManager biomeAccess, StructureManager structureAccessor, ChunkAccess chunk) {
-        WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-        int x = chunk.getPos().x;
-        int z = chunk.getPos().z;
+    public boolean shouldGenerateCaves(ChunkAccess chunk) {
+        WorldgenRandom random = getSeededRandom();
+        int x = chunk.getPos().x();
+        int z = chunk.getPos().z();
 
-        random.setSeed(Mth.getSeed(x, "should-caves".hashCode(), z) ^ chunkRegion.getSeed());
-        if (this.generator.shouldGenerateCaves(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            this.delegate.applyCarvers(chunkRegion, seed, noiseConfig, biomeAccess, structureAccessor, chunk);
-        }
+        random.setSeed(Mth.getSeed(x, "should-caves".hashCode(), z) ^ this.world.getSeed());
+        return this.generator.shouldGenerateCaves(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z);
+    }
+
+    public void applyCarvers(ChunkAccess chunk) {
+        WorldgenRandom random = getSeededRandom();
+        int x = chunk.getPos().x();
+        int z = chunk.getPos().z();
 
         // Minecraft removed the LIQUID_CARVERS stage from world generation, without removing the LIQUID Carving enum.
         // Meaning this method is only called once for each chunk, so no check is required.
         CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), chunk);
-        random.setDecorationSeed(seed, 0, 0);
+        random.setDecorationSeed(this.world.getSeed(), 0, 0);
 
         this.generator.generateCaves(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
         chunkData.breakLink();
     }
 
     @Override
-    public CompletableFuture<ChunkAccess> fillFromNoise(Blender blender, RandomState noiseConfig, StructureManager structureAccessor, ChunkAccess chunk) {
-        CompletableFuture<ChunkAccess> future = null;
-        WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-        int x = chunk.getPos().x;
-        int z = chunk.getPos().z;
-
-        random.setSeed(Mth.getSeed(x, "should-noise".hashCode(), z) ^ this.world.getSeed());
-        if (this.generator.shouldGenerateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            future = this.delegate.fillFromNoise(blender, noiseConfig, structureAccessor, chunk);
+    public CompletableFuture<ChunkAccess> buildTerrain(
+        final ChunkAccess chunk,
+        final Blender blender,
+        final RandomState randomState,
+        final StructureManager structureManager,
+        final @Nullable WorldGenRegion carverBiomeRegion,
+        final Set<Holder<net.minecraft.world.level.biome.Biome>> possibleBiomes
+    ) {
+        if (this.delegate instanceof NoiseBasedChunkGenerator noiseBasedChunkGenerator) {
+            return noiseBasedChunkGenerator.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes, this);
         }
 
-        java.util.function.Function<ChunkAccess, ChunkAccess> function = (ichunkaccess1) -> {
-            CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), ichunkaccess1);
-            random.setSeed((long) x * 341873128712L + (long) z * 132897987541L);
+        CompletableFuture<ChunkAccess> future = null;
+        if (this.shouldGenerateNoise(chunk)) {
+            future = this.delegate.buildTerrain(chunk, blender, randomState, structureManager, carverBiomeRegion, possibleBiomes);
+        }
 
-            this.generator.generateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
-            chunkData.breakLink();
-            return ichunkaccess1;
+        Function<ChunkAccess, ChunkAccess> work = c -> {
+            this.fillFromNoise(c);
+            this.buildSurface(c);
+            this.applyCarvers(c);
+            return c;
         };
 
-        return future == null ? CompletableFuture.supplyAsync(() -> function.apply(chunk), io.papermc.paper.FeatureHooks.getWorldgenExecutor()) : future.thenApply(function); // Paper - chunk system
+        return future == null ? CompletableFuture.supplyAsync(() -> work.apply(chunk), io.papermc.paper.FeatureHooks.getWorldgenExecutor()) : future.thenApply(work); // Paper - chunk system
+    }
+
+    public boolean shouldGenerateNoise(ChunkAccess chunk) {
+        WorldgenRandom random = getSeededRandom();
+        int x = chunk.getPos().x();
+        int z = chunk.getPos().z();
+
+        random.setSeed(Mth.getSeed(x, "should-noise".hashCode(), z) ^ this.world.getSeed());
+        return this.generator.shouldGenerateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z);
+    }
+
+    public void fillFromNoise(ChunkAccess chunk) {
+        fillFromNoise(chunk, chunk);
+    }
+
+    public void fillFromNoise(ChunkAccess chunk, final BiomeResolver biomeResolver) {
+        WorldgenRandom random = getSeededRandom();
+        int x = chunk.getPos().x();
+        int z = chunk.getPos().z();
+
+        CraftChunkData chunkData = new CraftChunkData(this.world.getWorld(), chunk, biomeResolver);
+        random.setLargeFeatureWithSalt(INITIAL_SEED, x, z, 0);
+
+        this.generator.generateNoise(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, chunkData);
+        chunkData.breakLink();
     }
 
     @Override
-    public int getBaseHeight(int x, int z, Heightmap.Types heightmap, LevelHeightAccessor world, RandomState noiseConfig) {
-        if (this.implementBaseHeight) {
-            try {
-                WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-                int xChunk = x >> 4;
-                int zChunk = z >> 4;
-                random.setSeed((long) xChunk * 341873128712L + (long) zChunk * 132897987541L);
-
-                return this.generator.getBaseHeight(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z, CraftHeightMap.fromNMS(heightmap));
-            } catch (UnsupportedOperationException exception) {
-                this.implementBaseHeight = false;
-            }
-        }
-
-        return this.delegate.getBaseHeight(x, z, heightmap, world, noiseConfig);
-    }
-
-    @Override
-    public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(Holder<net.minecraft.world.level.biome.Biome> biome, StructureManager accessor, MobCategory group, BlockPos pos) {
-        return this.delegate.getMobsAt(biome, accessor, group, pos);
+    public WeightedList<MobSpawnSettings.SpawnerData> getMobsAt(final Level level, StructureManager structureManager, MobCategory mobCategory, BlockPos pos) {
+        return this.delegate.getMobsAt(level, structureManager, mobCategory, pos);
     }
 
     @Override
     public void applyBiomeDecoration(WorldGenLevel level, ChunkAccess chunk, StructureManager structureManager) {
-        WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-        int x = chunk.getPos().x;
-        int z = chunk.getPos().z;
+        WorldgenRandom random = getSeededRandom();
+        int x = chunk.getPos().x();
+        int z = chunk.getPos().z();
 
         random.setSeed(Mth.getSeed(x, "should-decoration".hashCode(), z) ^ level.getSeed());
         super.applyBiomeDecoration(level, chunk, structureManager, this.generator.shouldGenerateDecorations(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z));
     }
 
     @Override
-    public void addDebugScreenInfo(List<String> text, RandomState noiseConfig, BlockPos pos) {
-        this.delegate.addDebugScreenInfo(text, noiseConfig, pos);
+    public void addDebugScreenInfo(BiConsumer<String, String> addFact, RandomState randomState, BlockPos feetPos, SamplerContext samplerContext) {
+        this.delegate.addDebugScreenInfo(addFact, randomState, feetPos, samplerContext);
     }
 
     @Override
-    public void spawnOriginalMobs(WorldGenRegion region) {
-        WorldgenRandom random = CustomChunkGenerator.getSeededRandom();
-        int x = region.getCenter().x;
-        int z = region.getCenter().z;
+    public void spawnOriginalMobs(WorldGenRegion worldGenRegion) {
+        WorldgenRandom random = getSeededRandom();
+        int x = worldGenRegion.getCenter().x();
+        int z = worldGenRegion.getCenter().z();
 
-        random.setSeed(Mth.getSeed(x, "should-mobs".hashCode(), z) ^ region.getSeed());
+        random.setSeed(Mth.getSeed(x, "should-mobs".hashCode(), z) ^ worldGenRegion.getSeed());
         if (this.generator.shouldGenerateMobs(this.world.getWorld(), new RandomSourceWrapper.RandomWrapper(random), x, z)) {
-            this.delegate.spawnOriginalMobs(region);
+            this.delegate.spawnOriginalMobs(worldGenRegion);
         }
     }
 
     @Override
-    public int getSpawnHeight(LevelHeightAccessor world) {
-        return this.delegate.getSpawnHeight(world);
+    public int getSpawnHeight(LevelHeightAccessor heightAccessor) {
+        return this.delegate.getSpawnHeight(heightAccessor);
     }
 
     @Override
@@ -328,8 +360,8 @@ public class CustomChunkGenerator extends InternalChunkGenerator {
     }
 
     @Override
-    public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor world, RandomState noiseConfig) {
-        return this.delegate.getBaseColumn(x, z, world, noiseConfig);
+    public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor heightAccessor, RandomState randomState) {
+        return this.delegate.getBaseColumn(x, z, heightAccessor, randomState);
     }
 
     @Override

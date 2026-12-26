@@ -1,17 +1,21 @@
 package org.bukkit;
 
 import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.JukeboxSongRegistryEntry;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.key.KeyPattern;
+import net.kyori.adventure.text.Component;
 import org.jspecify.annotations.NullMarked;
 
 /**
  * Represents a song which may play in a Jukebox.
  */
 @NullMarked
-public interface JukeboxSong extends Keyed, Translatable {
+public interface JukeboxSong extends RegistryElement.Modifiable<JukeboxSong, JukeboxSongRegistryEntry, JukeboxSongRegistryEntry.Builder>, Keyed, Translatable {
 
     // Start generate - JukeboxSong
-    // @GeneratedFrom 1.21.8
     JukeboxSong ELEVEN = get("11");
 
     JukeboxSong THIRTEEN = get("13");
@@ -19,6 +23,8 @@ public interface JukeboxSong extends Keyed, Translatable {
     JukeboxSong FIVE = get("5");
 
     JukeboxSong BLOCKS = get("blocks");
+
+    JukeboxSong BOUNCE = get("bounce");
 
     JukeboxSong CAT = get("cat");
 
@@ -29,6 +35,8 @@ public interface JukeboxSong extends Keyed, Translatable {
     JukeboxSong CREATOR_MUSIC_BOX = get("creator_music_box");
 
     JukeboxSong FAR = get("far");
+
+    JukeboxSong FLURRY = get("flurry");
 
     JukeboxSong LAVA_CHICKEN = get("lava_chicken");
 
@@ -55,8 +63,8 @@ public interface JukeboxSong extends Keyed, Translatable {
     JukeboxSong WARD = get("ward");
     // End generate - JukeboxSong
 
-    private static JukeboxSong get(String key) {
-        return RegistryAccess.registryAccess().getRegistry(RegistryKey.JUKEBOX_SONG).getOrThrow(NamespacedKey.minecraft(key));
+    private static JukeboxSong get(@KeyPattern.Value String key) {
+        return RegistryAccess.registryAccess().getRegistry(RegistryKey.JUKEBOX_SONG).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
     }
 
     /**
@@ -66,4 +74,32 @@ public interface JukeboxSong extends Keyed, Translatable {
     @Override
     @Deprecated(forRemoval = true)
     String getTranslationKey();
+
+    /**
+     * Gets the sound for this song.
+     *
+     * @return the sound
+     */
+    Sound getSound();
+
+    /**
+     * Gets the description for this song.
+     *
+     * @return the description
+     */
+    Component getDescription();
+
+    /**
+     * Gets the length in seconds for this song.
+     *
+     * @return the length in seconds
+     */
+    float getLengthInSeconds();
+
+    /**
+     * Gets the comparator output for this song.
+     *
+     * @return the comparator output
+     */
+    int getComparatorOutput();
 }

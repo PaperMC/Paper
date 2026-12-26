@@ -1,0 +1,23 @@
+--- a/net/minecraft/core/dispenser/FillBucketDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/FillBucketDispenseBehavior.java
+@@ -23,13 +_,19 @@
+         BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+         BlockState blockState = level.getBlockState(target);
+         if (blockState.getBlock() instanceof BucketPickup pickupSource) {
+-            ItemStack pickup = pickupSource.pickupBlock(null, level, target, blockState);
++            ItemStack pickup = pickupSource.pickupBlock(null, org.bukkit.craftbukkit.util.DummyLevelAccessor.INSTANCE, target, blockState); // CraftBukkit
+             if (pickup.isEmpty()) {
+                 return DispenseBehavior.DispenseResult.failure();
+             }
+ 
++            // Paper start - Call BlockDispenseEvent
++            final DispenseBehavior.DispenseResult result = org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockDispenseEvent(source, target, dispensed, this);
++            if (result != null) return result;
++            // Paper end - Call BlockDispenseEvent
++
+             pickupSource.getPickupSound().ifPresent(soundEvent -> level.playSound(null, target, soundEvent, SoundSource.BLOCKS));
+             level.gameEvent(null, GameEvent.FLUID_PICKUP, target);
++            pickup = pickupSource.pickupBlock(null, level, target, blockState); // CraftBukkit - from above
+             return DispenseBehavior.consumeWithRemainder(source, dispensed, new ItemStack(pickup.getItem()));
+         } else {
+             return DispenseBehavior.DispenseResult.failure();

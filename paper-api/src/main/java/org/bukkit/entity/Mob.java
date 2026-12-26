@@ -16,10 +16,36 @@ import org.jspecify.annotations.Nullable;
  */
 @NullMarked
 public interface Mob extends LivingEntity, Lootable, Leashable {
+    /**
+     * Gets whether this mob is required to persist against normal despawning.
+     * <p>
+     * This controls the mob's internal persistence flag, which affects
+     * normal despawning behavior, including behavior unrelated to distance.
+     * Other removal mechanisms may still remove the mob.
+     * <p>
+     * This is distinct from {@link Entity#isPersistent()}, which controls
+     * whether an entity is saved.
+     *
+     * @return true if this mob is required to persist against normal despawning
+     */
+    boolean isPersistenceRequired();
+
+    /**
+     * Sets whether this mob is required to persist against normal despawning.
+     * <p>
+     * This controls the mob's internal persistence flag, which affects
+     * normal despawning behavior, including behavior unrelated to distance.
+     * Other removal mechanisms may still remove the mob.
+     * <p>
+     * This is distinct from {@link Entity#setPersistent(boolean)}, which
+     * controls whether an entity is saved.
+     *
+     * @param persistenceRequired whether normal despawning should be prevented
+     */
+    void setPersistenceRequired(boolean persistenceRequired);
 
     /**
      * Check if a mob should be despawned when the world is set to peaceful difficulty.
-     * This also takes the {@link Mob#getDespawnInPeacefulOverride()} into account.
      *
      * @return True if the entity should be removed in peaceful
      */

@@ -36,14 +36,14 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class PaperPluginsCommand {
     public static final String DESCRIPTION = "Gets a list of plugins running on the server";
-    
+
     private static final TextColor INFO_COLOR = TextColor.color(52, 159, 218);
 
     private static final Component SERVER_PLUGIN_INFO = Component.text("ℹ What is a server plugin?", INFO_COLOR)
         .append(asPlainComponents("""
                                       Server plugins can add new behavior to your server!
                                       You can find new plugins on Paper's plugin repository, Hangar.
-                                      
+
                                       https://hangar.papermc.io/
                                       """));
 
@@ -51,7 +51,7 @@ public class PaperPluginsCommand {
         .append(asPlainComponents("""
                                       A legacy plugin is a plugin that was made on
                                       very old unsupported versions of the game.
-                                      
+
                                       It is encouraged that you replace this plugin,
                                       as they might not work in the future and may cause
                                       performance issues.
@@ -69,7 +69,7 @@ public class PaperPluginsCommand {
     public static LiteralCommandNode<CommandSourceStack> create() {
         final PaperPluginsCommand command = new PaperPluginsCommand();
         return Commands.literal("plugins")
-            .requires(source -> source.getSender().hasPermission("bukkit.command.plugins"))
+            .requires(Commands.hasPermission("bukkit.command.plugins"))
             .executes(command::execute)
             .build();
     }
@@ -169,7 +169,7 @@ public class PaperPluginsCommand {
             return NamedTextColor.RED;
         }
     }
-    
+
     private int execute(CommandContext<CommandSourceStack> context) {
         final CommandSender sender = context.getSource().getSender();
         final TreeMap<String, PluginProvider<JavaPlugin>> paperPlugins = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);

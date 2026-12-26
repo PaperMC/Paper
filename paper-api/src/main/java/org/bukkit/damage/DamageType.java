@@ -1,9 +1,12 @@
 package org.bukkit.damage;
 
 import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.DamageTypeRegistryEntry;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
 import org.bukkit.Translatable;
 import org.jetbrains.annotations.NotNull;
 
@@ -16,10 +19,9 @@ import org.jetbrains.annotations.NotNull;
  *
  * @see <a href="https://minecraft.wiki/w/Damage_type">Minecraft Wiki</a>
  */
-public interface DamageType extends Keyed, Translatable {
+public interface DamageType extends RegistryElement.Modifiable<DamageType, DamageTypeRegistryEntry, DamageTypeRegistryEntry.Builder>, Keyed, Translatable {
 
     // Start generate - DamageType
-    // @GeneratedFrom 1.21.8
     DamageType ARROW = getDamageType("arrow");
 
     DamageType BAD_RESPAWN_POINT = getDamageType("bad_respawn_point");
@@ -94,6 +96,8 @@ public interface DamageType extends Keyed, Translatable {
 
     DamageType SONIC_BOOM = getDamageType("sonic_boom");
 
+    DamageType SPEAR = getDamageType("spear");
+
     DamageType SPIT = getDamageType("spit");
 
     DamageType STALAGMITE = getDamageType("stalagmite");
@@ -101,6 +105,8 @@ public interface DamageType extends Keyed, Translatable {
     DamageType STARVE = getDamageType("starve");
 
     DamageType STING = getDamageType("sting");
+
+    DamageType SULFUR_CUBE_HOT = getDamageType("sulfur_cube_hot");
 
     DamageType SWEET_BERRY_BUSH = getDamageType("sweet_berry_bush");
 
@@ -120,8 +126,8 @@ public interface DamageType extends Keyed, Translatable {
     // End generate - DamageType
 
     @NotNull
-    private static DamageType getDamageType(@NotNull String key) {
-        return RegistryAccess.registryAccess().getRegistry(RegistryKey.DAMAGE_TYPE).getOrThrow(NamespacedKey.minecraft(key));
+    private static DamageType getDamageType(@NotNull @KeyPattern.Value String key) {
+        return RegistryAccess.registryAccess().getRegistry(RegistryKey.DAMAGE_TYPE).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
     }
 
     /**

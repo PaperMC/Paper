@@ -7,9 +7,10 @@ import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.UnaryOperator;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.NullMarked;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
@@ -24,14 +25,15 @@ public final class ItemObfuscationBinding {
 
     public final ItemObfuscationSession.ObfuscationLevel level;
     private final BoundObfuscationConfiguration base;
-    private final Map<ResourceLocation, BoundObfuscationConfiguration> overrides;
+    private final Map<Identifier, BoundObfuscationConfiguration> overrides;
 
-    public ItemObfuscationBinding(final GlobalConfiguration.Anticheat.Obfuscation.Items items) {
+    public ItemObfuscationBinding(final GlobalConfiguration.Anticheat.Obfuscation.Items items, final HolderLookup.Provider registries) {
         this.level = items.enableItemObfuscation ? ItemObfuscationSession.ObfuscationLevel.ALL : ItemObfuscationSession.ObfuscationLevel.OVERSIZED;
-        this.base = bind(items.allModels);
-        final Map<ResourceLocation, BoundObfuscationConfiguration> overrides = new HashMap<>();
-        for (final Map.Entry<ResourceLocation, AssetObfuscationConfiguration> entry : items.modelOverrides.entrySet()) {
-            overrides.put(entry.getKey(), bind(entry.getValue()));
+        final Map<DataComponentType<?>, UnaryOperator<?>> sanitizationOverrides = ItemComponentSanitizer.sanitizationOverrides(registries);
+        this.base = bind(items.allModels, sanitizationOverrides);
+        final Map<Identifier, BoundObfuscationConfiguration> overrides = new HashMap<>();
+        for (final Map.Entry<Identifier, AssetObfuscationConfiguration> entry : items.modelOverrides.entrySet()) {
+            overrides.put(entry.getKey(), bind(entry.getValue(), sanitizationOverrides));
         }
         this.overrides = Collections.unmodifiableMap(overrides);
     }
@@ -57,7 +59,7 @@ public final class ItemObfuscationBinding {
 
     }
 
-    private static BoundObfuscationConfiguration bind(final AssetObfuscationConfiguration config) {
+    private static BoundObfuscationConfiguration bind(final AssetObfuscationConfiguration config, final Map<DataComponentType<?>, UnaryOperator<?>> sanitizationOverrides) {
         final Set<DataComponentType<?>> base = new HashSet<>(BASE_OVERRIDERS);
         base.addAll(config.alsoObfuscate());
         base.removeAll(config.dontObfuscate());
@@ -66,7 +68,7 @@ public final class ItemObfuscationBinding {
         // Configure what path the data component should go through, should it be dropped, or should it be sanitized?
         for (final DataComponentType<?> type : base) {
             // We require some special logic, sanitize it rather than dropping it.
-            final UnaryOperator<?> sanitizationOverride = ItemComponentSanitizer.SANITIZATION_OVERRIDES.get(type);
+            final UnaryOperator<?> sanitizationOverride = sanitizationOverrides.get(type);
             if (sanitizationOverride != null) {
                 finalStrategy.put(type, new BoundObfuscationConfiguration.MutationType.Sanitize(sanitizationOverride));
             } else {

@@ -1,9 +1,13 @@
 package org.bukkit.entity;
 
 import io.papermc.paper.registry.RegistryAccess;
+import io.papermc.paper.registry.RegistryElement;
 import io.papermc.paper.registry.RegistryKey;
+import io.papermc.paper.registry.data.ChickenSoundVariantRegistryEntry;
+import io.papermc.paper.registry.data.ChickenVariantRegistryEntry;
+import net.kyori.adventure.key.Key;
+import net.kyori.adventure.key.KeyPattern;
 import org.bukkit.Keyed;
-import org.bukkit.NamespacedKey;
 import org.jspecify.annotations.NullMarked;
 
 /**
@@ -25,6 +29,20 @@ public interface Chicken extends Animals {
      * @param variant the chicken variant
      */
     void setVariant(Variant variant);
+
+    /**
+     * Get the sound variant of this chicken.
+     *
+     * @return chicken sound variant
+     */
+    SoundVariant getSoundVariant();
+
+    /**
+     * Set the sound variant of this chicken.
+     *
+     * @param variant chicken sound variant
+     */
+    void setSoundVariant(SoundVariant variant);
 
     /**
      * Gets if this chicken was spawned as a chicken jockey.
@@ -57,10 +75,9 @@ public interface Chicken extends Animals {
     /**
      * Represents the variant of a chicken.
      */
-    interface Variant extends Keyed {
+    interface Variant extends RegistryElement.Modifiable<Variant, ChickenVariantRegistryEntry, ChickenVariantRegistryEntry.Builder>, Keyed {
 
         // Start generate - ChickenVariant
-        // @GeneratedFrom 1.21.8
         Variant COLD = getVariant("cold");
 
         Variant TEMPERATE = getVariant("temperate");
@@ -68,8 +85,24 @@ public interface Chicken extends Animals {
         Variant WARM = getVariant("warm");
         // End generate - ChickenVariant
 
-        private static Variant getVariant(String key) {
-            return RegistryAccess.registryAccess().getRegistry(RegistryKey.CHICKEN_VARIANT).getOrThrow(NamespacedKey.minecraft(key));
+        private static Variant getVariant(@KeyPattern.Value final String key) {
+            return RegistryAccess.registryAccess().getRegistry(RegistryKey.CHICKEN_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
+        }
+    }
+
+    /**
+     * Represents the sound variant of a chicken.
+     */
+    interface SoundVariant extends RegistryElement.Modifiable<SoundVariant, ChickenSoundVariantRegistryEntry, ChickenSoundVariantRegistryEntry.Builder>, Keyed {
+
+        // Start generate - ChickenSoundVariant
+        SoundVariant CLASSIC = getSoundVariant("classic");
+
+        SoundVariant PICKY = getSoundVariant("picky");
+        // End generate - ChickenSoundVariant
+
+        private static SoundVariant getSoundVariant(@KeyPattern.Value final String key) {
+            return RegistryAccess.registryAccess().getRegistry(RegistryKey.CHICKEN_SOUND_VARIANT).getOrThrow(Key.key(Key.MINECRAFT_NAMESPACE, key));
         }
     }
 }

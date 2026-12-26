@@ -1,5 +1,6 @@
 package org.bukkit.event.command;
 
+import io.papermc.paper.command.brigadier.CommandSourceStack;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.command.CommandSender;
@@ -7,51 +8,58 @@ import org.bukkit.event.Event;
 import org.bukkit.event.HandlerList;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Thrown when a player executes a command that is not defined
+ * Thrown when a player executes a command that is not defined.
  */
-@NullMarked
 public class UnknownCommandEvent extends Event {
 
     private static final HandlerList HANDLER_LIST = new HandlerList();
 
-    private final CommandSender sender;
+    private final CommandSourceStack commandSource;
     private final String commandLine;
     private @Nullable Component message;
 
     @ApiStatus.Internal
-    public UnknownCommandEvent(final CommandSender sender, final String commandLine, final @Nullable Component message) {
+    public UnknownCommandEvent(final CommandSourceStack commandSource, final String commandLine, final @Nullable Component message) {
         super(false);
-        this.sender = sender;
+        this.commandSource = commandSource;
         this.commandLine = commandLine;
         this.message = message;
     }
 
     /**
-     * Gets the CommandSender or ConsoleCommandSender
+     * Gets the CommandSender.
      *
-     * @return Sender of the command
+     * @return sender of the command
      */
     public CommandSender getSender() {
-        return this.sender;
+        return this.commandSource.getSender();
     }
 
     /**
-     * Gets the command that was sent
+     * Gets the command source associated with this event.
      *
-     * @return Command sent
+     * @return the {@link CommandSourceStack}
+     */
+    public CommandSourceStack getCommandSource() {
+        return this.commandSource;
+    }
+
+    /**
+     * Gets the command that was sent.
+     *
+     * @return command sent
      */
     public String getCommandLine() {
         return this.commandLine;
     }
 
     /**
-     * Gets message that will be returned
+     * Gets the message that will be returned.
      *
-     * @return Unknown command message
+     * @return unknown command message
      * @deprecated use {@link #message()}
      */
     @Deprecated
@@ -60,7 +68,7 @@ public class UnknownCommandEvent extends Event {
     }
 
     /**
-     * Sets message that will be returned
+     * Sets the message that will be returned.
      * <p>
      * Set to {@code null} to avoid any message being sent
      *
@@ -68,14 +76,14 @@ public class UnknownCommandEvent extends Event {
      * @deprecated use {@link #message(Component)}
      */
     @Deprecated
-    public void setMessage(@Nullable String message) {
+    public void setMessage(final @Nullable String message) {
         this.message(message == null ? null : LegacyComponentSerializer.legacySection().deserialize(message));
     }
 
     /**
-     * Gets message that will be returned
+     * Gets the message that will be returned.
      *
-     * @return Unknown command message
+     * @return unknown command message
      */
     @Contract(pure = true)
     public @Nullable Component message() {
@@ -83,13 +91,13 @@ public class UnknownCommandEvent extends Event {
     }
 
     /**
-     * Sets message that will be returned
+     * Sets the message that will be returned.
      * <p>
      * Set to {@code null} to avoid any message being sent
      *
      * @param message the message to be returned, or {@code null}
      */
-    public void message(@Nullable Component message) {
+    public void message(final @Nullable Component message) {
         this.message = message;
     }
 

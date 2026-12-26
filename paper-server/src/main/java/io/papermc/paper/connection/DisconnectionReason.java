@@ -1,6 +1,8 @@
 package io.papermc.paper.connection;
 
 import java.util.Optional;
+import net.minecraft.network.DisconnectionDetails;
+import net.minecraft.network.chat.Component;
 import org.bukkit.event.player.PlayerKickEvent;
 
 // This class is used for when there may be a want for a common disconnect event for the configuration stage.
@@ -17,6 +19,10 @@ public interface DisconnectionReason {
 
     static DisconnectionReason game(PlayerKickEvent.Cause cause) {
         return new GameEntry(cause);
+    }
+
+    default DisconnectionDetails toDetails(final Component reason) {
+        return new DisconnectionDetails(reason, Optional.empty(), Optional.empty(), Optional.empty(), Optional.of(this));
     }
 
     record GameEntry(PlayerKickEvent.Cause gameQuitEvent) implements DisconnectionReason {

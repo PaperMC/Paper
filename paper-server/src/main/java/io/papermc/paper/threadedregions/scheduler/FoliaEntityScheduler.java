@@ -1,14 +1,13 @@
 package io.papermc.paper.threadedregions.scheduler;
 
 import ca.spottedleaf.concurrentutil.util.ConcurrentUtil;
-import ca.spottedleaf.concurrentutil.util.Validate;
 import net.minecraft.world.entity.Entity;
 import org.bukkit.craftbukkit.entity.CraftEntity;
 import org.bukkit.plugin.IllegalPluginAccessException;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.Nullable;
-
 import java.lang.invoke.VarHandle;
+import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.logging.Level;
 
@@ -21,8 +20,8 @@ public final class FoliaEntityScheduler implements EntityScheduler {
     }
 
     private static Consumer<? extends Entity> wrap(final Plugin plugin, final Runnable runnable) {
-        Validate.notNull(plugin, "Plugin may not be null");
-        Validate.notNull(runnable, "Runnable may not be null");
+        Objects.requireNonNull(plugin, "Plugin may not be null");
+        Objects.requireNonNull(runnable, "Runnable may not be null");
 
         return (final Entity nmsEntity) -> {
             if (!plugin.isEnabled()) {
@@ -54,8 +53,8 @@ public final class FoliaEntityScheduler implements EntityScheduler {
     @Override
     public @Nullable ScheduledTask runDelayed(final Plugin plugin, final Consumer<ScheduledTask> task, final Runnable retired,
                                               final long delayTicks) {
-        Validate.notNull(plugin, "Plugin may not be null");
-        Validate.notNull(task, "Task may not be null");
+        Objects.requireNonNull(plugin, "Plugin may not be null");
+        Objects.requireNonNull(task, "Task may not be null");
         if (delayTicks <= 0) {
             throw new IllegalArgumentException("Delay ticks may not be <= 0");
         }
@@ -81,8 +80,8 @@ public final class FoliaEntityScheduler implements EntityScheduler {
     @Override
     public @Nullable ScheduledTask runAtFixedRate(final Plugin plugin, final Consumer<ScheduledTask> task,
                                                   final Runnable retired, final long initialDelayTicks, final long periodTicks) {
-        Validate.notNull(plugin, "Plugin may not be null");
-        Validate.notNull(task, "Task may not be null");
+        Objects.requireNonNull(plugin, "Plugin may not be null");
+        Objects.requireNonNull(task, "Task may not be null");
         if (initialDelayTicks <= 0) {
             throw new IllegalArgumentException("Initial delay ticks may not be <= 0");
         }
@@ -136,7 +135,7 @@ public final class FoliaEntityScheduler implements EntityScheduler {
         }
 
         private final int getStateVolatile() {
-            return (int)STATE_HANDLE.get(this);
+            return (int)STATE_HANDLE.getVolatile(this);
         }
 
         private final int compareAndExchangeStateVolatile(final int expect, final int update) {
@@ -175,13 +174,18 @@ public final class FoliaEntityScheduler implements EntityScheduler {
                 this.plugin.getLogger().log(Level.WARNING, "Entity task for " + this.plugin.getDescription().getFullName() + " generated an exception", throwable);
             } finally {
                 boolean reschedule = false;
-                 if (!repeating && !retired) {
+                if (!repeating && !retired) {
                     this.setStateVolatile(STATE_FINISHED);
                 } else if (retired || !this.plugin.isEnabled()) {
-                     this.setStateVolatile(STATE_CANCELLED);
-                } else if (STATE_EXECUTING == this.compareAndExchangeStateVolatile(STATE_EXECUTING, STATE_IDLE)) {
-                    reschedule = true;
-                } // else: cancelled repeating task
+                    this.setStateVolatile(STATE_CANCELLED);
+                } else {
+                    final int previousState = this.compareAndExchangeStateVolatile(STATE_EXECUTING, STATE_IDLE);
+                    if (previousState == STATE_EXECUTING) {
+                        reschedule = true;
+                    } else if (previousState == STATE_EXECUTING_CANCELLED) {
+                        this.setStateVolatile(STATE_CANCELLED);
+                    }
+                }
 
                 if (!reschedule) {
                     this.run = null;

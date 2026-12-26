@@ -2,14 +2,11 @@ package io.papermc.paper.datacomponent.item;
 
 import io.papermc.paper.datacomponent.DataComponentBuilder;
 import io.papermc.paper.datacomponent.DataComponentType;
+import io.papermc.paper.registry.set.RegistryKeySet;
+import java.util.Set;
 import org.jetbrains.annotations.ApiStatus;
 import org.jetbrains.annotations.Contract;
-import org.jspecify.annotations.NullMarked;
 
-import java.util.Set;
-
-@NullMarked
-@ApiStatus.Experimental
 @ApiStatus.NonExtendable
 public interface TooltipDisplay {
 
@@ -23,6 +20,8 @@ public interface TooltipDisplay {
         return ItemComponentTypesBridge.bridge().tooltipDisplay();
     }
 
+    boolean splitLines();
+
     boolean hideTooltip();
 
     Set<DataComponentType> hiddenComponents();
@@ -30,9 +29,11 @@ public interface TooltipDisplay {
     /**
      * Builder for {@link TooltipDisplay}.
      */
-    @ApiStatus.Experimental
     @ApiStatus.NonExtendable
     interface Builder extends DataComponentBuilder<TooltipDisplay> {
+
+        @Contract(value = "_ -> this", mutates = "this")
+        Builder splitLines(boolean splitLines);
 
         @Contract(value = "_ -> this", mutates = "this")
         Builder hideTooltip(boolean hide);
@@ -42,5 +43,8 @@ public interface TooltipDisplay {
 
         @Contract(value = "_ -> this", mutates = "this")
         Builder hiddenComponents(Set<DataComponentType> components);
+
+        @Contract(value = "_ -> this", mutates = "this")
+        Builder hiddenComponents(RegistryKeySet<DataComponentType> components);
     }
 }

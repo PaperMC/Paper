@@ -1,0 +1,35 @@
+--- a/net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java
++++ b/net/minecraft/core/dispenser/SpawnTNTDispenseBehavior.java
+@@ -26,11 +_,29 @@
+         }
+ 
+         BlockPos target = source.pos().relative(source.state().getValue(DispenserBlock.FACING));
+-        PrimedTnt tnt = new PrimedTnt(level, target.getX() + 0.5, target.getY(), target.getZ() + 0.5, null);
++        // CraftBukkit start
++        ItemStack singleItemStack = dispensed.copyWithCount(1); // Paper - shrink at end and single item in event
++        org.bukkit.block.Block block = org.bukkit.craftbukkit.block.CraftBlock.at(level, source.pos());
++        org.bukkit.inventory.ItemStack craftItem = org.bukkit.craftbukkit.inventory.CraftItemStack.asBukkitMirror(singleItemStack);
++
++        org.bukkit.event.block.BlockDispenseEvent event = new org.bukkit.event.block.BlockDispenseEvent(block, craftItem.clone(), new org.bukkit.util.Vector((double) target.getX() + 0.5D, (double) target.getY(), (double) target.getZ() + 0.5D));
++        level.getCraftServer().getPluginManager().callEvent(event);
++
++        if (event.isCancelled()) return DispenseResult.stoppingFailure();
++
++        boolean shrink = true;
++        ItemStack eventStack = org.bukkit.craftbukkit.inventory.CraftItemStack.asNMSCopy(event.getItem());
++        if (!event.getItem().equals(craftItem)) {
++            shrink = false;
++            if (source.behaviourLookup().changedDispenseBehaviour(dispensed, eventStack)) return DispenseResult.redispense(eventStack);
++        }
++        // CraftBukkit end
++
++        PrimedTnt tnt = new PrimedTnt(level, event.getVelocity().getX(), event.getVelocity().getY(), event.getVelocity().getZ(), null); // CraftBukkit
+         level.addFreshEntity(tnt);
+         level.playSound(null, tnt.getX(), tnt.getY(), tnt.getZ(), SoundEvents.TNT_PRIMED, SoundSource.BLOCKS);
+-        level.gameEvent(null, GameEvent.ENTITY_PLACE, target);
+-        dispensed.shrink(1);
++        level.gameEvent(null, GameEvent.ENTITY_PLACE, org.bukkit.craftbukkit.util.CraftVector.toBlockPos(event.getVelocity())); // Paper - update game event position
++        if (shrink) dispensed.shrink(1); // Paper
+         return DispenseBehavior.DispenseResult.success(dispensed);
+     }
+ 

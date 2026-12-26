@@ -1,7 +1,7 @@
 --- a/net/minecraft/world/item/crafting/RecipeManager.java
 +++ b/net/minecraft/world/item/crafting/RecipeManager.java
-@@ -87,7 +_,26 @@
-         LOGGER.info("Loaded {} recipes", object.values().size());
+@@ -59,7 +_,27 @@
+         this.learnableRecipes = this.recipes.values().stream().filter(r -> !r.value().isSpecial()).collect(Collectors.toUnmodifiableList());
      }
  
 +    // CraftBukkit start
@@ -11,42 +11,39 @@
 +        this.finalizeRecipeLoading();
 +    }
 +
-+    private FeatureFlagSet featureflagset;
++    private FeatureFlagSet enabledFlags;
 +
 +    public void finalizeRecipeLoading() {
-+        if (this.featureflagset != null) {
-+            this.finalizeRecipeLoading(this.featureflagset);
++        this.learnableRecipes = this.recipes.values().stream().filter(r -> !r.value().isSpecial()).toList(); // Paper - refresh learnable recipes after runtime recipe changes
++        if (this.enabledFlags != null) {
++            this.finalizeRecipeLoading(this.enabledFlags);
 +
 +            net.minecraft.server.MinecraftServer.getServer().getPlayerList().reloadResources();
 +        }
 +    }
 +
-     public void finalizeRecipeLoading(FeatureFlagSet enabledFeatures) {
-+        this.featureflagset = enabledFeatures;
+     public void finalizeRecipeLoading(final FeatureFlagSet enabledFlags) {
++        this.enabledFlags = enabledFlags;
 +        // CraftBukkit end
-         List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> list = new ArrayList<>();
-         List<RecipeManager.IngredientCollector> list1 = RECIPE_PROPERTY_SETS.entrySet()
+         List<SelectableRecipe.SingleInputEntry<StonecutterRecipe>> stonecutterRecipes = new ArrayList<>();
+         List<RecipeManager.IngredientCollector> propertySetCollectors = RECIPE_PROPERTY_SETS.entrySet()
              .stream()
-@@ -147,7 +_,10 @@
+@@ -116,7 +_,7 @@
      }
  
-     public <I extends RecipeInput, T extends Recipe<I>> Optional<RecipeHolder<T>> getRecipeFor(RecipeType<T> recipeType, I input, Level level) {
--        return this.recipes.getRecipesFor(recipeType, input, level).findFirst();
-+        // CraftBukkit start
-+        List<RecipeHolder<T>> list = this.recipes.getRecipesFor(recipeType, input, level).toList();
-+        return (list.isEmpty()) ? Optional.empty() : Optional.of(list.getLast()); // CraftBukkit - SPIGOT-4638: last recipe gets priority
-+        // CraftBukkit end
+     public <I extends RecipeInput, T extends Recipe<I>> Optional<RecipeHolder<T>> getRecipeFor(final RecipeType<T> type, final I input, final Level level) {
+-        return this.recipes.getRecipesFor(type, input, level).findFirst();
++        return this.recipes.getRecipesFor(type, input, level).reduce((first, second) -> second.runtimeAddedRecipe() ? second : first); // Paper - prioritize runtime added recipes and prioritize these by insertion order.
      }
  
-     public Optional<RecipeHolder<?>> byKey(ResourceKey<Recipe<?>> key) {
-@@ -200,6 +_,22 @@
-         Recipe<?> recipe1 = Recipe.CODEC.parse(registries.createSerializationContext(JsonOps.INSTANCE), json).getOrThrow(JsonParseException::new);
-         return new RecipeHolder<>(recipe, recipe1);
+     public Optional<RecipeHolder<?>> byKey(final ResourceKey<Recipe<?>> recipeId) {
+@@ -166,17 +_,45 @@
+         }
      }
-+
+ 
 +    // CraftBukkit start
-+    public boolean removeRecipe(ResourceKey<Recipe<?>> mcKey) {
-+        boolean removed = this.recipes.removeRecipe((ResourceKey<Recipe<RecipeInput>>) (ResourceKey) mcKey); // Paper - generic fix
++    public boolean removeRecipe(ResourceKey<Recipe<?>> id) {
++        boolean removed = this.recipes.removeRecipe(id);
 +        if (removed) {
 +            this.finalizeRecipeLoading();
 +        }
@@ -55,10 +52,35 @@
 +    }
 +
 +    public void clearRecipes() {
-+        this.recipes = RecipeMap.create(java.util.Collections.emptyList());
++        this.recipes = RecipeMap.createEmpty();
 +        this.finalizeRecipeLoading();
 +    }
 +    // CraftBukkit end
- 
-     public static <I extends RecipeInput, T extends Recipe<I>> RecipeManager.CachedCheck<I, T> createCheck(final RecipeType<T> recipeType) {
++
+     public static <I extends RecipeInput, T extends Recipe<I>> RecipeManager.CachedCheck<I, T> createCheck(final RecipeType<T> type) {
          return new RecipeManager.CachedCheck<I, T>() {
+             private @Nullable ResourceKey<Recipe<?>> lastRecipe;
++            // Paper start - track last input for correct cache invalidation
++            private @Nullable I lastInput;
++            public boolean recipeInputEqual(final I first, final I second) {
++                if (first == null) return second == null;
++                if (first.size() != second.size()) return false;
++                for (int slot = 0; slot < first.size(); slot++) {
++                    if (!net.minecraft.world.item.ItemStack.isSameItemSameComponents(first.getItem(slot), second.getItem(slot))) return false;
++                }
++                return true;
++            }
++            // Paper end - track last input for correct cache invalidation
+ 
+             @Override
+             public Optional<RecipeHolder<T>> getRecipeFor(final I input, final ServerLevel level) {
+                 RecipeManager recipeManager = level.recipeAccess();
+-                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, this.lastRecipe);
++                Optional<RecipeHolder<T>> result = recipeManager.getRecipeFor(type, input, level, recipeInputEqual(this.lastInput, input) ? this.lastRecipe : null); // Paper - only provide cached recipe if cache key matches
+                 if (result.isPresent()) {
+                     RecipeHolder<T> unpackedResult = result.get();
+                     this.lastRecipe = unpackedResult.id();
++                    this.lastInput = input; // Paper - track last input for correct cache invalidation
+                     return Optional.of(unpackedResult);
+                 } else {
+                     return Optional.empty();

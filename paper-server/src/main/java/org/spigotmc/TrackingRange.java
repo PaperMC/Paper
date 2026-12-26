@@ -6,7 +6,7 @@ import net.minecraft.world.entity.Display;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.decoration.ItemFrame;
-import net.minecraft.world.entity.decoration.Painting;
+import net.minecraft.world.entity.decoration.painting.Painting;
 import net.minecraft.world.entity.item.ItemEntity;
 
 public final class TrackingRange {
@@ -25,33 +25,34 @@ public final class TrackingRange {
             return defaultRange;
         }
 
-        final SpigotWorldConfig config = entity.level().spigotConfig;
+        final io.papermc.paper.configuration.WorldConfiguration config = entity.level().paperConfig();
         if (entity instanceof ServerPlayer) {
-            return config.playerTrackingRange;
+            return config.entities.trackingRange.player;
+        }
+
+        if (entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
+            // Exempt ender dragon
+            return ((ServerLevel) entity.level()).getChunkSource().chunkMap.serverViewDistance << 4;
         }
 
         switch (entity.activationType) {
             case RAIDER:
             case MONSTER:
             case FLYING_MONSTER:
-                return config.monsterTrackingRange;
+                return config.entities.trackingRange.monster;
             case WATER:
             case VILLAGER:
             case ANIMAL:
-                return config.animalTrackingRange;
+                return config.entities.trackingRange.animal;
             case MISC:
         }
 
         if (entity instanceof ItemFrame || entity instanceof Painting || entity instanceof ItemEntity || entity instanceof ExperienceOrb) {
-            return config.miscTrackingRange;
+            return config.entities.trackingRange.misc;
         } else if (entity instanceof Display) {
-            return config.displayTrackingRange;
+            return config.entities.trackingRange.display;
         } else {
-            if (entity instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) {
-                // Exempt ender dragon
-                return ((ServerLevel) entity.level()).getChunkSource().chunkMap.serverViewDistance;
-            }
-            return config.otherTrackingRange;
+            return config.entities.trackingRange.other;
         }
     }
 }

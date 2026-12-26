@@ -4,7 +4,6 @@ import java.util.List;
 import org.bukkit.inventory.InventoryView;
 import org.bukkit.inventory.StonecutterInventory;
 import org.bukkit.inventory.StonecuttingRecipe;
-import org.jetbrains.annotations.NotNull;
 
 /**
  * An instance of {@link InventoryView} which provides extra methods related to
@@ -12,7 +11,6 @@ import org.jetbrains.annotations.NotNull;
  */
 public interface StonecutterView extends InventoryView {
 
-    @NotNull
     @Override
     StonecutterInventory getTopInventory();
 
@@ -29,7 +27,6 @@ public interface StonecutterView extends InventoryView {
      * @return A copy of the {@link StonecuttingRecipe}'s currently available
      * for the player
      */
-    @NotNull
     List<StonecuttingRecipe> getRecipes();
 
     /**

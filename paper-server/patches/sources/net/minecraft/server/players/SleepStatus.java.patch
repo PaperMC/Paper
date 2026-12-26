@@ -3,39 +3,35 @@
 @@ -14,8 +_,11 @@
      }
  
-     public boolean areEnoughDeepSleeping(int requiredSleepPercentage, List<ServerPlayer> sleepingPlayers) {
--        int i = (int)sleepingPlayers.stream().filter(Player::isSleepingLongEnough).count();
--        return i >= this.sleepersNeeded(requiredSleepPercentage);
+     public boolean areEnoughDeepSleeping(final int sleepPercentageNeeded, final List<ServerPlayer> players) {
+-        int deepSleepers = (int)players.stream().filter(Player::isSleepingLongEnough).count();
+-        return deepSleepers >= this.sleepersNeeded(sleepPercentageNeeded);
 +        // CraftBukkit start
-+        int i = (int) sleepingPlayers.stream().filter(player -> player.isSleepingLongEnough() || player.fauxSleeping).count();
-+        boolean anyDeepSleep = sleepingPlayers.stream().anyMatch(Player::isSleepingLongEnough);
-+        return anyDeepSleep && i >= this.sleepersNeeded(requiredSleepPercentage);
++        int deepSleepers = (int)players.stream().filter(player -> player.isSleepingLongEnough() || player.fauxSleeping).count();
++        boolean anyDeepSleep = players.stream().anyMatch(Player::isSleepingLongEnough);
++        return anyDeepSleep && deepSleepers >= this.sleepersNeeded(sleepPercentageNeeded);
 +        // CraftBukkit end
      }
  
-     public int sleepersNeeded(int requiredSleepPercentage) {
-@@ -35,16 +_,22 @@
-         int i1 = this.sleepingPlayers;
+     public int sleepersNeeded(final int sleepPercentageNeeded) {
+@@ -35,16 +_,20 @@
+         int oldSleepingPlayers = this.sleepingPlayers;
          this.activePlayers = 0;
          this.sleepingPlayers = 0;
-+        boolean anySleep = false; // CraftBukkit
++        int ignoredSleepers = 0; // CraftBukkit
  
-         for (ServerPlayer serverPlayer : players) {
-             if (!serverPlayer.isSpectator()) {
+         for (ServerPlayer player : players) {
+             if (!player.isSpectator()) {
                  this.activePlayers++;
--                if (serverPlayer.isSleeping()) {
-+                if (serverPlayer.isSleeping() || serverPlayer.fauxSleeping) { // CraftBukkit
+                 if (player.isSleeping()) {
                      this.sleepingPlayers++;
++                } else if (player.fauxSleeping) { // CraftBukkit
++                    ignoredSleepers++;
                  }
-+                // CraftBukkit start
-+                if (serverPlayer.isSleeping()) {
-+                    anySleep = true;
-+                }
-+                // CraftBukkit end
              }
          }
  
--        return (i1 > 0 || this.sleepingPlayers > 0) && (i != this.activePlayers || i1 != this.sleepingPlayers);
-+        return anySleep && (i1 > 0 || this.sleepingPlayers > 0) && (i != this.activePlayers || i1 != this.sleepingPlayers); // CraftBukkit
++        if (this.sleepingPlayers > 0) this.sleepingPlayers += ignoredSleepers; // CraftBukkit - only count ignored players while someone is in bed
+         return (oldSleepingPlayers > 0 || this.sleepingPlayers > 0) && (oldActivePlayers != this.activePlayers || oldSleepingPlayers != this.sleepingPlayers);
      }
  }
