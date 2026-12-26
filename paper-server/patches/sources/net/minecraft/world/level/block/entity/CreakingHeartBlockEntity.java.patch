@@ -9,3 +9,51 @@
                              if (player != null) {
                                  Creaking creaking = spawnProtector(serverLevel, entity);
                                  if (creaking != null) {
+@@ -226,6 +_,12 @@
+     }
+ 
+     public void creakingHurt() {
++        // Paper start - Pass responsible entity
++        this.creakingHurt(null);
++    }
++
++    public void creakingHurt(final @Nullable Entity responsibleEntity) {
++        // Paper end - Pass responsible entity
+         Optional<Creaking> creaking = this.getCreakingProtector();
+         if (!creaking.isEmpty()) {
+             if (this.level instanceof ServerLevel serverLevel) {
+@@ -235,7 +_,7 @@
+                         int numberOfClumps = this.level.getRandom().nextIntBetweenInclusive(2, 3);
+ 
+                         for (int i = 0; i < numberOfClumps; i++) {
+-                            this.spreadResin(serverLevel).ifPresent(blockPos -> {
++                            this.spreadResin(serverLevel, responsibleEntity).ifPresent(blockPos -> { // Paper - Pass responsible entity
+                                 this.level.playSound(null, blockPos, SoundEvents.RESIN.placeSound().orElseThrow(), SoundSource.BLOCKS);
+                                 this.level.gameEvent(GameEvent.BLOCK_PLACE, blockPos, GameEvent.Context.of(this.getBlockState()));
+                             });
+@@ -250,6 +_,12 @@
+     }
+ 
+     public Optional<BlockPos> spreadResin(final ServerLevel level) {
++        // Paper start - Pass Entity Trigger
++        return this.spreadResin(level, null);
++    }
++
++    public Optional<BlockPos> spreadResin(final ServerLevel level, final @Nullable Entity entity) {
++        // Paper end - Pass Entity Trigger
+         RandomSource random = level.getRandom();
+         Mutable<BlockPos> placedResin = new MutableObject<>(null);
+         BlockPos.breadthFirstTraversal(this.worldPosition, 2, 64, (pos, acceptor) -> {
+@@ -275,7 +_,11 @@
+                 }
+ 
+                 if (neighbourState.is(Blocks.RESIN_CLUMP) && !MultifaceBlock.hasFace(neighbourState, opposite)) {
+-                    level.setBlockAndUpdate(neightbourPos, neighbourState.setValue(MultifaceBlock.getFaceProperty(opposite), true));
++                    // Paper start - Call EntityBlockFormEvent
++                    if (!org.bukkit.craftbukkit.event.CraftEventFactory.handleBlockFormEvent(level, pos, neighbourState.setValue(MultifaceBlock.getFaceProperty(opposite), true), net.minecraft.world.level.block.Block.UPDATE_ALL, entity, true)) {
++                        return BlockPos.TraversalNodeStatus.STOP;
++                    }
++                    // Paper end - Call EntityBlockFormEvent
+                     placedResin.setValue(neightbourPos);
+                     return BlockPos.TraversalNodeStatus.STOP;
+                 }
