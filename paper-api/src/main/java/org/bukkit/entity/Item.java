@@ -42,7 +42,7 @@ public interface Item extends Entity, io.papermc.paper.entity.Frictional { // Pa
      * If the value is 0, the item can be picked up immediately.
      * If the value is negative or {@link Short#MAX_VALUE} (32767), the item cannot be picked up at all.
      * Otherwise, the value is the number of ticks before the item can be picked up.
-     * 
+     *
      * @param delay New delay
      */
     public void setPickupDelay(int delay);
@@ -117,6 +117,7 @@ public interface Item extends Entity, io.papermc.paper.entity.Frictional { // Pa
      * Gets whether the player can pickup the item or not
      *
      * @return True if a player can pickup the item
+     * @see #getPickupDelay()
      */
     public boolean canPlayerPickup();
 
