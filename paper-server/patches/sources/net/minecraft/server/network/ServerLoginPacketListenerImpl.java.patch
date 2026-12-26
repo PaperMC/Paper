@@ -292,7 +292,7 @@
  
      private void applyConnectionEncryption(final GameProfile authenticatedGameProfile, final SessionKeys secretKey) {
          this.resolvedUserProfile = authenticatedGameProfile;
-@@ -291,12 +_,69 @@
+@@ -291,12 +_,70 @@
  
      @Override
      public void handleCustomQueryPacket(final ServerboundCustomQueryAnswerPacket packet) {
@@ -358,12 +358,13 @@
      @Override
      public void handleLoginAcknowledgement(final ServerboundLoginAcknowledgedPacket packet) {
 -        this.applyConnectionOptions(this.loginFinishedPacketEnableOptions());
++        Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet"); // Paper - validate before handing off to main
 +        if (!hasAppliedCompression.getAndSet(true)) this.applyConnectionOptions(this.loginFinishedPacketEnableOptions()); // Paper - only configure compression once but prior to main thread handoff
 +        net.minecraft.network.protocol.PacketUtils.ensureRunningOnSameThread(packet, this, this.server.packetProcessor()); // CraftBukkit
          Validate.validState(this.state == ServerLoginPacketListenerImpl.State.PROTOCOL_SWITCHING, "Unexpected login acknowledgement packet");
          this.connection.setupOutboundProtocol(ConfigurationProtocols.CLIENTBOUND);
          CommonListenerCookie cookie = CommonListenerCookie.createInitial(Objects.requireNonNull(this.resolvedUserProfile), this.transferred);
-@@ -313,8 +_,38 @@
+@@ -313,8 +_,39 @@
  
      @Override
      public void handleCookieResponse(final ServerboundCookieResponsePacket packet) {
@@ -396,7 +397,8 @@
 +    // Paper start - mark as packet processor
 +    @Override
 +    public void onPacketError(final net.minecraft.network.protocol.Packet<?> packet, final Exception e) throws net.minecraft.ReportedException {
-+        this.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
++        LOGGER.error("Failed to handle packet {}, suppressing error", packet.type(), e);
++        this.disconnectAsync(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON); // Don't block main on the event loop
 +    }
 +    // Paper end - mark as packet processor
  
