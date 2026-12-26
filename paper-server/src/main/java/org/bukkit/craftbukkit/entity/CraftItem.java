@@ -80,7 +80,7 @@ public class CraftItem extends CraftEntity implements Item {
 
      @Override
      public boolean canPlayerPickup() {
-         return !this.getHandle().hasPickUpDelay() && this.getHandle().pickupDelay >= 0;
+        return !this.getHandle().hasPickUpDelay() && this.getHandle().pickupDelay >= 0;
      }
 
      @Override
