@@ -295,6 +295,7 @@ public interface Mob extends LivingEntity, Lootable, Leashable {
      * Gets whether this mob will burn in daylight, a value of {@link TriState#NOT_SET} means default behavior apply.
      *
      * @return a {@link TriState} representing the state of the override
+     * @see org.bukkit.Tag#ENTITY_TYPES_BURN_IN_DAYLIGHT
      */
     TriState getBurnInDaylightOverride();
 }
