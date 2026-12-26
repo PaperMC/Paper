@@ -3,6 +3,7 @@ package org.bukkit.craftbukkit.entity;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.Sets;
 import io.papermc.paper.adventure.PaperAdventure;
+import io.papermc.paper.event.entity.EntityHealthChangeEvent;
 import io.papermc.paper.world.damagesource.CombatTracker;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -142,7 +143,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
             return;
         }
 
-        this.getHandle().setHealth((float) health);
+        this.getHandle().setHealth((float) health, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.PLUGIN);
 
         if (health == 0) {
             this.getHandle().die(this.getHandle().damageSources().generic());
@@ -408,7 +409,7 @@ public class CraftLivingEntity extends CraftEntity implements LivingEntity {
         Preconditions.checkState(!this.getHandle().generation, "Cannot kill entity during world generation");
         Preconditions.checkArgument(damageSource != null, "damageSource cannot be null");
 
-        this.getHandle().setHealth(0);
+        this.getHandle().setHealth(0, EntityHealthChangeEvent.Cause.KILL);
         this.getHandle().die(((CraftDamageSource) damageSource).getHandle());
     }
 

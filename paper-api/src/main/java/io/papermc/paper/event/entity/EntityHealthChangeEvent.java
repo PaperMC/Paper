@@ -14,14 +14,82 @@ import org.jspecify.annotations.NullMarked;
 @NullMarked
 public class EntityHealthChangeEvent extends EntityEvent implements Cancellable {
 
+    /**
+     * The cause of the health change.
+     */
+    public enum Cause {
+        /** The maximum health attribute changed. */
+        ATTRIBUTE_UPDATE,
+        /** Health was restored through healing. */
+        HEAL,
+        /** Health was reduced by damage. */
+        DAMAGE,
+        /** Health was loaded from saved data. */
+        LOAD,
+        /** Health was restored after a death protection. */
+        RESURRECTION,
+        /** Health was set through the API. */
+        PLUGIN,
+        /** The entity was killed by the {@link Damageable#kill()} method. */
+        KILL,
+        /** Health was changed by game test mechanic. */
+        GAME_TEST,
+        /** Health was changed because {@link org.bukkit.event.entity.EntityDeathEvent} was cancelled. */
+        CANCELLED_DEATH,
+        /** Health was changed because the {@link org.bukkit.entity.Player} respawned. */
+        RESPAWN,
+        /** Health was changed because the {@link org.bukkit.entity.Player} was reset. */
+        RESET,
+        /** Health was changed because the {@link org.bukkit.entity.Player}'s data is restored. */
+        RESTORE,
+        /** Health was changed because the {@link io.papermc.paper.entity.Bucketable} was placed by a bucket. */
+        BUCKET,
+        /** Health was changed because the {@link org.bukkit.EntityEffect#ENTITY_DEATH} is played. */
+        DEATH,
+        /** Health was changed because the {@link org.bukkit.entity.Wolf} was tamed. */
+        TAMED,
+        /** Health was changed because the entity is spawned. */
+        SPAWN,
+        /** Health was changed because the {@link org.bukkit.entity.EnderDragon} ticking. */
+        ENDER_DRAGON_TICK,
+        /** Health was changed because the {@link org.bukkit.entity.EnderDragon} died. */
+        ENDER_DRAGON_DEATH,
+        /** Health was changed because the {@link org.bukkit.entity.Wither} entered the invulnerable state. */
+        WITHER_INVULNERABLE,
+        /** Health was changed because the {@link org.bukkit.entity.Creaking} lost its protection from the {@link org.bukkit.block.CreakingHeart}. */
+        CREAKING_HEART_DESTROYED,
+        /** Health was changed because the {@link org.bukkit.entity.AbstractCubeMob} changed its size. */
+        CUBE_SIZE_CHANGE,
+        /** Health was changed because the {@link org.bukkit.entity.Zombie} became a leader zombie. */
+        LEADER_ZOMBIE,
+        /** The cause is unknown. */
+        UNKNOWN
+    }
+
+    /**
+     * Gets the source of this health change.
+     *
+     * @return the cause
+     */
+    public Cause getCause() {
+        return this.cause;
+    }
+
     private static final HandlerList HANDLER_LIST = new HandlerList();
     private boolean cancelled;
+    private final Cause cause;
     private final double oldHealth;
     private double newHealth;
 
     @ApiStatus.Internal
     public EntityHealthChangeEvent(final Damageable entity, double oldHealth, double newHealth) {
+        this(entity, oldHealth, newHealth, Cause.UNKNOWN);
+    }
+
+    @ApiStatus.Internal
+    public EntityHealthChangeEvent(final Damageable entity, double oldHealth, double newHealth, final Cause cause) {
         super(entity);
+        this.cause = cause;
         this.oldHealth = oldHealth;
         this.newHealth = newHealth;
     }
