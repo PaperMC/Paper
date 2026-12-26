@@ -17,8 +17,6 @@ import io.papermc.paper.command.brigadier.argument.resolvers.selector.PlayerSele
 import io.papermc.paper.entity.LookAnchor;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
-import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
@@ -27,7 +25,6 @@ import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.Style;
 import net.kyori.adventure.text.format.TextColor;
-import org.bukkit.Axis;
 import org.bukkit.GameMode;
 import org.bukkit.HeightMap;
 import org.bukkit.NamespacedKey;
@@ -445,7 +442,7 @@ public final class ArgumentTypes {
      * @return argument
      */
     public static ArgumentType<String> pattern(Pattern pattern) {
-        return provider().pattern(pattern, Optional.empty());
+        return provider().pattern(pattern, null);
     }
 
     /**
@@ -462,7 +459,7 @@ public final class ArgumentTypes {
      *     initially, but only later input becomes invalid, a generic "expected whitespace" error message will be displayed
      */
     public static ArgumentType<String> pattern(Pattern pattern, @Nullable Component errorMessage) {
-        return provider().pattern(pattern, Optional.ofNullable(errorMessage));
+        return provider().pattern(pattern, errorMessage);
     }
 
     /**
@@ -477,7 +474,7 @@ public final class ArgumentTypes {
      * @throws PatternSyntaxException if the pattern's expression syntax is invalid
      */
     public static ArgumentType<String> pattern(@RegExp String pattern) {
-        return provider().pattern(Pattern.compile(pattern), Optional.empty());
+        return provider().pattern(Pattern.compile(pattern), null);
     }
 
     /**
@@ -495,7 +492,7 @@ public final class ArgumentTypes {
      *     initially, but only later input becomes invalid, a generic "expected whitespace" error message will be displayed
      */
     public static ArgumentType<String> pattern(@RegExp String pattern, @Nullable Component errorMessage) {
-        return provider().pattern(Pattern.compile(pattern), Optional.ofNullable(errorMessage));
+        return provider().pattern(Pattern.compile(pattern), errorMessage);
     }
 
     /**

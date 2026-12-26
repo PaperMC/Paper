@@ -37,6 +37,7 @@ import org.bukkit.inventory.ItemStack;
 import org.bukkit.scoreboard.Criteria;
 import org.bukkit.scoreboard.DisplaySlot;
 import org.jetbrains.annotations.ApiStatus;
+import org.jspecify.annotations.Nullable;
 
 @ApiStatus.Internal
 interface VanillaArgumentProvider {
@@ -118,7 +119,7 @@ interface VanillaArgumentProvider {
 
     ArgumentType<StructureRotation> templateRotation();
 
-    ArgumentType<String> pattern(Pattern pattern, Optional<Component> errorMessage);
+    ArgumentType<String> pattern(Pattern pattern, @Nullable Component errorMessage);
 
     <T> ArgumentType<TypedKey<T>> resourceKey(RegistryKey<T> registryKey);
 

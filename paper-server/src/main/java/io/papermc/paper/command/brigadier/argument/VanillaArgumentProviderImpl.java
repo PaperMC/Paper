@@ -397,10 +397,10 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     }
 
     @Override
-    public ArgumentType<String> pattern(final Pattern pattern, final Optional<Component> errorMessage) {
+    public ArgumentType<String> pattern(final Pattern pattern, final @Nullable Component errorMessage) {
         return this.wrap(new PatternStringArgument(
             pattern,
-            errorMessage.map(PaperAdventure::asVanilla)
+            Optional.ofNullable(errorMessage).map(PaperAdventure::asVanilla)
         ).toBrigadier());
     }
 
