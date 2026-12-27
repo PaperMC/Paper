@@ -60,8 +60,8 @@ of how to use git is required. A basic tutorial can be found here:
 Assuming you have already forked the repository:
 
 1. Clone your fork to your local machine;
-2. Type `./gradlew applyPatches` in a terminal to apply the patches.
-On Windows, remove the `./` the beginning of `gradlew` commands;
+2. Type `./papercutw apply` in a terminal to apply the patches.
+On Windows, remove the `./` at the beginning of `papercutw` and `gradlew` commands;
 3. cd into `paper-server` for server changes, and `paper-api` for API changes.
 **Only changes made in `paper-server/src/minecraft` have to deal with the patch system.**
 
@@ -75,11 +75,11 @@ by the individual feature-patch commits.
 This is generally what you need to do when editing Minecraft files. Updating our
 per-file patches is as easy as:
 1. Making your changes;
-2. Running `./gradlew fixupSourcePatches` in the root directory;
-3. If nothing went wrong, rebuilding patches with `./gradlew rebuildPatches`;
+2. Running `./papercutw fixup sources` in the root directory;
+3. If nothing went wrong, rebuilding patches with `./papercutw rebuild`;
 
 ### Resolving rebase conflicts
-If you run into conflicts while running `fixupSourcePatches`, you need to go a more
+If you run into conflicts while running `fixup sources`, you need to go a more
 manual route:
 
 This method works by temporarily resetting your `HEAD` to the desired commit to
@@ -103,7 +103,7 @@ edit it using `git rebase`.
 1. Run `git add .` to add your changes;
 1. Run `git commit --amend` to commit;
 1. Run `git rebase --continue` to finish rebasing;
-1. Run `./gradlew rebuildPatches` in the root directory;
+1. Run `./papercutw rebuild` in the root directory;
 
 ## Adding larger feature patches
 
@@ -118,7 +118,7 @@ such patches is very simple:
 1. Modify `paper-server/src/minecraft` with the appropriate changes;
 1. Run `git add .` inside that directory to add your changes;
 1. Run `git commit` with the desired patch message;
-1. Run `./gradlew rebuildPatches` in the root directory.
+1. Run `./papercutw rebuild` in the root directory.
 
 Your commit will be converted into a patch that you can then PR into Paper.
 
@@ -145,7 +145,7 @@ fixup method.
        message.
     1. `s`/`squash`: Merge your changes into the patch and use your commit message
        and subject.
-1. Run `./gradlew rebuildPatches` in the root directory;
+1. Run `./papercutw rebuild` in the root directory;
     - This will modify the appropriate patches based on your commits.
 
 #### Automatic method
@@ -158,11 +158,11 @@ fixup method.
     - You can get the hash by looking at `git log` or `git blame`; your IDE can
       assist you too.
     - Alternatively, if you only know the name of the patch, you can do
-      `git commit -a --fixup "Subject of Patch name"`.
+      `git commit -a --fixup ":/Subject of Patch name"`.
 1. Rebase with autosquash: `git rebase -i --autosquash base`.
    This will automatically move your fixup commit to the right place, and you just
    need to "save" the changes.
-1. Run `./gradlew rebuildPatches` in the root directory. This will modify the
+1. Run `./papercutw rebuild` in the root directory. This will modify the
    appropriate patches based on your commits.
 
 ## Rebasing PRs
@@ -172,12 +172,12 @@ These steps assume the `origin` remote is your fork of this repository and `upst
 
 1. Fetch the latest changes from upstream's main: `git fetch upstream`.
 1. Checkout your feature/fix branch and rebase on main: `git switch patch-branch && git rebase upstream/main`.
-1. Apply updated patches: `./gradlew applyPatches`.
+1. Apply updated patches: `./papercutw apply`.
 1. If there are conflicts, fix them.
 1. If your PR creates new feature patches instead of modifying existing ones, ensure your newly-created patch is the last commit by either:
     * Renaming the patch file with a large 4-digit number in front (e.g. 9999-Patch-to-add-some-new-stuff.patch), and re-applying patches.
     * Running `git rebase --interactive base` and moving the commits to the end.
-1. Rebuild patches: `./gradlew rebuildPatches`.
+1. Rebuild patches: `./papercutw rebuild`.
 1. Commit modified patches.
 1. Force push changes: `git push --force`. Make sure you're not deleting any of your commits or changes here!
 
@@ -348,7 +348,7 @@ public void sendMessage(Component message) {
 Sometimes, Vanilla code already contains a field, method, or type you want to access
 but the visibility is too low (e.g. a private field in an entity class). Paper can use access transformers
 to change the visibility or remove the final modifier from fields, methods, and classes. Inside the `build-data/paper.at`
-file, you can add ATs that are applied when you `./gradlew applyPatches`. You can read about the format of ATs 
+file, you can add ATs that are applied when you `./papercutw apply`. You can read about the format of ATs 
 [here](https://mcforge.readthedocs.io/en/latest/advanced/accesstransformers/#access-modifiers).
 
 <!--

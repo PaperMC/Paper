@@ -1,5 +1,4 @@
 import io.papermc.fill.model.BuildChannel
-import io.papermc.paperweight.attribute.DevBundleOutput
 import io.papermc.paperweight.util.*
 import java.time.Instant
 
@@ -15,28 +14,11 @@ plugins {
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    mache("io.papermc:mache:26.3+build.2")
     paperclip("io.papermc:paperclip:3.0.4")
-}
-
-paperweight {
-    minecraftVersion = providers.gradleProperty("mcVersion")
-    gitFilePatches = false
-
-    updatingMinecraft {
-        //oldPaperCommit = "e5fe71723e2ffde7cc9fafc085ac3bb73e63175e"
-    }
 }
 
 paperCheckstyle {
     directoriesToSkipFile = layout.projectDirectory.file(".checkstyle/ignored_directories.txt")
-}
-
-tasks.generateDevelopmentBundle {
-    libraryRepositories.addAll(
-        "https://repo.maven.apache.org/maven2/",
-        paperMavenPublicUrl,
-    )
 }
 
 abstract class Services {
@@ -46,47 +28,12 @@ abstract class Services {
 val services = objects.newInstance<Services>()
 
 if (project.providers.gradleProperty("publishDevBundle").isPresent) {
-    val devBundleComponent = publishing.softwareComponentFactory.adhoc("devBundle")
-    components.add(devBundleComponent)
-
-    val devBundle = configurations.consumable("devBundle") {
-        attributes.attribute(DevBundleOutput.ATTRIBUTE, objects.named(DevBundleOutput.ZIP))
-        outgoing.artifact(tasks.generateDevelopmentBundle.flatMap { it.devBundleFile })
-    }
-    devBundleComponent.addVariantsFromConfiguration(devBundle) {}
-
-    val runtime = configurations.consumable("serverRuntimeClasspath") {
-        attributes.attribute(DevBundleOutput.ATTRIBUTE, objects.named(DevBundleOutput.SERVER_DEPENDENCIES))
-        attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_RUNTIME))
-        extendsFrom(configurations.runtimeClasspath.get())
-    }
-    devBundleComponent.addVariantsFromConfiguration(runtime) {
-        mapToMavenScope("runtime")
-    }
-
-    val compile = configurations.consumable("serverCompileClasspath") {
-        attributes.attribute(DevBundleOutput.ATTRIBUTE, objects.named(DevBundleOutput.SERVER_DEPENDENCIES))
-        attributes.attribute(Usage.USAGE_ATTRIBUTE, objects.named(Usage.JAVA_API))
-        extendsFrom(configurations.compileClasspath.get())
-    }
-    devBundleComponent.addVariantsFromConfiguration(compile) {
-        mapToMavenScope("compile")
-    }
-
-    tasks.withType(GenerateMavenPom::class).configureEach {
-        doLast {
-            val text = destination.readText()
-            // Remove dependencies from pom, dev bundle is designed for gradle module metadata consumers
-            destination.writeText(
-                text.substringBefore("<dependencies>") + text.substringAfter("</dependencies>")
-            )
-        }
-    }
-
     publishing {
         publications.create<MavenPublication>("devBundle") {
             artifactId = "dev-bundle"
-            from(devBundleComponent)
+            from(components["devBundle"])
+            // Remove dependencies from pom, dev bundle is designed for gradle module metadata consumers
+            pom.withXml { asNode().children().removeIf { (it as groovy.util.Node).name().toString().endsWith("dependencies") } }
         }
     }
 }
@@ -142,6 +89,7 @@ dependencies {
     implementation("org.apache.logging.log4j:log4j-iostreams:2.26.0")
     implementation("org.ow2.asm:asm-commons:9.11.1")
     implementation("org.spongepowered:configurate-yaml:4.2.0")
+    compileOnly("com.google.code.findbugs:jsr305:3.0.2") // javax.annotation
 
     // Deps that were previously in the API but have now been moved here for backwards compat, eventually to be removed
     runtimeOnly("commons-lang:commons-lang:2.6")
@@ -342,7 +290,7 @@ tasks.registerRunTask("runBundler") {
 }
 tasks.registerRunTask("runPaperclip") {
     description = "Spin up a test server from the Mojang mapped Paperclip jar"
-    classpath(tasks.createPaperclipJar.flatMap { it.outputZip })
+    classpath(tasks.createPaperclipJar.flatMap { it.output })
     mainClass.set(null as String?)
 }
 
@@ -356,7 +304,7 @@ fill {
 
         downloads {
             register("server:default") {
-                file = tasks.createPaperclipJar.flatMap { it.outputZip }
+                file = tasks.createPaperclipJar.flatMap { it.output }
                 nameResolver.set { project, _, version, build -> "$project-$version-$build.jar" }
             }
         }

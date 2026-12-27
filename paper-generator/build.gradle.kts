@@ -15,7 +15,7 @@ val serverRuntimeClasspath by configurations.registering { // resolvable?
 }
 
 dependencies {
-    minecraftJar(project(":paper-server", "mappedJarOutgoing"))
+    minecraftJar(project(":paper-server", "minecraftJar"))
     implementation(project(":paper-server", "macheMinecraftLibraries"))
 
     implementation("com.squareup:javapoet:1.13.0")
