@@ -60,8 +60,10 @@ set "path_in_repository=%version%"
 for /f "tokens=1-3 delims=-" %%a in ("%version%") do if not "%%c"=="" set "path_in_repository=%%a-SNAPSHOT"
 curl.exe -fsSL --retry 3 -o "%download%" "%repository%/io/papermc/papercut/%path_in_repository%/papercut-%version%-%platform%.bin"
 if errorlevel 1 goto failed
-certutil -hashfile "%download%" SHA256 | findstr /i "%sha256%" > nul
-if errorlevel 1 (
+rem certutil also prints the path, which has the expected hash in it, so only a whole word counts.
+set "matches="
+for /f %%a in ('certutil -hashfile "%download%" SHA256') do if /i "%%a"=="%sha256%" set "matches=1"
+if not defined matches (
     >&2 echo papercutw: papercut %version% for %platform% doesn't have the expected hash
     goto failed
 )
