@@ -1,5 +1,4 @@
 import io.papermc.paperweight.checkstyle.JavadocTag
-import paper.libs.com.google.gson.Gson
 
 plugins {
     `java-library`
@@ -167,11 +166,7 @@ abstract class GenerateApiVersioningFile : DefaultTask() {
     fun generate() {
         val file = outputFile.get().asFile
         file.parentFile.mkdirs()
-        val map = mapOf(
-            "version" to projectVersion.get(),
-            "currentApiVersion" to apiVersion.get()
-        )
-        file.writeText(Gson().toJson(map))
+        file.writeText("""{"version":"${projectVersion.get()}","currentApiVersion":"${apiVersion.get()}"}""")
     }
 }
 
