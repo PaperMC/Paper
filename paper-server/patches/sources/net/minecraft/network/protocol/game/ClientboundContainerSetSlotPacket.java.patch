@@ -1,0 +1,21 @@
+--- a/net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java
++++ b/net/minecraft/network/protocol/game/ClientboundContainerSetSlotPacket.java
+@@ -36,6 +_,18 @@
+         ItemStack.OPTIONAL_STREAM_CODEC.encode(output, this.itemStack);
+     }
+ 
++    // Paper start - Handle large packets disconnecting client
++    @Override
++    public boolean hasLargePacketFallback() {
++        return true;
++    }
++
++    @Override
++    public boolean packetTooLarge(final net.minecraft.network.Connection manager) {
++        return io.papermc.paper.util.sanitizer.OversizedItemComponentSanitizer.resendWithoutContents(manager, this.itemStack, item -> new ClientboundContainerSetSlotPacket(this.containerId, this.stateId, this.slot, item));
++    }
++    // Paper end - Handle large packets disconnecting client
++
+     @Override
+     public PacketType<ClientboundContainerSetSlotPacket> type() {
+         return GamePacketTypes.CLIENTBOUND_CONTAINER_SET_SLOT;
