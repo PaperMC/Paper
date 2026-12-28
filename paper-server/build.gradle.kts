@@ -9,14 +9,14 @@ plugins {
     idea
     id("io.papermc.paperweight.core")
     id("io.papermc.paperweight.paper-checkstyle")
-    id("io.papermc.fill.gradle") version "1.0.14"
-    id("xyz.jpenilla.run-paper") version "3.2.0" apply false
+    alias(libs.plugins.fill)
+    alias(libs.plugins.run.paper) apply false
 }
 
 val paperMavenPublicUrl = "https://repo.papermc.io/repository/maven-public/"
 
 dependencies {
-    paperclip("io.papermc:paperclip:3.0.4")
+    paperclip(libs.paperclip)
 }
 
 paperCheckstyle {
@@ -59,47 +59,47 @@ abstract class MockitoAgentProvider : CommandLineArgumentProvider {
 
 dependencies {
     implementation(project(":paper-api"))
-    implementation(platform("ca.spottedleaf.leafpile:bom:1.3.3"))
-    implementation("ca.spottedleaf.leafpile:common")
-    implementation("ca.spottedleaf.leafpile:concurrentutil")
-    implementation("ca.spottedleaf.leafpile:converter")
-    implementation("ca.spottedleaf.leafpile:ioutil")
-    implementation("org.jline:jline-terminal-ffm:4.7.1")
-    implementation(platform("io.papermc.pearl:pearl-bom:0.0.2"))
-    implementation("io.papermc.pearl:pearl-console-log4j")
-    implementation("net.kyori:adventure-text-serializer-ansi")
+    implementation(platform(libs.leafpile.bom))
+    implementation(libs.leafpile.common)
+    implementation(libs.leafpile.concurrentutil)
+    implementation(libs.leafpile.converter)
+    implementation(libs.leafpile.ioutil)
+    implementation(libs.jline.terminal.ffm)
+    implementation(platform(libs.pearl.bom))
+    implementation(libs.pearl.console.log4j)
+    implementation(libs.adventure.text.serializer.ansi)
 
-    implementation("io.papermc.crumple:crumple:1.0.0") {
+    implementation(libs.crumple) {
         isTransitive = false
     }
-    implementation("io.netty:netty-codec-haproxy:4.2.19.Final") // Add support for proxy protocol
-    implementation("org.apache.logging.log4j:log4j-iostreams:2.26.0")
-    implementation("org.ow2.asm:asm-commons:9.11.1")
-    implementation("org.geysermc.configurate:configurate-yaml:4.3.0")
-    compileOnly("com.google.code.findbugs:jsr305:3.0.2") // javax.annotation
+    implementation(libs.netty.codec.haproxy) // Add support for proxy protocol
+    implementation(libs.log4j.iostreams)
+    implementation(libs.asm.commons)
+    implementation(libs.configurate.yaml)
+    compileOnly(libs.jsr305) // javax.annotation
 
     // Deps that were previously in the API but have now been moved here for backwards compat, eventually to be removed
-    runtimeOnly("commons-lang:commons-lang:2.6")
-    runtimeOnly("org.xerial:sqlite-jdbc:3.49.1.0")
-    runtimeOnly("com.mysql:mysql-connector-j:9.2.0")
-    runtimeOnly("com.lmax:disruptor:3.4.4")
-    implementation("com.googlecode.json-simple:json-simple:1.1.1") { // change to runtimeOnly once Timings is removed
+    runtimeOnly(libs.commons.lang)
+    runtimeOnly(libs.sqlite.jdbc)
+    runtimeOnly(libs.mysql.connector.j)
+    runtimeOnly(libs.disruptor)
+    implementation(libs.json.simple) { // change to runtimeOnly once Timings is removed
         isTransitive = false // includes junit
     }
 
-    testImplementation("io.github.classgraph:classgraph:4.8.184") // For mob goal test
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
-    testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
-    testImplementation("org.junit.platform:junit-platform-suite-engine:6.0.3")
-    testImplementation("org.hamcrest:hamcrest:2.2")
-    testImplementation("org.mockito:mockito-core:5.22.0")
-    mockitoAgent("org.mockito:mockito-core:5.22.0") { isTransitive = false } // Configure mockito agent that is needed in newer java versions
-    testImplementation("org.ow2.asm:asm-tree:9.11.1")
-    testImplementation("org.junit-pioneer:junit-pioneer:2.3.0") // CartesianTest
+    testImplementation(libs.classgraph) // For mob goal test
+    testRuntimeOnly(libs.junit.platform.launcher)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.junit.platform.suite.engine)
+    testImplementation(libs.hamcrest)
+    testImplementation(libs.mockito.core)
+    mockitoAgent(libs.mockito.core) { isTransitive = false } // Configure mockito agent that is needed in newer java versions
+    testImplementation(libs.asm.tree)
+    testImplementation(libs.junit.pioneer) // CartesianTest
 
     // Spark
-    implementation("me.lucko:spark-api:0.1-20240720.200737-2")
-    implementation("me.lucko:spark-paper:1.10.191")
+    implementation(libs.spark.api)
+    implementation(libs.spark.paper)
 }
 
 tasks.jar {

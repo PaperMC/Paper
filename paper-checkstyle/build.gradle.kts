@@ -6,15 +6,15 @@ plugins {
 val testData = sourceSets.create("testData")
 
 dependencies {
-    implementation("com.puppycrawl.tools:checkstyle:14.3.0")
-    implementation("org.jspecify:jspecify:1.0.0")
+    implementation(libs.checkstyle)
+    implementation(libs.jspecify)
 
-    testCompileOnly("org.jetbrains:annotations:26.1.0")
+    testCompileOnly(libs.jetbrains.annotations)
     testImplementation(testData.output)
 
-    testImplementation("org.junit.jupiter:junit-jupiter:5.13.3")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
-    testData.implementationConfigurationName("org.jspecify:jspecify:1.0.0")
+    testImplementation(libs.junit5.jupiter)
+    testRuntimeOnly(libs.junit5.platform.launcher)
+    testData.implementationConfigurationName(libs.jspecify)
 
     checkstyle(project(":paper-checkstyle"))
 }
