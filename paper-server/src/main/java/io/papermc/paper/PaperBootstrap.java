@@ -4,6 +4,7 @@ import java.util.List;
 import joptsimple.OptionSet;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Main;
+import org.bukkit.entity.EntityType;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -19,6 +20,10 @@ public final class PaperBootstrap {
         // This is a startup sanity check for entity and block entity types and forces Vanilla datafixer building
         SharedConstants.CHECK_DATA_FIXER_SCHEMA = Boolean.getBoolean("paper.updatingMinecraft");
         // Paper end - Perf: Skip data fixer schema sanity check
+
+        // Initializing EntityType loads every entity API class. It is needed by the registry bootstrap later,
+        // failure during class init will become visible there.
+        Thread.ofPlatform().daemon().name("EntityType init thread").start(EntityType::values);
 
         getStartupVersionMessages().forEach(LOGGER::info);
 
