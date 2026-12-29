@@ -116,8 +116,23 @@
                                      if (clusterSize >= mob.getMaxSpawnClusterSize()) {
                                          return;
                                      }
-@@ -240,7 +_,15 @@
-         return Objects.equals(chunkPos, chunk.getPos()) || level.canSpawnEntitiesInChunk(chunkPos);
+@@ -231,16 +_,27 @@
+         }
+ 
+         LevelData.RespawnData respawnData = level.getRespawnData();
++        // Paper start - Perf: Reduce natural spawning overhead
++        // This is called for almost every spawn attempt, so avoid allocating a Vec3 and a ChunkPos each time.
+         if (respawnData.dimension() == level.dimension()
+-            && respawnData.pos().closerToCenterThan(new Vec3(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5), 24.0)) {
++            && respawnData.pos().distToCenterSqr(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) < 576.0 /* 24² */) {
+             return false;
+         }
+ 
+-        ChunkPos chunkPos = ChunkPos.containing(pos);
+-        return Objects.equals(chunkPos, chunk.getPos()) || level.canSpawnEntitiesInChunk(chunkPos);
++        // Only create a ChunkPos if the position is outside of the current chunk
++        return chunk.getPos().contains(pos) || level.canSpawnEntitiesInChunk(ChunkPos.containing(pos));
++        // Paper end - Perf: Reduce natural spawning overhead
      }
  
 -    private static boolean isValidSpawnPostitionForType(
@@ -133,29 +148,32 @@
          final ServerLevel level,
          final MobCategory mobCategory,
          final StructureManager structureManager,
-@@ -249,14 +_,27 @@
+@@ -249,14 +_,29 @@
          final BlockPos.MutableBlockPos pos,
          final double nearestPlayerDistanceSqr
      ) {
 +        // Paper start - PreCreatureSpawnEvent
          EntityType<?> type = currentSpawnData.type();
 -        return type.getCategory() != MobCategory.MISC
-+        com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
-+                org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
-+                org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
-+        );
-+        if (!event.callEvent()) {
-+            if (event.shouldAbortSpawn()) {
-+                return PreSpawnStatus.ABORT;
++        if (com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent.getHandlerList().getRegisteredListeners().length > 0) { // Paper - Perf: Reduce natural spawning overhead
++            com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent event = new com.destroystokyo.paper.event.entity.PreCreatureSpawnEvent(
++                    org.bukkit.craftbukkit.util.CraftLocation.toBukkit(pos, level),
++                    org.bukkit.craftbukkit.entity.CraftEntityType.minecraftToBukkit(type), org.bukkit.event.entity.CreatureSpawnEvent.SpawnReason.NATURAL
++            );
++            if (!event.callEvent()) {
++                if (event.shouldAbortSpawn()) {
++                    return PreSpawnStatus.ABORT;
++                }
++                return PreSpawnStatus.CANCELLED;
 +            }
-+            return PreSpawnStatus.CANCELLED;
-+        }
++        } // Paper - Perf: Reduce natural spawning overhead
 +        final boolean success = type.getCategory() != MobCategory.MISC
 +        // Paper end - PreCreatureSpawnEvent
              && (type.canSpawnFarFromPlayer() || !(nearestPlayerDistanceSqr > type.getCategory().getDespawnDistance() * type.getCategory().getDespawnDistance()))
              && type.canSummon()
++            && SpawnPlacements.isSpawnPositionOk(type, level, pos) // Paper - Perf: Reduce natural spawning overhead; check the cheaper condition that fails most of the time first
              && canSpawnMobAt(level, structureManager, generator, mobCategory, currentSpawnData, pos)
-             && SpawnPlacements.isSpawnPositionOk(type, level, pos)
+-            && SpawnPlacements.isSpawnPositionOk(type, level, pos)
              && SpawnPlacements.checkSpawnRules(type, level, EntitySpawnReason.NATURAL, pos, level.random)
              && level.noCollision(type.getSpawnAABB(pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5));
 +        return success ? PreSpawnStatus.SUCCESS : PreSpawnStatus.FAIL; // Paper - PreCreatureSpawnEvent
