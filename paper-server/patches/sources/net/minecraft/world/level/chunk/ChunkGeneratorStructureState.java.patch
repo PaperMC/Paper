@@ -1,7 +1,11 @@
 --- a/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
 +++ b/net/minecraft/world/level/chunk/ChunkGeneratorStructureState.java
-@@ -42,6 +_,7 @@
-     private boolean hasGeneratedPositions;
+@@ -39,9 +_,10 @@
+     private final long concentricRingsSeed;
+     private final Map<Structure, List<StructurePlacement>> placementsForStructure = new Object2ObjectOpenHashMap<>();
+     private final Map<ConcentricRingsStructurePlacement, CompletableFuture<List<ChunkPos>>> ringPositions = new Object2ObjectArrayMap<>();
+-    private boolean hasGeneratedPositions;
++    private volatile boolean hasGeneratedPositions; // Paper - Perf: Generate structure rings lazily; may be accessed by multiple chunk workers
      private final ChunkPos origin;
      private final List<Holder<StructureSet>> possibleStructureSets;
 +    public final io.papermc.paper.configuration.WorldConfiguration config; // Paper - Add missing structure set seed configs
@@ -101,6 +105,22 @@
          double angle = random.nextDouble() * Math.PI * 2.0;
          int positionInCircle = 0;
          int circle = 0;
+@@ -183,8 +_,15 @@
+ 
+     public void ensureStructuresGenerated() {
+         if (!this.hasGeneratedPositions) {
++            // Paper start - Perf: Generate structure rings lazily; may be accessed by multiple chunk workers
++            synchronized (this) {
++                if (this.hasGeneratedPositions) {
++                    return;
++                }
++            // Paper end - Perf: Generate structure rings lazily
+             this.generatePositions();
+             this.hasGeneratedPositions = true;
++            } // Paper - Perf: Generate structure rings lazily
+         }
+     }
+ 
 @@ -208,7 +_,7 @@
  
          for (int testX = sourceX - range; testX <= sourceX + range; testX++) {
