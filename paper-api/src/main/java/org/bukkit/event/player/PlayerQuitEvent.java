@@ -125,6 +125,16 @@ public class PlayerQuitEvent extends PlayerEvent {
          * Reasons for this may include invalid packets, invalid data, and uncaught exceptions in the packet handler,
          * among others.
          */
-        ERRONEOUS_STATE
+        ERRONEOUS_STATE,
+        /**
+         * The player has not actually left the server, they have been sent back to the configuration game stage.
+         * <p>
+         * This occurs when the server initiates reconfiguration,
+         * removing the player from the world without closing their
+         * network connection.
+         *
+         * @see io.papermc.paper.connection.PlayerGameConnection#reenterConfiguration()
+         */
+        RECONFIGURATION,
     }
 }
