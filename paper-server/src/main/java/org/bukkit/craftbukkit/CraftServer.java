@@ -1254,6 +1254,8 @@ public final class CraftServer implements Server {
         }
 
         try {
+            handle.moonrise$getChunkTaskScheduler().chunkHolderManager.prepareWorldRemoval(); // Paper - call unload events in unloadWorld
+
             if (save) {
                 handle.save(null, true, false); // Paper - Fix saving in unloadWorld
             }
