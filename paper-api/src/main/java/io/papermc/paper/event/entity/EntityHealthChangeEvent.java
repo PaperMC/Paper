@@ -9,7 +9,7 @@ import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
 
 /**
- * Called when an {@link org.bukkit.entity.Damageable} health is changed.
+ * Called when a {@link org.bukkit.entity.Damageable}'s health is changed.
  */
 @NullMarked
 public class EntityHealthChangeEvent extends EntityEvent implements Cancellable {
@@ -44,7 +44,7 @@ public class EntityHealthChangeEvent extends EntityEvent implements Cancellable 
         RESTORE,
         /** Health was changed because the {@link io.papermc.paper.entity.Bucketable} was placed by a bucket. */
         BUCKET,
-        /** Health was changed because the {@link org.bukkit.EntityEffect#ENTITY_DEATH} is played. */
+        /** Health was changed because the {@link org.bukkit.EntityEffect#ENTITY_DEATH} was played. */
         DEATH_EFFECT,
         /** Health was changed because the {@link org.bukkit.entity.Wolf} was tamed. */
         TAMED,
@@ -67,7 +67,7 @@ public class EntityHealthChangeEvent extends EntityEvent implements Cancellable 
     }
 
     /**
-     * Gets the source of this health change.
+     * Gets the cause of this health change.
      *
      * @return the cause
      */
@@ -80,11 +80,6 @@ public class EntityHealthChangeEvent extends EntityEvent implements Cancellable 
     private final Cause cause;
     private final double oldHealth;
     private double newHealth;
-
-    @ApiStatus.Internal
-    public EntityHealthChangeEvent(final Damageable entity, double oldHealth, double newHealth) {
-        this(entity, oldHealth, newHealth, Cause.UNKNOWN);
-    }
 
     @ApiStatus.Internal
     public EntityHealthChangeEvent(final Damageable entity, double oldHealth, double newHealth, final Cause cause) {
