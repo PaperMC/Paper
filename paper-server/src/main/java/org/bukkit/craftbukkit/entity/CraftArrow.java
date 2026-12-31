@@ -4,8 +4,10 @@ import com.google.common.collect.ImmutableList;
 import java.util.List;
 import java.util.Optional;
 import net.minecraft.core.Holder;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.alchemy.PotionContents;
 import org.bukkit.Color;
 import org.bukkit.craftbukkit.CraftServer;
@@ -110,9 +112,13 @@ public class CraftArrow extends CraftAbstractArrow implements Arrow {
 
     @Override
     public void setColor(Color color) {
-        int colorRGB = (color == null) ? net.minecraft.world.entity.projectile.arrow.Arrow.NO_EFFECT_COLOR : color.asARGB(); // Paper
         PotionContents old = this.getHandle().getPotionContents();
-        this.getHandle().setPotionContents(new PotionContents(old.potion(), Optional.of(colorRGB), old.customEffects(), old.customName()));
+        PotionContents contents = new PotionContents(old.potion(), Optional.ofNullable(color).map(Color::asARGB), old.customEffects(), old.customName());
+        this.getHandle().setPotionContents(contents);
+        if (contents.equals(PotionContents.EMPTY)) {
+            ItemStack item = this.getHandle().getPickupItemStackOrigin();
+            item.set(DataComponents.POTION_CONTENTS, item.getPrototype().get(DataComponents.POTION_CONTENTS));
+        }
     }
 
     @Override
