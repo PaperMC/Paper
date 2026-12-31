@@ -22,7 +22,7 @@ import org.bukkit.potion.PotionType;
 
 public class CraftArrow extends CraftAbstractArrow implements Arrow {
 
-    public CraftArrow(CraftServer server, net.minecraft.world.entity.projectile.arrow.Arrow entity) {
+    public CraftArrow(final CraftServer server, final net.minecraft.world.entity.projectile.arrow.Arrow entity) {
         super(server, entity);
     }
 
@@ -32,7 +32,7 @@ public class CraftArrow extends CraftAbstractArrow implements Arrow {
     }
 
     @Override
-    public boolean addCustomEffect(PotionEffect effect, boolean override) {
+    public boolean addCustomEffect(final PotionEffect effect, final boolean override) {
         if (this.hasCustomEffect(effect.getType())) {
             if (!override) {
                 return false;
@@ -45,22 +45,22 @@ public class CraftArrow extends CraftAbstractArrow implements Arrow {
 
     @Override
     public void clearCustomEffects() {
-        PotionContents old = this.getHandle().getPotionContents();
+        final PotionContents old = this.getHandle().getPotionContents();
         this.getHandle().setPotionContents(new PotionContents(old.potion(), old.customColor(), List.of(), old.customName()));
     }
 
     @Override
     public List<PotionEffect> getCustomEffects() {
-        ImmutableList.Builder<PotionEffect> builder = ImmutableList.builder();
-        for (MobEffectInstance effect : this.getHandle().getPotionContents().customEffects()) {
+        final ImmutableList.Builder<PotionEffect> builder = ImmutableList.builder();
+        for (final MobEffectInstance effect : this.getHandle().getPotionContents().customEffects()) {
             builder.add(CraftPotionUtil.toBukkit(effect));
         }
         return builder.build();
     }
 
     @Override
-    public boolean hasCustomEffect(PotionEffectType type) {
-        for (MobEffectInstance effect : this.getHandle().getPotionContents().customEffects()) {
+    public boolean hasCustomEffect(final PotionEffectType type) {
+        for (final MobEffectInstance effect : this.getHandle().getPotionContents().customEffects()) {
             if (CraftPotionUtil.equals(effect.getEffect(), type)) {
                 return true;
             }
@@ -74,19 +74,19 @@ public class CraftArrow extends CraftAbstractArrow implements Arrow {
     }
 
     @Override
-    public boolean removeCustomEffect(PotionEffectType effect) {
+    public boolean removeCustomEffect(final PotionEffectType effect) {
         if (!this.hasCustomEffect(effect)) {
             return false;
         }
-        Holder<MobEffect> minecraft = CraftPotionEffectType.bukkitToMinecraftHolder(effect);
+        final Holder<MobEffect> minecraft = CraftPotionEffectType.bukkitToMinecraftHolder(effect);
 
-        PotionContents old = this.getHandle().getPotionContents();
+        final PotionContents old = this.getHandle().getPotionContents();
         this.getHandle().setPotionContents(new PotionContents(old.potion(), old.customColor(), old.customEffects().stream().filter((mobEffect) -> !mobEffect.getEffect().equals(minecraft)).toList(), old.customName()));
         return true;
     }
 
     @Override
-    public void setBasePotionData(PotionData data) {
+    public void setBasePotionData(final PotionData data) {
         this.setBasePotionType(CraftPotionUtil.fromBukkit(data));
     }
 
@@ -96,7 +96,7 @@ public class CraftArrow extends CraftAbstractArrow implements Arrow {
     }
 
     @Override
-    public void setBasePotionType(PotionType potionType) {
+    public void setBasePotionType(final PotionType potionType) {
         if (potionType != null) {
             this.getHandle().setPotionContents(this.getHandle().getPotionContents().withPotion(CraftPotionType.bukkitToMinecraftHolder(potionType)));
         } else {
@@ -111,22 +111,22 @@ public class CraftArrow extends CraftAbstractArrow implements Arrow {
     }
 
     @Override
-    public void setColor(Color color) {
-        PotionContents old = this.getHandle().getPotionContents();
-        PotionContents contents = new PotionContents(old.potion(), Optional.ofNullable(color).map(Color::asARGB), old.customEffects(), old.customName());
+    public void setColor(final Color color) {
+        final PotionContents old = this.getHandle().getPotionContents();
+        final PotionContents contents = new PotionContents(old.potion(), Optional.ofNullable(color).map(Color::asARGB), old.customEffects(), old.customName());
         this.getHandle().setPotionContents(contents);
         if (contents.equals(PotionContents.EMPTY)) {
-            ItemStack item = this.getHandle().getPickupItemStackOrigin();
+            final ItemStack item = this.getHandle().getPickupItemStackOrigin();
             item.set(DataComponents.POTION_CONTENTS, item.getPrototype().get(DataComponents.POTION_CONTENTS));
         }
     }
 
     @Override
     public Color getColor() {
-        int color = this.getHandle().getColor(); // Paper
-        if (color == net.minecraft.world.entity.projectile.arrow.Arrow.NO_EFFECT_COLOR) { // Paper
+        final int color = this.getHandle().getColor();
+        if (color == net.minecraft.world.entity.projectile.arrow.Arrow.NO_EFFECT_COLOR) {
             return null;
         }
-        return Color.fromARGB(color); // Paper
+        return Color.fromARGB(color);
     }
 }
