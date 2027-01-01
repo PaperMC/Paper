@@ -12,6 +12,7 @@ import java.nio.file.Path;
 import java.security.CodeSigner;
 import java.security.CodeSource;
 import java.util.Enumeration;
+import java.util.List;
 import java.util.Objects;
 import java.util.jar.JarEntry;
 import java.util.jar.JarFile;
@@ -34,13 +35,26 @@ public class PaperSimplePluginClassLoader extends URLClassLoader {
     protected final JarFile jar;
 
     public PaperSimplePluginClassLoader(Path source, JarFile file, PluginMeta configuration, ClassLoader parentLoader) throws IOException {
-        super(source.getFileName().toString(), new URL[]{source.toUri().toURL()}, parentLoader);
+        this(source, file, configuration, parentLoader, List.of());
+    }
+
+    public PaperSimplePluginClassLoader(Path source, JarFile file, PluginMeta configuration, ClassLoader parentLoader, List<Path> pluginClasspath) throws IOException {
+        super(source.getFileName().toString(), classpathUrls(source, pluginClasspath), parentLoader);
 
         this.source = source;
         this.jarManifest = file.getManifest();
         this.jarUrl = source.toUri().toURL();
         this.configuration = configuration;
         this.jar = file;
+    }
+
+    private static URL[] classpathUrls(Path source, List<Path> pluginClasspath) throws IOException {
+        URL[] urls = new URL[pluginClasspath.size() + 1];
+        urls[0] = source.toUri().toURL();
+        for (int i = 0; i < pluginClasspath.size(); i++) {
+            urls[i + 1] = pluginClasspath.get(i).toUri().toURL();
+        }
+        return urls;
     }
 
     @Override
@@ -68,7 +82,8 @@ public class PaperSimplePluginClassLoader extends URLClassLoader {
             throw new IllegalStateException("The paper plugin classloader for " + pluginName + " has thrown a zip file error.", zipFileClosed);
         }
         if (entry == null) {
-            throw new ClassNotFoundException(name);
+            // Not in the plugin jar, look through the rest of the plugin classpath
+            return super.findClass(name);
         }
 
         // See URLClassLoader#defineClass(String, Resource)

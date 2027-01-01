@@ -2,6 +2,7 @@ package org.bukkit.entity;
 
 import com.destroystokyo.paper.ClientOption;
 import com.google.common.base.Preconditions;
+import io.papermc.paper.mods.ModList;
 import io.papermc.paper.connection.PlayerGameConnection;
 import io.papermc.paper.entity.LookAnchor;
 import io.papermc.paper.entity.PlayerGiveResult;
@@ -66,6 +67,7 @@ import org.bukkit.plugin.messaging.PluginMessageRecipient;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 import org.bukkit.scoreboard.Scoreboard;
+import org.jetbrains.annotations.ApiStatus;
 import org.jspecify.annotations.NullMarked;
 import org.jspecify.annotations.Nullable;
 
@@ -3842,6 +3844,16 @@ public interface Player extends HumanEntity, Conversable, OfflinePlayer, PluginM
      * @see io.papermc.paper.connection.PlayerCommonConnection#getClientBrandName()
      */
     @Nullable String getClientBrandName();
+
+    /**
+     * Returns the current list of mods sent by the client.
+     * If the client didn't send this information, the list will be empty.
+     *
+     * @return list of mods
+     * @see io.papermc.paper.connection.PlayerCommonConnection#getModList()
+     */
+    @ApiStatus.Experimental
+    ModList getModList();
 
     // Paper start - Teleport API
     /**
