@@ -2,11 +2,16 @@ package io.papermc.paper.util.sanitizer;
 
 import com.google.common.collect.ImmutableMap;
 import io.papermc.paper.configuration.GlobalConfiguration;
+import io.papermc.paper.util.SafeAutoClosable;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMap;
+import it.unimi.dsi.fastutil.objects.Reference2ObjectMaps;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.component.Removed;
@@ -14,10 +19,14 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.component.LodestoneTracker;
+import net.minecraft.world.item.component.SulfurCubeContent;
+import net.minecraft.world.item.component.UseRemainder;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.minecraft.world.level.block.entity.PotDecorations;
 import org.jspecify.annotations.NullMarked;
 
 @NullMarked
@@ -104,5 +113,88 @@ public final class ItemComponentSanitizer {
             case final ItemObfuscationBinding.BoundObfuscationConfiguration.MutationType.Sanitize sanitize -> sanitize.sanitizer().apply(value);
             case null -> value;
         };
+    }
+
+    /**
+     * Creates sanitized copies of the passed item stacks.
+     *
+     * @param obfuscationSession the currently running session to sanitize for
+     * @param itemStacks the item stacks to sanitize
+     * @return the passed list if the session is not obfuscating everything, a new list holding sanitized copies of the non-empty item stacks otherwise
+     * @see #sanitize(ItemObfuscationSession, ItemStack)
+     */
+    public static NonNullList<ItemStack> sanitize(final ItemObfuscationSession obfuscationSession, final NonNullList<ItemStack> itemStacks) {
+        if (obfuscationSession.obfuscationLevel() != ItemObfuscationSession.ObfuscationLevel.ALL) return itemStacks; // Ignore if we are not obfuscating
+
+        final NonNullList<ItemStack> sanitized = NonNullList.withSize(itemStacks.size(), ItemStack.EMPTY);
+        for (int i = 0; i < itemStacks.size(); i++) {
+            sanitized.set(i, sanitize(obfuscationSession, itemStacks.get(i)));
+        }
+        return sanitized;
+    }
+
+    /**
+     * Creates a sanitized copy of the passed item stack, applying the count and data component obfuscation
+     * the item stack stream codec applies while encoding.
+     * <p>
+     * This is meant for item stacks that are sent to clients through the persistent codecs, e.g. as part of
+     * a block entity update tag, as these codecs do not sanitize the data components themselves.
+     *
+     * @param obfuscationSession the currently running session to sanitize for
+     * @param itemStack the item stack to sanitize
+     * @return the passed item stack if it is empty or the session is not obfuscating everything, a sanitized copy otherwise
+     */
+    public static ItemStack sanitize(final ItemObfuscationSession obfuscationSession, final ItemStack itemStack) {
+        if (obfuscationSession.obfuscationLevel() != ItemObfuscationSession.ObfuscationLevel.ALL) return itemStack; // Ignore if we are not obfuscating
+        if (itemStack.isEmpty()) return itemStack;
+
+        final DataComponentPatch patch;
+        try (final SafeAutoClosable ignored = ItemObfuscationSession.withContext(c -> c.itemStack(itemStack))) { // pass the itemstack as context to the obfuscation session
+            patch = sanitize(obfuscationSession, itemStack.getComponentsPatch());
+        }
+
+        return new ItemStack(itemStack.typeHolder(), sanitizeCount(obfuscationSession, itemStack, itemStack.getCount()), patch);
+    }
+
+    private static DataComponentPatch sanitize(final ItemObfuscationSession obfuscationSession, final DataComponentPatch components) {
+        final DataComponentPatch.Builder patch = DataComponentPatch.builder();
+        for (final Reference2ObjectMap.Entry<DataComponentType<?>, Object> entry : Reference2ObjectMaps.fastIterable(components.map)) {
+            final DataComponentType<?> type = entry.getKey();
+            if (Removed.isRemoved(entry.getValue())) {
+                patch.remove(type);
+                continue;
+            }
+
+            final Object value = override(obfuscationSession, type, entry.getValue());
+            if (Removed.isNotRemoved(value)) { // Dropped components are simply left out of the patch
+                set(patch, type, sanitizeNested(obfuscationSession, value));
+            }
+        }
+        return patch.build();
+    }
+
+    // The stream codec sanitizes the components of nested item stack templates in the context of the outer item stack as well.
+    // Oversized components are not handled here, their contents are replaced by the oversized sanitizer while encoding.
+    private static Object sanitizeNested(final ItemObfuscationSession obfuscationSession, final Object value) {
+        return switch (value) {
+            case final UseRemainder useRemainder -> new UseRemainder(sanitize(obfuscationSession, useRemainder.convertInto()));
+            case final SulfurCubeContent content -> new SulfurCubeContent(sanitize(obfuscationSession, content.absorbedBlockItemStack()));
+            case final PotDecorations decorations -> new PotDecorations(
+                decorations.back().map(template -> sanitize(obfuscationSession, template)),
+                decorations.left().map(template -> sanitize(obfuscationSession, template)),
+                decorations.right().map(template -> sanitize(obfuscationSession, template)),
+                decorations.front().map(template -> sanitize(obfuscationSession, template))
+            );
+            default -> value;
+        };
+    }
+
+    private static ItemStackTemplate sanitize(final ItemObfuscationSession obfuscationSession, final ItemStackTemplate template) {
+        return new ItemStackTemplate(template.item(), template.count(), sanitize(obfuscationSession, template.components()));
+    }
+
+    @SuppressWarnings("unchecked")
+    private static <T> void set(final DataComponentPatch.Builder patch, final DataComponentType<T> type, final Object value) {
+        patch.set(type, (T) value);
     }
 }
