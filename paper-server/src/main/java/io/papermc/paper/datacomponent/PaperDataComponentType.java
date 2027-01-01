@@ -5,9 +5,11 @@ import io.papermc.paper.datacomponent.item.PaperAttackRange;
 import io.papermc.paper.datacomponent.item.PaperBannerPatternLayers;
 import io.papermc.paper.datacomponent.item.PaperBlockItemDataProperties;
 import io.papermc.paper.datacomponent.item.PaperBlocksAttacks;
+import io.papermc.paper.datacomponent.item.PaperBrewingFuel;
 import io.papermc.paper.datacomponent.item.PaperBundleContents;
 import io.papermc.paper.datacomponent.item.PaperChargedProjectiles;
 import io.papermc.paper.datacomponent.item.PaperConsumable;
+import io.papermc.paper.datacomponent.item.PaperCookingFuel;
 import io.papermc.paper.datacomponent.item.PaperCustomModelData;
 import io.papermc.paper.datacomponent.item.PaperDamageResistant;
 import io.papermc.paper.datacomponent.item.PaperDeathProtection;
@@ -230,6 +232,8 @@ public abstract class PaperDataComponentType<A, M> extends HolderableBase<net.mi
             collector.register(DataComponents.SIGN_TEXT_FRONT, wrapper(PaperSignText::new));
             collector.register(DataComponents.SIGN_TEXT_BACK, wrapper(PaperSignText::new));
             collector.register(DataComponents.CUSHION_COLOR, dyeColor);
+            collector.register(DataComponents.COOKING_FUEL, wrapper(PaperCookingFuel::new));
+            collector.register(DataComponents.BREWING_FUEL, wrapper(PaperBrewingFuel::new));
         }
     );
 
