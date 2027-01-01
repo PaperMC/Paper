@@ -43,6 +43,24 @@
  
      private void close() {
          if (!this.closed) {
+@@ -80,9 +_,16 @@
+         }
+     }
+ 
++    // Paper start - ignore queued packets after a kick
++    @Override
++    public boolean shouldHandleMessage(final Packet<?> packet) {
++        return ServerCommonPacketListener.super.shouldHandleMessage(packet) && !this.connection.handleConnectionDisconnectOnNextTick;
++    }
++    // Paper end - ignore queued packets after a kick
++
+     @Override
+     public void onPacketError(final Packet<?> packet, final Exception e) throws ReportedException {
+-        LOGGER.error("Failed to handle packet {}, suppressing error", packet, e);
++        LOGGER.error("Failed to handle packet {}, suppressing error", packet.type(), e); // Paper
+         this.server.reportPacketHandlingException(e, packet.type());
+         this.disconnect(Connection.PACKET_HANDLER_ERROR_DISCONNECT_REASON);
+     }
 @@ -94,7 +_,7 @@
              this.latency = (this.latency * 3 + time) / 4;
              this.keepAlivePending = false;
@@ -180,7 +198,7 @@
      public void handleCookieResponse(final ServerboundCookieResponsePacket packet) {
 -        this.disconnect(DISCONNECT_UNEXPECTED_QUERY);
 +        if (this.paperConnection().handleCookieResponse(packet)) return; // Paper
-+        this.disconnect(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause
++        this.disconnectAsync(DISCONNECT_UNEXPECTED_QUERY, io.papermc.paper.connection.DisconnectionReason.INVALID_COOKIE); // Paper - kick event cause; don't block the event loop on main
      }
  
      protected void keepConnectionAlive() {
