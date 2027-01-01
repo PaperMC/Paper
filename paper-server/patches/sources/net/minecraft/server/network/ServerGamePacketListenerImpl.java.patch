@@ -516,7 +516,11 @@
                  }
              }
          }
-@@ -749,7 +_,7 @@
+@@ -746,10 +_,11 @@
+         ServerLevel level = this.player.level();
+         PacketUtils.ensureRunningOnSameThread(packet, this, level);
+         Entity entity = level.getEntityOrPart(packet.id());
++        if (entity != null && !this.player.getBukkitEntity().canSee(entity.getBukkitEntity())) return; // Paper - ignore hidden entities
          if (entity != null && this.player.isWithinEntityInteractionRange(entity, 3.0)) {
              ItemStack itemStack = entity.getPickResult();
              if (itemStack != null && !itemStack.isEmpty()) {
@@ -1780,7 +1784,7 @@
      public void switchToConfig() {
          this.waitingForSwitchToConfig = true;
          this.removePlayerFromWorld();
-@@ -1883,20 +_,27 @@
+@@ -1883,20 +_,28 @@
      @Override
      public void handleAttack(final ServerboundAttackPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
@@ -1795,6 +1799,7 @@
 +            }
 +            // Spigot end
              this.player.resetLastActionTime();
++            if (target != null && !this.player.getBukkitEntity().canSee(target.getBukkitEntity())) return; // Paper - ignore hidden entities
              if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
                  AABB targetBounds = target.getBoundingBox();
                  ItemStack mainHandItem = this.player.getMainHandItem();
@@ -1810,7 +1815,7 @@
                              LOGGER.warn("Player {} tried to attack an invalid entity", this.player.getPlainTextName());
                          } else if (mainHandItem.isItemEnabled(level.enabledFeatures())) {
                              if (!this.player.cannotAttackWithItem(mainHandItem, 5)) {
-@@ -1906,25 +_,88 @@
+@@ -1906,25 +_,89 @@
                      }
                  }
              }
@@ -1838,6 +1843,7 @@
 +            // Spigot end
              this.player.resetLastActionTime();
              this.player.setShiftKeyDown(packet.usingSecondaryAction());
++            if (target != null && !this.player.getBukkitEntity().canSee(target.getBukkitEntity())) return; // Paper - ignore hidden entities
              if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
                  AABB targetBounds = target.getBoundingBox();
 -                if (this.player.isWithinEntityInteractionRange(targetBounds, 3.0)) {
@@ -1913,9 +1919,11 @@
          }
      }
  
-@@ -1948,7 +_,7 @@
+@@ -1947,8 +_,9 @@
+             if (packet.spectateEntityId().isPresent()) {
                  ServerLevel level = this.player.level();
                  Entity target = level.getEntityOrPart(packet.spectateEntityId().getAsInt());
++                if (target != null && !this.player.getBukkitEntity().canSee(target.getBukkitEntity())) return; // Paper - ignore hidden entities
                  if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
 -                    if (this.player.isWithinEntityInteractionRange(target.getBoundingBox(), 3.0)) {
 +                    if (this.player.isWithinEntityInteractionRange(target.getBoundingBox(), io.papermc.paper.configuration.GlobalConfiguration.get().misc.clientInteractionLeniencyDistance.or(3.0))) { // Paper - configurable lenience
@@ -2293,7 +2301,7 @@
                  }
              }
          }
-@@ -2054,6 +_,14 @@
+@@ -2054,7 +_,16 @@
  
      @Override
      public void handlePlaceRecipe(final ServerboundPlaceRecipePacket packet) {
@@ -2306,8 +2314,10 @@
 +        }
 +        // Paper end - auto recipe limit
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
++        if (this.player.isImmobile()) return; // Paper - don't move items after death
          this.player.resetLastActionTime();
          if (!this.player.isSpectator() && this.player.containerMenu.containerId == packet.containerId()) {
+             if (!this.player.containerMenu.stillValid(this.player)) {
 @@ -2070,9 +_,44 @@
                                  return;
                              }
