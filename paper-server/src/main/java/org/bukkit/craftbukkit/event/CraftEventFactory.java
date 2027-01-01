@@ -12,6 +12,7 @@ import io.papermc.paper.connection.PlayerConnection;
 import io.papermc.paper.event.block.BlockLockCheckEvent;
 import io.papermc.paper.event.block.JukeboxPlaylistAdvanceEvent;
 import io.papermc.paper.event.block.PaperBlockDispenseEvent;
+import io.papermc.paper.event.block.ResinClumpSpreadEvent;
 import io.papermc.paper.event.connection.PlayerConnectionValidateLoginEvent;
 import io.papermc.paper.event.entity.EntityIgniteEvent;
 import io.papermc.paper.event.entity.EntityLandEvent;
@@ -80,6 +81,7 @@ import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelAccessor;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.CreakingHeartBlockEntity;
 import net.minecraft.world.level.block.entity.JukeboxBlockEntity;
 import net.minecraft.world.level.block.entity.SignBlockEntity;
 import net.minecraft.world.level.block.entity.SignTextSlot;
@@ -937,6 +939,25 @@ public class CraftEventFactory {
         snapshot.setBlock(state);
 
         MoistureChangeEvent event = new MoistureChangeEvent(snapshot.getBlock(), snapshot);
+        if (event.callEvent()) {
+            snapshot.place(flags);
+            return true;
+        }
+        return false;
+    }
+
+    public static boolean callResinClumpSpreadEvent(
+        final CreakingHeartBlockEntity creakingHeartBlockEntity,
+        final @org.jspecify.annotations.Nullable Entity causingEntity,
+        final BlockPos source,
+        final BlockPos target,
+        final net.minecraft.world.level.block.state.BlockState state,
+        final @net.minecraft.world.level.block.Block.UpdateFlags int flags
+    ) {
+        final CraftBlockState snapshot = CraftBlockStates.getBlockState(creakingHeartBlockEntity.getLevel(), target);
+        snapshot.setBlock(state);
+
+        final ResinClumpSpreadEvent event = new ResinClumpSpreadEvent(snapshot.getBlock(), CraftBlock.at(creakingHeartBlockEntity.getLevel(), source), snapshot, causingEntity != null ? causingEntity.getBukkitEntity() : null);
         if (event.callEvent()) {
             snapshot.place(flags);
             return true;
