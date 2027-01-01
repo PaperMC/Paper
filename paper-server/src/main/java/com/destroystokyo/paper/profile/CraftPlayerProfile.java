@@ -299,6 +299,10 @@ public class CraftPlayerProfile implements PlayerProfile, SharedPlayerProfile {
         if (onlineMode && (!isCompleteFromCache || (textures && !hasTextures()))) {
             ProfileResult result = server.services().sessionService().fetchProfile(this.profile.id(), true);
             if (result != null && result.profile() != null) {
+                if (this.profile.name().isEmpty()) {
+                    this.profile = new GameProfile(this.profile.id(), result.profile().name(), new MutablePropertyMap(this.profile.properties()));
+                    this.emptyName = false;
+                }
                 copyProfileProperties(result.profile(), this.profile, true);
             }
             if (this.isComplete()) {
