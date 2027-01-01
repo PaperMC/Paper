@@ -127,7 +127,7 @@
              throw new IllegalStateException("Unexpected response from client: received pack selection, but no negotiation ongoing");
          }
  
-@@ -170,7 +_,7 @@
+@@ -170,12 +_,19 @@
                  return;
              }
  
@@ -136,6 +136,18 @@
              if (loginError != null) {
                  this.disconnect(loginError);
                  return;
+             }
+ 
++            // Paper start - disconnect other configuring connections of this profile
++            for (final Connection other : this.server.getConnection().getConnections()) {
++                if (other != this.connection && other.getPacketListener() instanceof final ServerConfigurationPacketListenerImpl listener && listener.gameProfile.id().equals(this.gameProfile.id())) {
++                    listener.disconnect(PlayerList.DUPLICATE_LOGIN_DISCONNECT_MESSAGE);
++                }
++            }
++            // Paper end - disconnect other configuring connections of this profile
+             Objects.requireNonNull(this.prepareSpawnTask).spawnPlayer(this.connection, this.createCookie(this.clientInformation));
+         } catch (Exception e) {
+             LOGGER.error("Couldn't place player in world", e);
 @@ -232,4 +_,29 @@
          this.currentTask = null;
          this.startNextTask();
