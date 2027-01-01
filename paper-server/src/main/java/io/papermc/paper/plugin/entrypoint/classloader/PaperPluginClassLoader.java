@@ -48,8 +48,8 @@ public class PaperPluginClassLoader extends PaperSimplePluginClassLoader impleme
     @Nullable
     private PluginClassLoaderGroup group;
 
-    public PaperPluginClassLoader(Logger logger, Path source, JarFile file, PaperPluginMeta configuration, ClassLoader parentLoader, URLClassLoader libraryLoader) throws IOException {
-        super(source, file, configuration, parentLoader);
+    public PaperPluginClassLoader(Logger logger, Path source, JarFile file, PaperPluginMeta configuration, ClassLoader parentLoader, URLClassLoader libraryLoader, List<Path> pluginClasspath) throws IOException {
+        super(source, file, configuration, parentLoader, pluginClasspath);
         this.libraryLoader = libraryLoader;
 
         this.logger = logger;

@@ -5,35 +5,42 @@ import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.context.CommandContextBuilder;
 import com.mojang.brigadier.context.ParsedCommandNode;
 import com.mojang.brigadier.context.StringRange;
+import com.mojang.brigadier.ParseResults;
 import java.util.ArrayList;
 import java.util.List;
-import net.minecraft.commands.ParseBox;
-import net.minecraft.server.dedicated.DedicatedServer;
+import net.minecraft.commands.SuggestionBox;
+import net.minecraft.commands.suggestions.SuggestionContext;
 import org.jline.reader.CompletingParsedLine;
 import org.jline.reader.ParsedLine;
 import org.jline.reader.Parser;
 import org.jline.reader.SyntaxError;
+import org.jline.reader.impl.DefaultParser;
 
 public class BrigadierConsoleParser implements Parser {
 
-    private final DedicatedServer server;
+    private static final Parser FALLBACK_PARSER = new DefaultParser();
+    private final ConsoleCommandView view;
 
-    public BrigadierConsoleParser(DedicatedServer server) {
-        this.server = server;
+    public BrigadierConsoleParser(final ConsoleCommandView view) {
+        this.view = view;
     }
 
     @Override
     public ParsedLine parse(final String line, final int cursor, final ParseContext context) throws SyntaxError {
-        final ParseBox.Result results = this.server.getCommands().parseBox().parse(new StringReader(line), net.minecraft.commands.ParseContext.of(this.server.createCommandSourceStack()));
-        final ImmutableStringReader reader = results.parseResults.getReader();
+        final SuggestionBox.Result result = this.view.parse(new StringReader(line));
+        if (result == null) { // worlds haven't been loaded yet
+            return FALLBACK_PARSER.parse(line, cursor, context);
+        }
+        final ParseResults<SuggestionContext> results = result.parseResults();
+        final ImmutableStringReader reader = results.getReader();
         final List<String> words = new ArrayList<>();
-        CommandContextBuilder<net.minecraft.commands.ParseContext> currentContext = results.parseResults.getContext();
+        CommandContextBuilder<SuggestionContext> currentContext = results.getContext();
         int currentWordIdx = -1;
         int wordIdx = -1;
         int inWordCursor = -1;
         if (currentContext.getRange().getLength() > 0) {
             do {
-                for (final ParsedCommandNode<net.minecraft.commands.ParseContext> node : currentContext.getNodes()) {
+                for (final ParsedCommandNode<SuggestionContext> node : currentContext.getNodes()) {
                     final StringRange nodeRange = node.getRange();
                     String current = nodeRange.get(reader);
                     words.add(current);

@@ -10,6 +10,26 @@
      private @Nullable Vec3 startingToFallPosition;
      private @Nullable Vec3 enteredNetherPosition;
      private @Nullable Vec3 enteredLavaOnVehiclePosition;
+@@ -302,6 +_,19 @@
+                 }
+             );
+ 
++        // Paper start - Cache large components separately, so that small ones don't evict them
++        private static final Set<net.minecraft.core.component.DataComponentType<?>> LARGE_COMPONENTS = Set.of(
++            DataComponents.CONTAINER, DataComponents.BUNDLE_CONTENTS, DataComponents.CHARGED_PROJECTILES,
++            DataComponents.WRITABLE_BOOK_CONTENT, DataComponents.WRITTEN_BOOK_CONTENT,
++            DataComponents.BLOCK_ENTITY_DATA, DataComponents.ENTITY_DATA, DataComponents.CUSTOM_DATA
++        );
++        private final LoadingCache<TypedDataComponent<?>, Integer> largeCache = CacheBuilder.newBuilder().maximumSize(256L).build(CacheLoader.from(this.cache::getUnchecked));
++
++        private Integer hash(final TypedDataComponent<?> component) {
++            return (LARGE_COMPONENTS.contains(component.type()) ? this.largeCache : this.cache).getUnchecked(component);
++        }
++        // Paper end - Cache large components separately, so that small ones don't evict them
++
+         @Override
+         public void sendInitialData(final AbstractContainerMenu container, final List<ItemStack> slotItems, final ItemStack carriedItem, final int[] dataSlots) {
+             ServerPlayer.this.connection
 @@ -312,6 +_,13 @@
              }
          }
@@ -24,6 +44,15 @@
          @Override
          public void sendSlotChange(final AbstractContainerMenu container, final int slotIndex, final ItemStack itemStack) {
              ServerPlayer.this.connection.send(new ClientboundContainerSetSlotPacket(container.containerId, container.incrementStateId(), slotIndex, itemStack));
+@@ -333,7 +_,7 @@
+ 
+         @Override
+         public RemoteSlot createSlot() {
+-            return new RemoteSlot.Synchronized(this.cache::getUnchecked);
++            return new RemoteSlot.Synchronized(this::hash); // Paper - Cache large components separately, so that small ones don't evict them
+         }
+     };
+     private final ContainerListener containerListener = new ContainerListener() {
 @@ -347,6 +_,32 @@
              }
          }
