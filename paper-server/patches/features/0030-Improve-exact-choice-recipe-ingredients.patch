@@ -78,10 +78,10 @@ index 0000000000000000000000000000000000000000..9e621873454cc2edc2e59e6c7554d811
 +}
 diff --git a/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java b/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..a9dcccefb19e6610076e1153547d2f9156042313
+index 0000000000000000000000000000000000000000..3db56598434544b72474adfcaa0ef047f8e3a98f
 --- /dev/null
 +++ b/io/papermc/paper/inventory/recipe/StackedContentsExtrasMap.java
-@@ -0,0 +1,81 @@
+@@ -0,0 +1,87 @@
 +package io.papermc.paper.inventory.recipe;
 +
 +import it.unimi.dsi.fastutil.objects.Object2IntMap;
@@ -104,6 +104,7 @@ index 0000000000000000000000000000000000000000..a9dcccefb19e6610076e1153547d2f91
 +    public Object2IntMap<ItemOrExact.Item> regularRemoved = new Object2IntOpenHashMap<>(); // needed for re-using the regular contents (for ShapelessRecipe)
 +    public final ObjectSet<ItemStack> exactIngredients = new ObjectOpenCustomHashSet<>(ItemStackLinkedSet.TYPE_AND_TAG);
 +    public final List<Predicate<ItemStack>> predicateIngredients = new ArrayList<>();
++    private final Object2IntOpenHashMap<ItemOrExact.Exact> accountedExtras = new Object2IntOpenHashMap<>(); // extras added by accountInput, taken out again in resetExtras
 +
 +    public StackedContentsExtrasMap(final StackedContents<ItemOrExact> contents) {
 +        this.contents = contents;
@@ -126,6 +127,7 @@ index 0000000000000000000000000000000000000000..a9dcccefb19e6610076e1153547d2f91
 +        for (final ItemStack item : input.items()) {
 +            if (!item.isEmpty()) {
 +                if (this.accountStack(item, 1)) {
++                    this.accountedExtras.addTo(new ItemOrExact.Exact(item), 1);
 +                    // if stack was accounted for as an exact ingredient, don't include it in the regular contents
 +                    final ItemOrExact.Item asItem = new ItemOrExact.Item(item);
 +                    if (this.contents.amounts.containsKey(asItem)) {
@@ -138,10 +140,14 @@ index 0000000000000000000000000000000000000000..a9dcccefb19e6610076e1153547d2f91
 +    }
 +
 +    public void resetExtras() {
-+        // clear previous extra ids
-+        for (final ItemStack extra : this.exactIngredients) {
-+            this.contents.amounts.removeInt(new ItemOrExact.Exact(extra));
++        // take out exactly what accountInput added, for exact and predicate ingredients alike;
++        // the contents are shared by every recipe matched against the same input
++        for (final Object2IntMap.Entry<ItemOrExact.Exact> entry : this.accountedExtras.object2IntEntrySet()) {
++            if (this.contents.amounts.addTo(entry.getKey(), -entry.getIntValue()) <= entry.getIntValue()) {
++                this.contents.amounts.removeInt(entry.getKey());
++            }
 +        }
++        this.accountedExtras.clear();
 +        for (final Object2IntMap.Entry<ItemOrExact.Item> entry : this.regularRemoved.object2IntEntrySet()) {
 +            this.contents.amounts.addTo(entry.getKey(), entry.getIntValue());
 +        }
