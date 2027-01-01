@@ -14,6 +14,7 @@ import org.jetbrains.annotations.NotNull;
  * <ul>
  * <li>Snow melting due to being near a light source.
  * <li>Ice melting due to being near a light source.
+ * <li>Icicles melting due to being near a light source.
  * <li>Fire burning out after time, without destroying fuel block.
  * <li>Coral fading to dead coral due to lack of water</li>
  * <li>Turtle Egg bursting when a turtle hatches</li>
