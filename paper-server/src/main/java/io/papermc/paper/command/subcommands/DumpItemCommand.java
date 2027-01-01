@@ -11,7 +11,6 @@ import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.Component;
@@ -64,7 +63,7 @@ public final class DumpItemCommand {
             );
     }
 
-    @SuppressWarnings({"unchecked" , "rawtypes"})
+    @SuppressWarnings({"unchecked", "rawtypes"})
     private static void doDumpItem(final Player player, final boolean includeAllComponents, final CommandSender sender) {
         final TextComponent.Builder output = Component.text();
         final StringBuilder itemToCopy = new StringBuilder();
@@ -110,26 +109,26 @@ public final class DumpItemCommand {
 
         if (!writtenComponents.isEmpty()) {
             output.append(
-                text("[" , color(0x8910CE)),
-                join(JoinConfiguration.separator(text("," , GRAY)), writtenComponents),
-                text("]" , color(0x8910CE))
+                text("[", color(0x8910CE)),
+                join(JoinConfiguration.separator(text(",", GRAY)), writtenComponents),
+                text("]", color(0x8910CE))
             );
             itemToCopy
                 .append("[")
-                .append(String.join("," , componentsToCopy))
+                .append(String.join(",", componentsToCopy))
                 .append("]");
         }
         player.sendMessage(output.build().compact());
-        final Component copyMsg = text("Click to copy item definition to clipboard for use with /give" , GRAY, ITALIC);
+        final Component copyMsg = text("Click to copy item definition to clipboard for use with /give", GRAY, ITALIC);
         sender.sendMessage(copyMsg.clickEvent(copyToClipboard(itemToCopy.toString())));
     }
 
     private static void writeComponentValue(final Consumer<Component> output, final Consumer<String> copyOutput, final String path, final Tag serialized) {
         output.accept(textOfChildren(
             text(path, color(0xFF7FD7)),
-            text("=" , WHITE),
+            text("=", WHITE),
             PaperAdventure.asAdventure(NbtUtils.toPrettyComponent(serialized))
         ));
-        copyOutput.accept(path + "=" + new SnbtPrinterTagVisitor("" , 0, new ArrayList<>()).visit(serialized));
+        copyOutput.accept(path + "=" + new SnbtPrinterTagVisitor("", 0, new ArrayList<>()).visit(serialized));
     }
 }
