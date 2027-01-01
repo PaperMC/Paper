@@ -11,8 +11,12 @@
  
      public EnderDragon(final EntityType<? extends EnderDragon> type, final Level level) {
          super(EntityTypes.ENDER_DRAGON, level);
-@@ -103,6 +_,7 @@
-         this.setHealth(this.getMaxHealth());
+@@ -100,9 +_,10 @@
+         this.wing1 = new EnderDragonPart(this, "wing", 4.0F, 2.0F);
+         this.wing2 = new EnderDragonPart(this, "wing", 4.0F, 2.0F);
+         this.subEntities = new EnderDragonPart[]{this.head, this.neck, this.body, this.tail1, this.tail2, this.tail3, this.wing1, this.wing2};
+-        this.setHealth(this.getMaxHealth());
++        this.setHealth(this.getMaxHealth(), io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.SPAWN); // Paper - Add EntityHealthChangeEvent
          this.noPhysics = true;
          this.phaseManager = new EnderDragonPhaseManager(this);
 +        this.explosionSource = new net.minecraft.world.level.ServerExplosion(level.getMinecraftWorld(), this, null, null, new Vec3(Double.NaN, Double.NaN, Double.NaN), Float.NaN, true, net.minecraft.world.level.Explosion.BlockInteraction.DESTROY); // Paper
@@ -39,6 +43,15 @@
      @Override
      public boolean isFlapping() {
          float flap = Mth.cos(this.flapTime * (Mth.PI * 2.0F));
+@@ -155,7 +_,7 @@
+     public void aiStep() {
+         this.processFlappingMovement();
+         if (this.level().isClientSide()) {
+-            this.setHealth(this.getHealth());
++            this.setHealth(this.getHealth(), io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.ENDER_DRAGON_TICK); // Paper - Add EntityHealthChangeEvent
+             if (!this.isSilent() && !this.phaseManager.getCurrentPhase().isSitting() && --this.growlTime < 0) {
+                 this.level()
+                     .playLocalSound(
 @@ -212,7 +_,7 @@
                      }
  
@@ -56,7 +69,7 @@
 +                // CraftBukkit start
 +                org.bukkit.event.entity.EntityRegainHealthEvent event = new org.bukkit.event.entity.EntityRegainHealthEvent(this.getBukkitEntity(), 1.0F, org.bukkit.event.entity.EntityRegainHealthEvent.RegainReason.ENDER_CRYSTAL);
 +                if (event.callEvent()) {
-+                    this.setHealth((float) (this.getHealth() + event.getAmount()));
++                    this.setHealth((float) (this.getHealth() + event.getAmount()), io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.HEAL); // Paper - Add EntityHealthChangeEvent
 +                }
 +                // CraftBukkit end
              }
@@ -152,7 +165,14 @@
          if (destroyedBlock) {
              BlockPos randomPos = new BlockPos(
                  x0 + this.random.nextInt(x1 - x0 + 1), y0 + this.random.nextInt(y1 - y0 + 1), z0 + this.random.nextInt(z1 - z0 + 1)
-@@ -499,15 +_,20 @@
+@@ -493,21 +_,26 @@
+     @Override
+     protected void handleKillingBlow() {
+         if (!this.phaseManager.getCurrentPhase().isSitting()) {
+-            this.setHealth(1.0F);
++            this.setHealth(1.0F, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.ENDER_DRAGON_DEATH); // Paper - Add EntityHealthChangeEvent
+             this.phaseManager.setPhase(EnderDragonPhase.DYING);
+         }
      }
  
      @Override

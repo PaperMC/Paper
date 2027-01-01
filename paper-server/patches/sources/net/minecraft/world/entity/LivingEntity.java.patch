@@ -214,7 +214,7 @@
 +            this.getAttribute(Attributes.MAX_HEALTH).setBaseValue(maxHealth);
 +        });
 +        // CraftBukkit end
-+        this.setHealth(input.getFloatOr("Health", this.getMaxHealth()), false); // Paper - Fix MC-17876
++        this.setHealth(input.getFloatOr("Health", this.getMaxHealth()), false, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.LOAD); // Paper - Fix MC-17876 // Paper - Add EntityHealthChangeEvent
          this.hurtTime = input.getShortOr("HurtTime", (short)0);
          this.deathTime = input.getShortOr("DeathTime", (short)0);
          this.setSharedFlag(Entity.FLAG_FALL_FLYING, input.getBooleanOr("FallFlying", false));
@@ -433,6 +433,15 @@
          if (effectInstance != null) {
              this.onEffectsRemoved(List.of(effectInstance));
              return true;
+@@ -1123,7 +_,7 @@
+         if (attribute.is(Attributes.MAX_HEALTH)) {
+             float currentMaxHealth = this.getMaxHealth();
+             if (this.getHealth() > currentMaxHealth) {
+-                this.setHealth(currentMaxHealth);
++                this.setHealth(currentMaxHealth, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.ATTRIBUTE_UPDATE); // Paper - Add EntityHealthChangeEvent
+             }
+         } else if (attribute.is(Attributes.MAX_ABSORPTION)) {
+             float currentMaxAbsorption = this.getMaxAbsorption();
 @@ -1143,15 +_,49 @@
      }
  
@@ -458,7 +467,7 @@
 +            }
 +
 +            if (!event.isCancelled()) {
-+                this.setHealth((float) (this.getHealth() + event.getAmount()));
++                this.setHealth((float) (this.getHealth() + event.getAmount()), io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.HEAL); // Paper - Add EntityHealthChangeEvent
 +            }
 +            // CraftBukkit end
          }
@@ -479,13 +488,13 @@
 +            final EntityRegainHealthEvent event = new EntityRegainHealthEvent(this.getBukkitEntity(), heal, regainReason, isFastRegen);
 +            if (valid) event.callEvent();
 +            if (!event.isCancelled()) {
-+            this.setHealth(Math.min(this.getHealth() + (float) event.getAmount(), this.getMaxHealth()));
++            this.setHealth(Math.min(this.getHealth() + (float) event.getAmount(), this.getMaxHealth()), io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.HEAL); // Paper - Add EntityHealthChangeEvent
 +            }
 +            // Paper end - EntityRegainHealthEvent
          }
      }
  
-@@ -1160,11 +_,47 @@
+@@ -1160,11 +_,62 @@
      }
  
      public float getHealth() {
@@ -497,8 +506,23 @@
          return this.entityData.get(DATA_HEALTH_ID);
      }
  
++
++    public void setHealth(final float health, final io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause cause) {
++        this.setHealth(health, true, cause);
++    }
++
++    public void setHealth(final float health, final boolean clamp) {
++        this.setHealth(health, clamp, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.UNKNOWN);
++    }
 +    // Paper start - Check for NaN
-+    public void setHealth(float health, final boolean clamp) { // Paper - Fix MC-17876 - add clamp parameter
++    public void setHealth(float health, final boolean clamp, final io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause cause) { // Paper - Fix MC-17876 - add clamp parameter
++        // Paper start - Add EntityHealthChangeEvent
++        io.papermc.paper.event.entity.EntityHealthChangeEvent event = new io.papermc.paper.event.entity.EntityHealthChangeEvent(this.getBukkitEntity(), getHealth(), health, cause);
++        if (!event.callEvent()) {
++            return;
++        }
++        health = (float) event.getNewHealth();
++        // Paper end - Add EntityHealthChangeEvent
 +        if (Float.isNaN(health)) { health = getMaxHealth(); if (this.valid) {
 +            System.err.println("[NAN-HEALTH] " + getScoreboardName() + " had NaN health set");
 +        } } // Paper end - Check for NaN
@@ -529,7 +553,7 @@
 +    }
      public void setHealth(final float health) {
 -        this.entityData.set(DATA_HEALTH_ID, Math.clamp(health, 0.0F, this.getMaxHealth()));
-+        this.setHealth(health, true);
++        this.setHealth(health, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.UNKNOWN); // Paper - Add EntityHealthChangeEvent
 +        // Paper end - Fix MC-17876
      }
  
@@ -780,7 +804,7 @@
          }
      }
  
-@@ -1408,18 +_,39 @@
+@@ -1408,24 +_,45 @@
          ItemStack protectionItem = null;
          DeathProtection protection = null;
  
@@ -827,6 +851,13 @@
                  player.awardStat(Stats.ITEM_USED.get(protectionItem.getItem()));
                  CriteriaTriggers.USED_TOTEM.trigger(player, protectionItem);
                  protectionItem.causeUseVibration(this, GameEvent.ITEM_INTERACT_FINISH);
+             }
+ 
+-            this.setHealth(1.0F);
++            this.setHealth(1.0F, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.RESURRECTION); // Paper - Add EntityHealthChangeEvent
+             protection.applyEffects(protectionItem, this);
+             this.level().broadcastEntityEvent(this, EntityEvent.PROTECTED_FROM_DEATH);
+         }
 @@ -1480,10 +_,13 @@
          }
      }
@@ -863,7 +894,7 @@
 +                if (deathEvent.isCancelled()) {
 +                    this.dead = false;
 +                    this.postDeathEventTasks.clear();
-+                    this.setHealth((float) deathEvent.getReviveHealth());
++                    this.setHealth((float) deathEvent.getReviveHealth(), io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.CANCELLED_DEATH); // Paper - Add EntityHealthChangeEvent
 +                    return;
 +                }
 +
@@ -1199,7 +1230,8 @@
 +                }
 +                // CraftBukkit end
                  this.getCombatTracker().recordDamage(source, dmg);
-                 this.setHealth(this.getHealth() - dmg);
+-                this.setHealth(this.getHealth() - dmg);
++                this.setHealth(this.getHealth() - dmg, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.DAMAGE); // Paper - Add EntityHealthChangeEvent
 +                // CraftBukkit start
 +                if (!human) {
                  this.setAbsorptionAmount(this.getAbsorptionAmount() - dmg);
@@ -1260,6 +1292,15 @@
          this.hurtDuration = 10;
          this.hurtTime = this.hurtDuration;
          SoundEvent hurtSound = this.getHurtSoundForDamage(source);
+@@ -2106,7 +_,7 @@
+                 }
+ 
+                 if (!(this instanceof Player)) {
+-                    this.setHealth(0.0F);
++                    this.setHealth(0.0F, io.papermc.paper.event.entity.EntityHealthChangeEvent.Cause.DEATH_EFFECT); // Paper - Add EntityHealthChangeEvent
+                     this.die(this.damageSources().generic());
+                 }
+                 break;
 @@ -2210,7 +_,7 @@
  
      @Override
