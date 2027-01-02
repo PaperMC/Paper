@@ -7,6 +7,7 @@ import java.util.UUID;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.level.LevelHeightAccessor;
 import net.minecraft.world.level.biome.BiomeResolver;
 import net.minecraft.world.level.biome.BiomeSource;
 import net.minecraft.world.level.block.Blocks;
@@ -101,12 +102,11 @@ public class CraftWorldInfo implements WorldInfo {
             );
         } else {
             // Values copied from net.minecraft.server.level.ChunkMap constructor
-            // TODO - snapshot - this require a level... also more things broken here
             randomState = RandomState.createForGenerator(
                 this.registryAccess.lookupOrThrow(Registries.NOISE),
                 this.getSeed(),
                 this.vanillaChunkGenerator,
-                null
+                LevelHeightAccessor.create(this.minHeight, this.maxHeight - this.minHeight)
             );
         }
 
