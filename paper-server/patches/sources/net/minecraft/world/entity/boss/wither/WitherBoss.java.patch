@@ -8,7 +8,7 @@
      public final ServerBossEvent bossEvent = Util.make(
          new ServerBossEvent(Mth.createInsecureUUID(this.random), this.getDisplayName(), BossEvent.BossBarColor.PURPLE, BossEvent.BossBarOverlay.PROGRESS),
          e -> e.setDarkenScreen(true)
-@@ -264,15 +_,40 @@
+@@ -264,15 +_,44 @@
              int newCount = this.getInvulnerableTicks() - 1;
              this.bossEvent.setProgress(1.0F - newCount / 220.0F);
              if (newCount <= 0) {
@@ -27,6 +27,10 @@
 +                    // level.globalLevelEvent(LevelEvent.SOUND_WITHER_BOSS_SPAWN, this.blockPosition(), 0);
 +                    int viewDistance = level.getCraftServer().getViewDistance() * 16;
 +                    for (ServerPlayer player : level.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
++                        if (player.level() != level) { // Don't leak location to other dimensions
++                            player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_WITHER_BOSS_SPAWN, player.blockPosition(), 0, true));
++                            continue;
++                        }
 +                        double deltaX = this.getX() - player.getX();
 +                        double deltaZ = this.getZ() - player.getZ();
 +                        double distanceSquared = Mth.square(deltaX) + Mth.square(deltaZ);
