@@ -99,8 +99,8 @@ public final class WorldFolderMigration {
         if (hasCurrentPaperData(context.rootAccess(), context.dimensionKey())) {
             return MigrationMode.NO_OP;
         }
-        // the dimension was deleted
-        if (!Files.isDirectory(context.rootAccess().getDimensionPath(context.dimensionKey()))) {
+        // the dimension was deleted, or its folder holds no world data (e.g. only a paper-world.yml)
+        if (!hasDimensionContent(context.targetDimensionPath())) {
             try {
                 final CompoundTag rawLevelData = NbtIo.readCompressed(
                     context.rootAccess().getLevelDirectory().dataFile(), NbtAccounter.uncompressedQuota()
@@ -114,6 +114,22 @@ public final class WorldFolderMigration {
             }
         }
         return MigrationMode.VANILLA_MIGRATION;
+    }
+
+    /**
+     * Returns whether the dimension folder holds any world data, i.e. a {@code data} folder or chunk storage.
+     * Leftover files such as {@code paper-world.yml} do not count, such a folder is treated like a deleted dimension.
+     */
+    public static boolean hasDimensionContent(final Path dimensionPath) {
+        if (Files.isDirectory(dimensionPath.resolve(LevelResource.DATA.id()))) {
+            return true;
+        }
+        for (final String directory : WorldMigrationSupport.DIMENSION_DIRECTORIES) {
+            if (Files.isDirectory(dimensionPath.resolve(directory))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     static boolean hasCurrentPaperData(final LevelStorageSource.LevelStorageAccess rootAccess, final ResourceKey<Level> dimensionKey) {
