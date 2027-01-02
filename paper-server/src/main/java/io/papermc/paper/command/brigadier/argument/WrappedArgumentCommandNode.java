@@ -12,7 +12,7 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.tree.ArgumentCommandNode;
 import com.mojang.brigadier.tree.CommandNode;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
-import net.minecraft.commands.arguments.SerializableArgument;
+import net.minecraft.server.permissions.PermissionSetSupplier;
 import java.util.function.Predicate;
 
 /*
@@ -46,7 +46,10 @@ public class WrappedArgumentCommandNode<NMS, API, S> extends ArgumentCommandNode
     @Override
     public void parse(final StringReader reader, final CommandContextBuilder<S> contextBuilder) throws CommandSyntaxException {
         final int start = reader.getCursor();
-        final API result = this.pureArgumentType.parse(reader, contextBuilder.getSource()); // Use the api argument parser
+        final Object source = this.pureArgumentType instanceof CustomArgumentType<?, ?> && contextBuilder.getSource() instanceof final PermissionSetSupplier supplier
+            ? supplier.legacyCommandSourceStack() // Plugins expect a command source stack
+            : contextBuilder.getSource();
+        final API result = this.pureArgumentType.parse(reader, source); // Use the api argument parser
         final ParsedArgument<S, API> parsed = new ParsedArgument<>(start, reader.getCursor(), result); // Return an API parsed argument instead.
 
         contextBuilder.withArgument(this.getName(), parsed);
