@@ -381,11 +381,12 @@ public class PaperConfigurations extends Configurations<GlobalConfiguration, Wor
 
     @Override
     protected void applyDefaultsAwareWorldConfigTransformations(final ContextMap contextMap, final ConfigurationNode worldNode, final ConfigurationNode defaultsNode) throws ConfigurateException {
-        final ConfigurationTransformation.Builder builder = ConfigurationTransformation.builder();
-        // ADD FUTURE TRANSFORMS HERE (these transforms run after the defaults have been merged into the node)
-        FeatureSeedsGeneration.apply(builder, contextMap, defaultsNode);
-        StructureSeedsGeneration.apply(builder, contextMap, defaultsNode);
-        builder.build().apply(worldNode);
+        // Both generators target the root path, and a builder keeps only one action per path.
+        final ConfigurationTransformation.Builder featureSeeds = ConfigurationTransformation.builder();
+        FeatureSeedsGeneration.apply(featureSeeds, contextMap, defaultsNode);
+        final ConfigurationTransformation.Builder structureSeeds = ConfigurationTransformation.builder();
+        StructureSeedsGeneration.apply(structureSeeds, contextMap, defaultsNode);
+        ConfigurationTransformation.chain(featureSeeds.build(), structureSeeds.build()).apply(worldNode);
     }
 
     @Override
