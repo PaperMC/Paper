@@ -148,7 +148,8 @@ public final class ConsoleCommandView {
 
         final SuggestionContext serverContext = CommandSourceStackSuggestionContext.from(null, source);
         // The console sees namespaced commands regardless of commands.send-namespaced, which is for clients.
-        final RootCommandNode<SuggestionContext> root = this.server.getCommands().suggestionBox().buildUsableCommandRoot(serverContext, true);
+        final SuggestionBox suggestionBox = this.server.getCommands().suggestionBox();
+        final RootCommandNode<SuggestionContext> root = suggestionBox.buildUsableCommandRoot(suggestionBox.dispatcher.getRoot(), serverContext, true);
         final SuggestionBox box = SuggestionBox.fromPacket(new ClientboundCommandsPacket(root, NODE_INSPECTOR));
 
         final ConsoleClientSuggestionContext clientContext = new ConsoleClientSuggestionContext(

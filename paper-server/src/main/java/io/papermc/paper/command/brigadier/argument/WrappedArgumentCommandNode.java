@@ -46,10 +46,11 @@ public class WrappedArgumentCommandNode<NMS, API, S> extends ArgumentCommandNode
     @Override
     public void parse(final StringReader reader, final CommandContextBuilder<S> contextBuilder) throws CommandSyntaxException {
         final int start = reader.getCursor();
-        final Object source = this.pureArgumentType instanceof CustomArgumentType<?, ?> && contextBuilder.getSource() instanceof final PermissionSetSupplier supplier
-            ? supplier.legacyCommandSourceStack() // Plugins expect a command source stack
-            : contextBuilder.getSource();
-        final API result = this.pureArgumentType.parse(reader, source); // Use the api argument parser
+        final S source = contextBuilder.getSource();
+        // Use the api argument parser
+        final API result = this.pureArgumentType instanceof CustomArgumentType<?, ?> && source instanceof final PermissionSetSupplier supplier
+            ? this.pureArgumentType.parse(reader, supplier.legacyCommandSourceStack()) // Plugins expect a command source stack
+            : this.pureArgumentType.parse(reader, source);
         final ParsedArgument<S, API> parsed = new ParsedArgument<>(start, reader.getCursor(), result); // Return an API parsed argument instead.
 
         contextBuilder.withArgument(this.getName(), parsed);

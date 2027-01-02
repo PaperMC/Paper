@@ -43,7 +43,7 @@
              return !CommandBox.canNodeRun(node, this.noPermissionSource);
          }
      };
-@@ -90,28 +_,95 @@
+@@ -90,28 +_,103 @@
          super(dispatcher);
      }
  
@@ -64,24 +64,33 @@
      }
  
 -    public ClientboundCommandsPacket toPacket(final ServerPlayer player) {
-+    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final ServerPlayer player) { // Paper - Perf: Async command map building
-+    // Paper start - Console command view
-+        return this.buildUsableCommandRoot(new ServerPlayerSuggestionContext(player), io.papermc.paper.configuration.GlobalConfiguration.get().commands.sendNamespacedCommands);
+-        Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
++    // Paper start - Perf: Async command map building
++    public RootCommandNode<SuggestionContext> copyCommandRoot() {
++        final RootCommandNode<SuggestionContext> copy = new RootCommandNode<>();
++        this.dispatcher.getRoot().getChildren().forEach(copy::addChild);
++        return copy;
 +    }
 +
-+    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final SuggestionContext commandFilter, final boolean includeNamespaced) {
++    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final RootCommandNode<SuggestionContext> commandRoot, final ServerPlayer player) {
++    // Paper end - Perf: Async command map building
++    // Paper start - Console command view
++        return this.buildUsableCommandRoot(commandRoot, new ServerPlayerSuggestionContext(player), io.papermc.paper.configuration.GlobalConfiguration.get().commands.sendNamespacedCommands);
++    }
++
++    public RootCommandNode<SuggestionContext> buildUsableCommandRoot(final RootCommandNode<SuggestionContext> commandRoot, final SuggestionContext commandFilter, final boolean includeNamespaced) {
 +    // Paper end - Console command view
-         Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new HashMap<>();
++        Map<CommandNode<SuggestionContext>, CommandNode<SuggestionContext>> playerCommands = new java.util.IdentityHashMap<>(); // Paper - Perf: Async command map building; hashing nodes iterates the live root through redirects
          RootCommandNode<SuggestionContext> root = new RootCommandNode<>();
          playerCommands.put(this.dispatcher.getRoot(), root);
 -        fillUsableCommands(this.dispatcher.getRoot(), root, new ServerPlayerSuggestionContext(player), playerCommands);
 -        return new ClientboundCommandsPacket(root, COMMAND_NODE_INSPECTOR);
-+        fillUsableCommands(this.dispatcher.getRoot(), root, commandFilter, playerCommands, includeNamespaced); // Paper - Console command view
++        fillUsableCommands(commandRoot, root, commandFilter, playerCommands, includeNamespaced); // Paper - Console command view
 +    // Paper start - Perf: Async command map building
 +        return root;
 +    }
 +    public ClientboundCommandsPacket toPacket(final ServerPlayer player) {
-+        return new ClientboundCommandsPacket(buildUsableCommandRoot(player), COMMAND_NODE_INSPECTOR);
++        return new ClientboundCommandsPacket(buildUsableCommandRoot(this.dispatcher.getRoot(), player), COMMAND_NODE_INSPECTOR);
 +    // Paper end - Perf: Async command map building
      }
  
