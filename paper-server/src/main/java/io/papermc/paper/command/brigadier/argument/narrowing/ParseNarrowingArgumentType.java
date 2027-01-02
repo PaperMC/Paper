@@ -16,6 +16,7 @@ import net.minecraft.commands.arguments.ValidationWrapper;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.flag.FeatureFlagSet;
 import net.minecraft.world.flag.FeatureFlags;
 
 public class ParseNarrowingArgumentType<M, P> implements VanillaArgumentProviderImpl.NativeWrapperArgumentType<M, P> {
@@ -31,15 +32,16 @@ public class ParseNarrowingArgumentType<M, P> implements VanillaArgumentProvider
         if (CommandBox.CONTEXT.isBound()) return this.delegate.parse(reader);
 
         final ServerLevel levelSource = MinecraftServer.getServer().findRespawnDimension();
+        final FeatureFlagSet featureFlagSet = levelSource == null ? FeatureFlags.VANILLA_SET : levelSource.enabledFeatures();
 
         return ScopedValue.where(
             CommandBox.CONTEXT,
             new ParseContext.Simple(
                 PermissionSet.ALL_PERMISSIONS,
-                MinecraftServer.getServer().registryAccess(),
-                levelSource == null ? FeatureFlags.VANILLA_SET : levelSource.enabledFeatures(),
+                MinecraftServer.getServer().reloadableRegistries().lookup().filterFeatures(featureFlagSet),
+                featureFlagSet,
                 ValidationWrapper.Provider.IMMEDIATE,
-                null // We do not have to pass the legacy command source stack here, vanilla nodes cannot use it.
+                MinecraftServer.getServer().createCommandSourceStack()
             )
         ).call(() -> this.delegate.parse(reader));
     }
@@ -49,7 +51,7 @@ public class ParseNarrowingArgumentType<M, P> implements VanillaArgumentProvider
         return switch (source) {
             case ParseContext _ -> this.delegate.parse(reader, source);
             case final CommandSourceStack commandSourceStack -> this.delegate.parse(reader, ParseContext.of(commandSourceStack));
-            default -> throw new IllegalArgumentException("Cannot parse argument with source of type: " + source);
+            case null, default -> throw new IllegalArgumentException("Cannot parse argument with source of type: " + source);
         };
     }
 

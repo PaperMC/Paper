@@ -37,10 +37,10 @@ public class SuggestionNarrowingArgumentType<M, P> implements VanillaArgumentPro
         return switch (context.getSource()) {
             case SuggestionContext _ -> this.delegate.listSuggestions(context, builder);
             case final CommandSourceStack commandSourceStack -> this.delegate.listSuggestions(
-                ((CommandContext) context).copyFor(CommandSourceStackSuggestionContext.from(null, commandSourceStack)),
+                ((CommandContext) context).copyFor(CommandSourceStackSuggestionContext.from(commandSourceStack.getBukkitSender(), commandSourceStack)),
                 builder
             );
-            default -> throw new IllegalArgumentException("Cannot list suggestions for context with source of type: " + context.getSource());
+            case null, default -> throw new IllegalArgumentException("Cannot list suggestions for context with source of type: " + context.getSource());
         };
     }
 

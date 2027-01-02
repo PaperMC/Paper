@@ -32,7 +32,6 @@ import io.papermc.paper.registry.RegistryAccess;
 import io.papermc.paper.registry.RegistryKey;
 import io.papermc.paper.registry.TypedKey;
 import io.papermc.paper.util.MCUtil;
-import java.lang.annotation.Native;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Optional;
