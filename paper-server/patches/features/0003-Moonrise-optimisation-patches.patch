@@ -4378,10 +4378,10 @@ index 0000000000000000000000000000000000000000..01873fc32799c3429771ef6da77d370b
 +}
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..99b5026d8dfa9668caf15e9ae27619d9d433b441
+index 0000000000000000000000000000000000000000..58b0a1ee21b9dc18ecd6806a22cea49314c47d24
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/level/entity/EntityLookup.java
-@@ -0,0 +1,1010 @@
+@@ -0,0 +1,1016 @@
 +package ca.spottedleaf.moonrise.patches.chunk_system.level.entity;
 +
 +import ca.spottedleaf.concurrentutil.map.SWMRLong2ObjectHashTable;
@@ -4798,6 +4798,12 @@ index 0000000000000000000000000000000000000000..99b5026d8dfa9668caf15e9ae27619d9
 +
 +        if (entity.isRemoved()) {
 +            LOGGER.warn("Refusing to add removed entity: " + entity);
++            return false;
++        }
++
++        // must happen before any tickets are added
++        if (!ChunkPos.isValid(sectionX, sectionZ)) {
++            LOGGER.warn("Refusing to add entity " + entity.typeHolder().getRegisteredName() + " outside of valid chunk bounds (" + sectionX + "," + sectionZ + ")");
 +            return false;
 +        }
 +
@@ -33211,7 +33217,7 @@ index 892b338a2b0a185511c352ca2bb76ee3890836fd..cc938f43c4a5e947ed87ca2001cbaca4
  
      // Paper start - Affects Spawning API
 diff --git a/net/minecraft/world/level/Level.java b/net/minecraft/world/level/Level.java
-index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97f2a6a65a 100644
+index f83bfcaca787e74125763cb893b9c162031463ad..88b9dec918e6998840a68c8ad9b3f3c0df545550 100644
 --- a/net/minecraft/world/level/Level.java
 +++ b/net/minecraft/world/level/Level.java
 @@ -85,6 +85,7 @@ import net.minecraft.world.level.storage.LevelData;
@@ -33240,7 +33246,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
      @Deprecated
      private final RandomSource soundSeedGenerator = RandomSource.createThreadSafe();
      private final Holder<DimensionType> dimensionTypeRegistration;
-@@ -191,6 +192,634 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -191,6 +192,638 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
  
      public abstract ResourceKey<net.minecraft.world.level.dimension.LevelStem> getTypeKey();
  
@@ -33415,9 +33421,10 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
 +
 +    private static net.minecraft.world.phys.BlockHitResult fastClip(final Vec3 from, final Vec3 to, final Level level,
 +                                                                    final ClipContext clipContext) {
-+        final double adjX = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.x - to.x);
-+        final double adjY = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.y - to.y);
-+        final double adjZ = ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.z - to.z);
++        // clamp to not start far away on huge distances
++        final double adjX = Math.clamp(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.x - to.x), -1.0, 1.0);
++        final double adjY = Math.clamp(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.y - to.y), -1.0, 1.0);
++        final double adjZ = Math.clamp(ca.spottedleaf.moonrise.patches.collisions.CollisionUtil.COLLISION_EPSILON * (from.z - to.z), -1.0, 1.0);
 +
 +        if (adjX == 0.0 && adjY == 0.0 && adjZ == 0.0) {
 +            return miss(clipContext);
@@ -33484,6 +33491,9 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
 +                    lastChunk = chunk.getSections();
 +                }
 +                final int sectionY = newChunkY - minSection;
++                if (dy > 0 ? sectionY >= lastChunk.length : dy < 0 && sectionY < 0) {
++                    return miss(clipContext); // moving away from the build height
++                }
 +                lastSection = sectionY >= 0 && sectionY < lastChunk.length ? lastChunk[sectionY].getStates() : null;
 +
 +                lastChunkX = newChunkX;
@@ -33875,7 +33885,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
      protected Level(
          final WritableLevelData levelData,
          final ResourceKey<Level> dimension,
-@@ -207,6 +836,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -207,6 +840,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
          java.util.function.Function<org.spigotmc.SpigotWorldConfig, // Spigot - create per world config
          io.papermc.paper.configuration.WorldConfiguration> paperWorldConfigCreator // Paper - create paper world config
      ) {
@@ -33891,7 +33901,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
          final org.bukkit.NamespacedKey worldKey = CraftNamespacedKey.fromMinecraft(dimension.identifier()); // Paper
          this.spigotConfig = new org.spigotmc.SpigotWorldConfig(bukkitName, worldKey); // Spigot
          this.paperConfig = paperWorldConfigCreator.apply(this.spigotConfig); // Paper - create paper world config
-@@ -230,6 +868,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -230,6 +872,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
          this.registryAccess = registryAccess;
          this.palettedContainerFactory = PalettedContainerFactory.create(registryAccess);
          this.damageSources = new DamageSources(registryAccess);
@@ -33899,7 +33909,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
      }
  
      public int getNextEntityId() {
-@@ -508,7 +1147,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -508,7 +1151,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
                  this.setBlocksDirty(pos, oldState, newState);
              }
  
@@ -33908,7 +33918,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
                  this.sendBlockUpdated(pos, oldState, blockState, updateFlags);
              }
  
-@@ -851,6 +1490,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -851,6 +1494,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
          // Paper - Fix MC-117075 use removeAll - remove iterator in favour of indexed for loop, ensuring compile error if something uses iter incorrectly
          boolean tickBlockEntities = this.tickRateManager().runsNormally();
  
@@ -33916,7 +33926,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
          // Paper start - Fix MC-117075 use removeAll
          final it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<@Nullable TickingBlockEntity> toRemove = new it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet<>();
          toRemove.add(null);
-@@ -861,6 +1501,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -861,6 +1505,11 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
                  toRemove.add(ticker); // Paper - Fix MC-117075 use removeAll
              } else if (tickBlockEntities && this.shouldTickBlocksAt(ticker.getPos())) {
                  ticker.tick();
@@ -33928,7 +33938,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
              }
          }
  
-@@ -879,6 +1524,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -879,6 +1528,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
              entity.discard(org.bukkit.event.entity.EntityRemoveEvent.Cause.DISCARD);
              // Paper end - Prevent block entity and entity crashes
          }
@@ -33936,7 +33946,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
      }
  
      // Paper start - Option to prevent armor stands from doing entity lookups
-@@ -886,7 +1532,14 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -886,7 +1536,14 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
      public boolean noCollision(@Nullable Entity entity, AABB box) {
          if (entity instanceof net.minecraft.world.entity.decoration.ArmorStand && !entity.level().paperConfig().entities.armorStands.doCollisionEntityLookups)
              return false;
@@ -33952,7 +33962,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
      }
      // Paper end - Option to prevent armor stands from doing entity lookups
  
-@@ -1031,7 +1684,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -1031,7 +1688,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
          if (!this.isInValidBounds(pos)) {
              return null;
          } else {
@@ -33961,7 +33971,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
                  ? null
                  : this.getChunkAt(pos).getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
          }
-@@ -1111,20 +1764,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -1111,20 +1768,15 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
      @Override
      public List<Entity> getEntities(final @Nullable Entity except, final AABB bb, final Predicate<? super Entity> selector) {
          Profiler.get().incrementCounter("getEntities");
@@ -33989,7 +33999,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
      }
  
      @Override
-@@ -1140,33 +1788,94 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -1140,33 +1792,94 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
          this.getEntities(type, bb, selector, output, Integer.MAX_VALUE);
      }
  
@@ -34104,7 +34114,7 @@ index f83bfcaca787e74125763cb893b9c162031463ad..eb94eba73bc32b828b3919825853ff97
  
      public <T extends Entity> boolean hasEntities(final EntityTypeTest<Entity, T> type, final AABB bb, final Predicate<? super T> selector) {
          Profiler.get().incrementCounter("hasEntities");
-@@ -1482,13 +2191,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
+@@ -1482,13 +2195,7 @@ public abstract class Level implements LevelAccessor, AutoCloseable {
  
      // Paper start - allow patching this logic
      public final int getEntityCount() {
