@@ -17,7 +17,7 @@ public final class RestartCommand {
 
     public static LiteralCommandNode<CommandSourceStack> create() {
         return Commands.literal("restart")
-            .requires(Commands.hasPermission("bukkit.command.restart"))
+            .requires(Commands.restricted(Commands.hasPermission("bukkit.command.restart")))
             .executes(RestartCommand::execute)
             .build();
     }
