@@ -26,7 +26,7 @@
                          .childHandler(
                              new ChannelInitializer<Channel>() {
                                  @Override
-@@ -84,22 +_,63 @@
+@@ -84,22 +_,67 @@
                                      }
  
                                      Connection.configureSerialization(pipeline, PacketFlow.SERVERBOUND, false, null);
@@ -37,20 +37,24 @@
 +                                            @Override
 +                                            public void channelRead(ChannelHandlerContext ctx, Object msg) throws Exception {
 +                                                if (msg instanceof io.netty.handler.codec.haproxy.HAProxyMessage message) {
-+                                                    if (message.command() == io.netty.handler.codec.haproxy.HAProxyCommand.PROXY) {
-+                                                        String realAddress = message.sourceAddress();
-+                                                        int realPort = message.sourcePort();
++                                                    try {
++                                                        if (message.command() == io.netty.handler.codec.haproxy.HAProxyCommand.PROXY) {
++                                                            String realAddress = message.sourceAddress();
++                                                            int realPort = message.sourcePort();
 +
-+                                                        SocketAddress socketAddr = new java.net.InetSocketAddress(realAddress, realPort);
++                                                            SocketAddress socketAddr = new java.net.InetSocketAddress(realAddress, realPort);
 +
-+                                                        Connection connection = (Connection) channel.pipeline().get(HandlerNames.PACKET_HANDLER);
-+                                                        connection.address = socketAddr;
-+                                                        // Paper start - Add API to get player's proxy address
-+                                                        final String proxyAddress = message.destinationAddress();
-+                                                        final int proxyPort = message.destinationPort();
++                                                            Connection connection = (Connection) channel.pipeline().get(HandlerNames.PACKET_HANDLER);
++                                                            connection.address = socketAddr;
++                                                            // Paper start - Add API to get player's proxy address
++                                                            final String proxyAddress = message.destinationAddress();
++                                                            final int proxyPort = message.destinationPort();
 +
-+                                                        connection.haProxyAddress = new java.net.InetSocketAddress(proxyAddress, proxyPort);
-+                                                        // Paper end - Add API to get player's proxy address
++                                                            connection.haProxyAddress = new java.net.InetSocketAddress(proxyAddress, proxyPort);
++                                                            // Paper end - Add API to get player's proxy address
++                                                        }
++                                                    } finally {
++                                                        message.release();
 +                                                    }
 +                                                } else {
 +                                                    super.channelRead(ctx, msg);

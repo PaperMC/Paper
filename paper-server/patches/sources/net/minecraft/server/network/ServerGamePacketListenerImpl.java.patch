@@ -52,7 +52,7 @@
      private boolean receivedMovementThisTick;
      private boolean receivedPositionThisTick;
 +    // CraftBukkit start - add fields
-+    private int lastTick = MinecraftServer.currentTick;
++    private int lastTick = (int) (System.currentTimeMillis() / 50); // Same base as the move handlers
 +    private int allowedPlayerTicks = 1;
 +    private int lastDropTick = MinecraftServer.currentTick;
 +    private int lastBookTick = MinecraftServer.currentTick;
@@ -222,7 +222,7 @@
                  double oldX = vehicle.getX();
                  double oldY = vehicle.getY();
                  double oldZ = vehicle.getZ();
-@@ -474,7 +_,52 @@
+@@ -474,7 +_,51 @@
                  double zDist = targetZ - this.vehicleFirstGoodZ;
                  double expectedDist = vehicle.getDeltaMovement().lengthSqr();
                  double movedDist = xDist * xDist + yDist * yDist + zDist * zDist;
@@ -231,29 +231,26 @@
 +                double currDeltaX = targetX - oldX;
 +                double currDeltaY = targetY - oldY;
 +                double currDeltaZ = targetZ - oldZ;
-+                movedDist = Math.max(movedDist, (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1);
++                double singleMoveDist = (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1;
 +                double otherFieldX = targetX - this.vehicleLastGoodX;
 +                double otherFieldY = targetY - this.vehicleLastGoodY;
 +                double otherFieldZ = targetZ - this.vehicleLastGoodZ;
-+                movedDist = Math.max(movedDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++                singleMoveDist = Math.max(singleMoveDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++                movedDist = Math.max(movedDist, singleMoveDist);
 +                // Paper end - fix large move vectors killing the server
 +
 +                this.allowedPlayerTicks += (System.currentTimeMillis() / 50) - this.lastTick;
-+                this.allowedPlayerTicks = Math.max(this.allowedPlayerTicks, 1);
++                this.allowedPlayerTicks = Math.clamp(this.allowedPlayerTicks, 1, 20); // Paper - limit saved up ticks
 +                this.lastTick = (int) (System.currentTimeMillis() / 50);
 +
 +                ++this.receivedMovePacketCount;
 +                int i = this.receivedMovePacketCount - this.knownMovePacketCount;
 +                if (i > Math.max(this.allowedPlayerTicks, 5)) {
 +                    ServerGamePacketListenerImpl.LOGGER.debug(this.player.getScoreboardName() + " is sending move packets too frequently (" + i + " packets since last tick)");
-+                    i = 1;
++                    i = Math.max(this.allowedPlayerTicks, 5); // Paper - don't refuse the entire burst
 +                }
 +
-+                if (movedDist > 0) {
-+                    this.allowedPlayerTicks -= 1;
-+                } else {
-+                    this.allowedPlayerTicks = 20;
-+                }
++                this.allowedPlayerTicks -= 1; // Paper - don't refill without movement
 +                double speed;
 +                if (this.player.getAbilities().flying) {
 +                    speed = this.player.getAbilities().getFlyingSpeed() * 20f;
@@ -271,7 +268,9 @@
 +                    return;
 +                }
 +                // Paper end - Prevent moving into unloaded chunks
-+                if (movedDist - expectedDist > Math.max(100.0, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * (float) i * speed)) && !this.isSingleplayerOwner()) {
++                final double maxDist = Math.max(100.0, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * speed)); // Paper
++                if ((movedDist - expectedDist > maxDist * i || singleMoveDist - expectedDist > maxDist) // Paper - don't scale single moves with saved up packets
++                    && !this.isSingleplayerOwner()) {
 +                    // CraftBukkit end
                      LOGGER.warn(
                          "{} (vehicle of {}) moved too quickly! {},{},{}", vehicle.getPlainTextName(), this.player.getPlainTextName(), xDist, yDist, zDist
@@ -289,7 +288,15 @@
                  boolean vehicleRestsOnSomething = vehicle.verticalCollisionBelow;
                  if (vehicle instanceof LivingEntity livingVehicle && livingVehicle.onClimbable()) {
                      livingVehicle.resetFallDistance();
-@@ -502,7 +_,7 @@
+@@ -495,14 +_,14 @@
+                 double oyDist = yDist;
+                 xDist = targetX - vehicle.getX();
+                 yDist = targetY - vehicle.getY();
+-                if (yDist > -0.5 || yDist < 0.5) {
++                if (yDist > -0.5 && yDist < 0.5) { // Paper - fix always true condition
+                     yDist = 0.0;
+                 }
+ 
                  zDist = targetZ - vehicle.getZ();
                  movedDist = xDist * xDist + yDist * yDist + zDist * zDist;
                  boolean fail = false;
@@ -356,7 +363,7 @@
                  this.player.level().getChunkSource().move(this.player);
                  Vec3 clientDeltaMovement = new Vec3(vehicle.getX() - oldX, vehicle.getY() - oldY, vehicle.getZ() - oldZ);
                  this.handlePlayerKnownMovement(clientDeltaMovement);
-@@ -552,7 +_,7 @@
+@@ -552,10 +_,11 @@
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
          if (packet.id() == this.awaitingTeleport) {
              if (this.awaitingPositionFromClient == null || containsInvalidValues(packet.x(), packet.y(), packet.z(), packet.yRot(), packet.xRot())) {
@@ -365,6 +372,22 @@
                  return;
              }
  
++            if (this.player.isPassenger()) this.awaitingPositionFromClient = this.player.position(); // Paper - Don't move passengers back to where they mounted
+             this.player
+                 .absSnapTo(
+                     this.awaitingPositionFromClient.x,
+@@ -569,6 +_,11 @@
+             this.lastGoodZ = this.awaitingPositionFromClient.z;
+             this.player.hasChangedDimension();
+             this.awaitingPositionFromClient = null;
++            // Paper start - match handleMovePlayer initial tick guard
++            if (this.tickCount == 0) {
++                this.resetPosition();
++            }
++            // Paper end - match handleMovePlayer initial tick guard
+             this.handlePlayerPositionChange(packet.x(), packet.y(), packet.z(), packet.yRot(), packet.xRot(), false, false);
+         }
+     }
 @@ -576,7 +_,7 @@
      @Override
      public void handleAcceptPlayerLoad(final ServerboundPlayerLoadedPacket packet) {
@@ -513,7 +536,11 @@
                  }
              }
          }
-@@ -751,7 +_,7 @@
+@@ -748,10 +_,11 @@
+         ServerLevel level = this.player.level();
+         PacketUtils.ensureRunningOnSameThread(packet, this, level);
+         Entity entity = level.getEntityOrPart(packet.id());
++        if (entity != null && !this.player.getBukkitEntity().canSee(entity.getBukkitEntity())) return; // Paper - ignore hidden entities
          if (entity != null && this.player.isWithinEntityInteractionRange(entity, 3.0)) {
              ItemStack itemStack = entity.getPickResult();
              if (itemStack != null && !itemStack.isEmpty()) {
@@ -723,7 +750,7 @@
                  if (this.tickCount == 0) {
                      this.resetPosition();
                  }
-@@ -1127,13 +_,28 @@
+@@ -1127,13 +_,29 @@
          if (this.player.isPassenger()) {
              this.player.absSnapTo(this.player.getX(), this.player.getY(), this.player.getZ(), targetYRot, targetXRot);
              this.player.level().getChunkSource().move(this.player);
@@ -743,36 +770,35 @@
 +            double currDeltaX = targetX - start.x();
 +            double currDeltaY = targetY - start.y();
 +            double currDeltaZ = targetZ - start.z();
-+            movedDist = Math.max(movedDist, (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1);
++            double singleMoveDist = (currDeltaX * currDeltaX + currDeltaY * currDeltaY + currDeltaZ * currDeltaZ) - 1;
 +            double otherFieldX = targetX - this.lastGoodX;
 +            double otherFieldY = targetY - this.lastGoodY;
 +            double otherFieldZ = targetZ - this.lastGoodZ;
-+            movedDist = Math.max(movedDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++            singleMoveDist = Math.max(singleMoveDist, (otherFieldX * otherFieldX + otherFieldY * otherFieldY + otherFieldZ * otherFieldZ) - 1);
++            movedDist = Math.max(movedDist, singleMoveDist);
 +            // Paper end - fix large move vectors killing the server
              if (this.player.isSleeping()) {
                  if (movedDist > 1.0) {
                      this.teleport(this.player.getX(), this.player.getY(), this.player.getZ(), targetYRot, targetXRot);
-@@ -1144,32 +_,89 @@
+@@ -1144,32 +_,86 @@
                  if (level.tickRateManager().runsNormally()) {
                      this.receivedMovePacketCount++;
                      int deltaPackets = this.receivedMovePacketCount - this.knownMovePacketCount;
 -                    if (deltaPackets > 5) {
 +                    // CraftBukkit start - handle custom speeds and skipped ticks
 +                    this.allowedPlayerTicks += (System.currentTimeMillis() / 50) - this.lastTick;
-+                    this.allowedPlayerTicks = Math.max(this.allowedPlayerTicks, 1);
++                    this.allowedPlayerTicks = Math.clamp(this.allowedPlayerTicks, 1, 20); // Paper - limit saved up ticks
 +                    this.lastTick = (int) (System.currentTimeMillis() / 50);
 +
 +                    if (deltaPackets > Math.max(this.allowedPlayerTicks, 5)) {
 +                    // CraftBukkit end - handle custom speeds and skipped ticks
                          LOGGER.debug("{} is sending move packets too frequently ({} packets since last tick)", this.player.getPlainTextName(), deltaPackets);
-                         deltaPackets = 1;
-                     }
-+                    // CraftBukkit start - handle custom speeds and skipped ticks
-+                    if (startYRot != targetYRot | startXRot != targetXRot | movedDist > 0) {
-+                        this.allowedPlayerTicks -= 1;
-+                    } else {
-+                        this.allowedPlayerTicks = 20;
+-                        deltaPackets = 1;
+-                    }
++                        deltaPackets = Math.max(this.allowedPlayerTicks, 5); // Paper - don't refuse the entire burst
 +                    }
++                    // CraftBukkit start - handle custom speeds and skipped ticks
++                    this.allowedPlayerTicks -= 1; // Paper - don't refill without movement
 +                    double speed;
 +                    if (this.player.getAbilities().flying) {
 +                        speed = this.player.getAbilities().getFlyingSpeed() * 20f;
@@ -795,7 +821,8 @@
                      if (this.shouldCheckPlayerMovement(isFallFlying)) {
                          float metersPerTick = isFallFlying ? 300.0F : 100.0F;
 -                        if (movedDist - expectedDist > metersPerTick * deltaPackets) {
-+                        if (movedDist - expectedDist > Math.max(metersPerTick, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * (float) deltaPackets * speed))) { // CraftBukkit - moved to quickly multiplier
++                        final double maxDist = Math.max(metersPerTick, Mth.square(io.papermc.paper.configuration.GlobalConfiguration.get().anticheat.movedTooQuicklyMultiplier * speed)); // CraftBukkit - moved to quickly multiplier
++                        if (movedDist - expectedDist > Math.max(maxDist * deltaPackets, Mth.square(4.0 * deltaPackets)) || singleMoveDist - expectedDist > maxDist) { // Paper - don't scale single moves with saved up packets, allow for falling at terminal velocity
 +                            // Paper start - Add fail move event
 +                            io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.MOVED_TOO_QUICKLY,
 +                                targetX, targetY, targetZ, targetYRot, targetXRot, true);
@@ -1767,7 +1794,7 @@
      }
  
      public void sendDisguisedChatMessage(final Component content, final ChatType.Bound chatType) {
-@@ -1866,6 +_,17 @@
+@@ -1866,8 +_,20 @@
          return this.connection.getRemoteAddress();
      }
  
@@ -1784,8 +1811,11 @@
 +
      public void switchToConfig() {
          this.waitingForSwitchToConfig = true;
++        this.player.quitReason = org.bukkit.event.player.PlayerQuitEvent.QuitReason.RECONFIGURATION; // Paper - Add API for quit reason
          this.removePlayerFromWorld();
-@@ -1881,20 +_,27 @@
+         this.send(ClientboundStartConfigurationPacket.INSTANCE);
+         this.connection.setupOutboundProtocol(ConfigurationProtocols.CLIENTBOUND);
+@@ -1881,20 +_,28 @@
      @Override
      public void handleAttack(final ServerboundAttackPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
@@ -1800,6 +1830,7 @@
 +            }
 +            // Spigot end
              this.player.resetLastActionTime();
++            if (target != null && !this.player.getBukkitEntity().canSee(target.getBukkitEntity())) return; // Paper - ignore hidden entities
              if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
                  AABB targetBounds = target.getBoundingBox();
                  ItemStack mainHandItem = this.player.getMainHandItem();
@@ -1815,7 +1846,7 @@
                              LOGGER.warn("Player {} tried to attack an invalid entity", this.player.getPlainTextName());
                          } else if (mainHandItem.isItemEnabled(level.enabledFeatures())) {
                              if (!this.player.cannotAttackWithItem(mainHandItem, 5)) {
-@@ -1904,25 +_,88 @@
+@@ -1904,25 +_,89 @@
                      }
                  }
              }
@@ -1843,6 +1874,7 @@
 +            // Spigot end
              this.player.resetLastActionTime();
              this.player.setShiftKeyDown(packet.usingSecondaryAction());
++            if (target != null && !this.player.getBukkitEntity().canSee(target.getBukkitEntity())) return; // Paper - ignore hidden entities
              if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
                  AABB targetBounds = target.getBoundingBox();
 -                if (this.player.isWithinEntityInteractionRange(targetBounds, 3.0)) {
@@ -1918,9 +1950,11 @@
          }
      }
  
-@@ -1946,7 +_,7 @@
+@@ -1945,8 +_,9 @@
+             if (packet.spectateEntityId().isPresent()) {
                  ServerLevel level = this.player.level();
                  Entity target = level.getEntityOrPart(packet.spectateEntityId().getAsInt());
++                if (target != null && !this.player.getBukkitEntity().canSee(target.getBukkitEntity())) return; // Paper - ignore hidden entities
                  if (target != null && level.getWorldBorder().isWithinBounds(target.blockPosition())) {
 -                    if (this.player.isWithinEntityInteractionRange(target.getBoundingBox(), 3.0)) {
 +                    if (this.player.isWithinEntityInteractionRange(target.getBoundingBox(), io.papermc.paper.configuration.GlobalConfiguration.get().misc.clientInteractionLeniencyDistance.or(3.0))) { // Paper - configurable lenience
@@ -2301,7 +2335,7 @@
                  }
              }
          }
-@@ -2052,10 +_,18 @@
+@@ -2052,10 +_,19 @@
  
      @Override
      public void handlePlaceRecipe(final ServerboundPlaceRecipePacket packet) {
@@ -2314,6 +2348,7 @@
 +        }
 +        // Paper end - auto recipe limit
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
++        if (this.player.isImmobile()) return; // Paper - don't move items after death
          this.player.resetLastActionTime();
          if (!this.player.isSpectator() && this.player.containerMenu.containerId == packet.containerId()) {
 -            if (!this.player.containerMenu.stillValid(this.player)) {
@@ -2471,7 +2506,7 @@
              if (!(level.getBlockEntity(pos) instanceof SignBlockEntity sign)) {
                  return;
              }
-@@ -2146,14 +_,32 @@
+@@ -2146,16 +_,34 @@
      @Override
      public void handlePlayerAbilities(final ServerboundPlayerAbilitiesPacket packet) {
          PacketUtils.ensureRunningOnSameThread(packet, this, this.player.level());
@@ -2503,8 +2538,11 @@
          this.player.updateOptions(packet.information());
 +        this.connection.channel.attr(io.papermc.paper.adventure.PaperAdventure.LOCALE_ATTRIBUTE).set(net.kyori.adventure.translation.Translator.parseLocale(packet.information().language())); // Paper
          if (this.player.isModelPartShown(PlayerModelPart.HAT) != wasHatShown) {
-             this.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT, this.player));
+-            this.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT, this.player));
++            this.server.getPlayerList().broadcastAll(new ClientboundPlayerInfoUpdatePacket(ClientboundPlayerInfoUpdatePacket.Action.UPDATE_HAT, this.player), this.player); // Paper
          }
+     }
+ 
 @@ -2169,21 +_,21 @@
                  packet.difficulty().getDisplayName()
              );

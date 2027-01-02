@@ -8,6 +8,15 @@
  
      public static Codec<Component> flatRestrictedCodec(final int maxFlatSize) {
          return new Codec<Component>() {
+@@ -87,7 +_,7 @@
+         final Function<T, MapCodec<? extends T>> codecGetter,
+         final String typeFieldName
+     ) {
+-        MapCodec<T> compactCodec = new ComponentSerialization.FuzzyCodec<>(types.values(), codecGetter);
++        MapCodec<T> compactCodec = new ComponentSerialization.FuzzyCodec<>(types.values(), codecGetter, types::get); // Paper - Only decode separators once
+         MapCodec<T> discriminatorCodec = types.codec(Codec.STRING).dispatchMap(typeFieldName, codecGetter, c -> c);
+         MapCodec<T> contentsCodec = new ComponentSerialization.StrictEither<>(typeFieldName, discriminatorCodec, compactCodec);
+         return ExtraCodecs.orCompressed(contentsCodec, discriminatorCodec);
 @@ -105,6 +_,35 @@
                  )
                  .apply(i, MutableComponent::new)
@@ -44,3 +53,24 @@
          return Codec.either(Codec.either(Codec.STRING, ExtraCodecs.nonEmptyList(topSerializer.listOf())), fullCodec)
              .xmap(
                  specialOrComponent -> specialOrComponent.map(
+@@ -130,15 +_,19 @@
+     private static class FuzzyCodec<T> extends MapCodec<T> {
+         private final Collection<MapCodec<? extends T>> codecs;
+         private final Function<T, ? extends MapEncoder<? extends T>> encoderGetter;
++        private final Function<String, @org.jspecify.annotations.Nullable MapCodec<? extends T>> codecByType; // Paper - Only decode separators once
+ 
+-        public FuzzyCodec(final Collection<MapCodec<? extends T>> codecs, final Function<T, ? extends MapEncoder<? extends T>> encoderGetter) {
++        public FuzzyCodec(final Collection<MapCodec<? extends T>> codecs, final Function<T, ? extends MapEncoder<? extends T>> encoderGetter, final Function<String, @org.jspecify.annotations.Nullable MapCodec<? extends T>> codecByType) { // Paper - Only decode separators once
+             this.codecs = codecs;
+             this.encoderGetter = encoderGetter;
++            this.codecByType = codecByType; // Paper - Only decode separators once
+         }
+ 
+         @Override
+         public <S> DataResult<T> decode(final DynamicOps<S> ops, final MapLike<S> input) {
++            final MapCodec<? extends T> skipped = this.codecByType.apply(input.get("selector") != null ? "nbt" : "selector"); // Paper - Only decode separators once; both types have one
+             for (MapDecoder<? extends T> codec : this.codecs) {
++                if (codec == skipped) continue; // Paper - Only decode separators once
+                 DataResult<? extends T> result = codec.decode(ops, input);
+                 if (result.result().isPresent()) {
+                     return (DataResult<T>)result;

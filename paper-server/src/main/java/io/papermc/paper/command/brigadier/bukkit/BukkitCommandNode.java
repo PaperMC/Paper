@@ -8,7 +8,10 @@ import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import com.mojang.brigadier.tree.LiteralCommandNode;
+import io.papermc.paper.SparksFly;
+import io.papermc.paper.command.PaperCommand;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
+import io.papermc.paper.command.brigadier.Commands;
 import java.util.ArrayList;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -18,13 +21,16 @@ import org.bukkit.Location;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandException;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.defaults.ReloadCommand;
 
 import java.util.Arrays;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Predicate;
 import java.util.logging.Level;
 import org.bukkit.entity.Player;
 import org.bukkit.event.server.TabCompleteEvent;
+import org.spigotmc.RestartCommand;
 
 public class BukkitCommandNode extends LiteralCommandNode<CommandSourceStack> {
 
@@ -32,18 +38,24 @@ public class BukkitCommandNode extends LiteralCommandNode<CommandSourceStack> {
 
     private BukkitCommandNode(String literal, Command command, BukkitBrigCommand bukkitBrigCommand) {
         super(
-            literal, bukkitBrigCommand, source -> {
-                // If the source is null, assume it's true.
-                // As bukkit doesn't really map the command sender well in all cases
-                if (source instanceof net.minecraft.commands.CommandSourceStack commandSourceStack && commandSourceStack.source == CommandSource.NULL) {
-                    return true;
-                } else {
-                    return command.testPermissionSilent(source.getSender());
-                }
-            },
+            literal, bukkitBrigCommand, createRequirement(command),
             null, null, false
         );
         this.command = command;
+    }
+
+    private static Predicate<CommandSourceStack> createRequirement(final Command command) {
+        final Predicate<CommandSourceStack> requirement = source -> {
+            // If the source is null, assume it's true.
+            // As bukkit doesn't really map the command sender well in all cases
+            if (source instanceof net.minecraft.commands.CommandSourceStack commandSourceStack && commandSourceStack.source == CommandSource.NULL) {
+                return true;
+            } else {
+                return command.testPermissionSilent(source.getSender());
+            }
+        };
+        final boolean restricted = command instanceof RestartCommand || command instanceof ReloadCommand || command instanceof PaperCommand || command instanceof SparksFly.CommandImpl;
+        return restricted ? Commands.restricted(requirement) : requirement;
     }
 
     public static BukkitCommandNode of(String name, Command command) {

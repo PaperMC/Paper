@@ -1,0 +1,20 @@
+--- a/net/minecraft/server/commands/PardonIpCommand.java
++++ b/net/minecraft/server/commands/PardonIpCommand.java
+@@ -19,7 +_,7 @@
+     private static final SimpleCommandExceptionType ERROR_INVALID = new SimpleCommandExceptionType(Component.translatable("commands.pardonip.invalid"));
+     private static final SimpleCommandExceptionType ERROR_NOT_BANNED = new SimpleCommandExceptionType(Component.translatable("commands.pardonip.failed"));
+     public static final SuggestionProvider<CommandSourceStack> SUGGEST_BANNED_PLAYER = SuggestionProviders.serverOnly(
+-        (server, var1, builder) -> SuggestionContext.suggest(server.getPlayerList().getIpBans().getUserList(), builder)
++        (server, var1, builder) -> SuggestionContext.suggest(java.util.Arrays.stream(server.getPlayerList().getIpBans().getUserList()).map(com.mojang.brigadier.arguments.StringArgumentType::escapeIfRequired), builder) // Paper - Fix IPv6 bans
+     );
+ 
+     public static void register(final CommandDispatcher<CommandSourceStack> dispatcher) {
+@@ -27,7 +_,7 @@
+             Commands.literal("pardon-ip")
+                 .requires(Commands.hasPermission(CommandPermissionLevels.LEVEL_ADMINS))
+                 .then(
+-                    Commands.argument("target", StringArgument.word())
++                    Commands.argument("target", StringArgument.string()) // Paper - Fix IPv6 bans; allow quoted addresses
+                         .suggests(SUGGEST_BANNED_PLAYER)
+                         .executes(c -> unban(c.getSource(), StringArgument.getString(c, "target")))
+                 )

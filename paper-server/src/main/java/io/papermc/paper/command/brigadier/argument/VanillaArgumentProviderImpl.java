@@ -35,9 +35,11 @@ import io.papermc.paper.util.MCUtil;
 import java.lang.annotation.Native;
 import java.util.EnumSet;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.regex.Pattern;
 import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
@@ -57,6 +59,7 @@ import net.minecraft.commands.arguments.HexColorArgument;
 import net.minecraft.commands.arguments.IdentifierArgument;
 import net.minecraft.commands.arguments.MessageArgument;
 import net.minecraft.commands.arguments.ObjectiveCriteriaArgument;
+import net.minecraft.commands.arguments.PatternStringArgument;
 import net.minecraft.commands.arguments.RangeArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
@@ -389,6 +392,14 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
     @Override
     public ArgumentType<StructureRotation> templateRotation() {
         return this.wrap(TemplateRotationArgument.templateRotation(), mirror -> StructureRotation.valueOf(mirror.name()));
+    }
+
+    @Override
+    public ArgumentType<String> pattern(final Pattern pattern, final @Nullable Component errorMessage) {
+        return this.wrap(new PatternStringArgument(
+            pattern,
+            Optional.ofNullable(errorMessage).map(PaperAdventure::asVanilla)
+        ).toBrigadier());
     }
 
     @Override

@@ -20,7 +20,7 @@
      protected static boolean canNodeRun(final CommandNode<? extends PermissionSetSupplier> node, final PermissionSetSupplier context) {
          if (node instanceof RootCommandNode) {
              return true;
-@@ -40,17 +_,45 @@
+@@ -40,17 +_,53 @@
              Predicate<? extends PermissionSetSupplier> requirement = node.getRequirement();
              if (requirement instanceof PermissionProviderCheck<?> check) {
                  return check.test(context);
@@ -46,6 +46,13 @@
 +    interface LegacyCommandSourceStackBasedRequirement<T extends PermissionSetSupplier> extends Predicate<T> {
 +
 +    }
++
++    record RestrictedRequirement<T extends PermissionSetSupplier>(Predicate<T> requirement, @Override boolean restricted) implements LegacyCommandSourceStackBasedRequirement<T>, SuggestionBox.RestrictedMarker {
++        @Override
++        public boolean test(final T context) {
++            return this.requirement.test(context);
++        }
++    }
 +    // Paper end - brigadier API - convert non-tightened suggestion providers using legacy command source stack
 +
      protected static <T extends PermissionSetSupplier> Predicate<T> convertNodePermissionCheck(final Predicate<? extends PermissionSetSupplier> original) {
@@ -61,7 +68,8 @@
 +        } else if (true) {
 +            // We will *assume* that any other permission requirement  is an API provider using command source stack.
 +            // This is technically not guaranteed, but requirement predicates have no other known subtypes so we have to guess.
-+            return (LegacyCommandSourceStackBasedRequirement<T>) t -> ((java.util.function.Predicate) original).test(t.legacyCommandSourceStack());
++            final LegacyCommandSourceStackBasedRequirement<T> converted = t -> ((java.util.function.Predicate) original).test(t.legacyCommandSourceStack());
++            return original instanceof final SuggestionBox.RestrictedMarker marker ? new RestrictedRequirement<>(converted, marker.restricted()) : converted;
 +        // Paper end - brigadier API - convert non-tightened suggestion providers using legacy command source stack
          } else {
              throw new UnsupportedOperationException("Unsupported predicate: " + original + ", use PermissionProviderCheck instead");

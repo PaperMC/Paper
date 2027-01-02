@@ -4,22 +4,32 @@ import com.mojang.datafixers.util.Pair;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
+import io.netty.buffer.ByteBuf;
 import io.papermc.paper.configuration.GlobalConfiguration;
 import io.papermc.paper.util.SafeAutoClosable;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.UnaryOperator;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.Connection;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.Packet;
 import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.Bees;
 import net.minecraft.world.item.component.BundleContents;
 import net.minecraft.world.item.component.ChargedProjectiles;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.component.WritableBookContent;
+import net.minecraft.world.item.component.WrittenBookContent;
+import net.minecraft.world.level.block.entity.BeehiveBlockEntity;
 import org.checkerframework.checker.nullness.qual.NonNull;
 import org.spongepowered.configurate.objectmapping.ConfigSerializable;
 
@@ -32,6 +42,12 @@ public final class OversizedItemComponentSanitizer {
     public static final Codec<ChargedProjectiles> CHARGED_PROJECTILES = codec(ChargedProjectiles.CODEC, OversizedItemComponentSanitizer::sanitizeChargedProjectiles);
     public static final StreamCodec<RegistryFriendlyByteBuf, ItemContainerContents> CONTAINER_STREAM = codec(ItemContainerContents.STREAM_CODEC, OversizedItemComponentSanitizer::sanitizeItemContainerContents);
     public static final Codec<ItemContainerContents> CONTAINER = codec(ItemContainerContents.CODEC, OversizedItemComponentSanitizer::sanitizeItemContainerContents);
+    public static final StreamCodec<RegistryFriendlyByteBuf, WrittenBookContent> WRITTEN_BOOK_CONTENT_STREAM = codec(WrittenBookContent.STREAM_CODEC, OversizedItemComponentSanitizer::sanitizeWrittenBookContent);
+    public static final Codec<WrittenBookContent> WRITTEN_BOOK_CONTENT = codec(WrittenBookContent.CODEC, OversizedItemComponentSanitizer::sanitizeWrittenBookContent);
+    public static final StreamCodec<ByteBuf, WritableBookContent> WRITABLE_BOOK_CONTENT_STREAM = codec(WritableBookContent.STREAM_CODEC, OversizedItemComponentSanitizer::sanitizeWritableBookContent);
+    public static final Codec<WritableBookContent> WRITABLE_BOOK_CONTENT = codec(WritableBookContent.CODEC, OversizedItemComponentSanitizer::sanitizeWritableBookContent);
+    public static final StreamCodec<RegistryFriendlyByteBuf, Bees> BEES_STREAM = codec(Bees.STREAM_CODEC, OversizedItemComponentSanitizer::sanitizeBees);
+    public static final Codec<Bees> BEES = codec(Bees.CODEC, OversizedItemComponentSanitizer::sanitizeBees);
     public static final Codec<BundleContents> BUNDLE_CONTENTS = new BundleContentsCodec();
     static class BundleContentsCodec implements Codec<BundleContents>, ObfuscationDependantCodec {
 
@@ -98,6 +114,42 @@ public final class OversizedItemComponentSanitizer {
             return contents;
         }
         return ItemContainerContents.EMPTY;
+    }
+
+    private static WrittenBookContent sanitizeWrittenBookContent(final WrittenBookContent content) {
+        if (GlobalConfiguration.get().unsupportedSettings.oversizedItemComponentSanitizer.dontSanitize().contains(DataComponents.WRITTEN_BOOK_CONTENT)) {
+            return content;
+        }
+        return content.withReplacedPages(List.of());
+    }
+
+    private static WritableBookContent sanitizeWritableBookContent(final WritableBookContent content) {
+        if (GlobalConfiguration.get().unsupportedSettings.oversizedItemComponentSanitizer.dontSanitize().contains(DataComponents.WRITABLE_BOOK_CONTENT)) {
+            return content;
+        }
+        return content.withReplacedPages(List.of());
+    }
+
+    // The client only needs the number of bees, their data contains coordinates
+    private static Bees sanitizeBees(final Bees bees) {
+        if (GlobalConfiguration.get().unsupportedSettings.oversizedItemComponentSanitizer.dontSanitize().contains(DataComponents.BEES)) {
+            return bees;
+        }
+        return new Bees(Collections.nCopies(bees.bees().size(), BeehiveBlockEntity.Occupant.create(0)));
+    }
+
+    /**
+     * Resends an item that is too large for its owner without its contents.
+     *
+     * @return false if there is nothing to strip
+     */
+    public static boolean resendWithoutContents(final Connection connection, final ItemStack itemStack, final Function<ItemStack, Packet<?>> packet) {
+        final ItemStack stripped = itemStack.copy();
+        if (stripped.remove(DataComponents.CONTAINER) == null & stripped.remove(DataComponents.BUNDLE_CONTENTS) == null) {
+            return false;
+        }
+        connection.send(packet.apply(stripped));
+        return true;
     }
 
     // Although bundles no longer change their size based on fullness, fullness is exposed in item models.

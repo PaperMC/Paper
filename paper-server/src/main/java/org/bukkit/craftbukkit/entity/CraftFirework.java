@@ -32,7 +32,7 @@ public class CraftFirework extends CraftProjectile implements Firework {
 
     @Override
     public void setFireworkMeta(FireworkMeta meta) {
-        final ItemStack item = this.getHandle().getItem();
+        final ItemStack item = this.getHandle().getItem().copy();
         CraftItemStack.applyMetaToItem(item, meta);
 
         this.getHandle().getEntityData().set(FireworkRocketEntity.DATA_ID_FIREWORKS_ITEM, item);
