@@ -14,6 +14,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.BiConsumer;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.StreamSupport;
@@ -56,6 +57,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.scores.TeamColor;
+import org.apache.commons.lang3.mutable.MutableInt;
 import org.bukkit.craftbukkit.CraftRegistry;
 import org.intellij.lang.annotations.Subst;
 import org.jetbrains.annotations.Contract;
@@ -66,51 +68,15 @@ import static java.util.Objects.requireNonNull;
 
 public final class PaperAdventure {
     private static final Pattern LOCALIZATION_PATTERN = Pattern.compile("%(?:(\\d+)\\$)?s");
+    private static final int MAX_TRANSLATED_PARTS = 512;
+    private static final ScopedValue<MutableInt> TRANSLATED_PARTS = ScopedValue.newInstance();
     public static final ComponentFlattener FLATTENER = ComponentFlattener.basic().toBuilder()
         .complexMapper(TranslatableComponent.class, (translatable, consumer) -> {
-            final Language language = Language.getInstance();
-            final @Nullable String fallback = translatable.fallback();
-            if (!language.has(translatable.key()) && (fallback == null || !language.has(fallback))) {
-                if (GlobalTranslator.translator().canTranslate(translatable.key(), Locale.US)) {
-                    consumer.accept(GlobalTranslator.render(translatable, Locale.US));
-                    return;
-                }
-            }
-            final @NotNull String translated = Language.getInstance().getOrDefault(translatable.key(), fallback != null ? fallback : translatable.key());
-
-            final Matcher matcher = LOCALIZATION_PATTERN.matcher(translated);
-            final List<TranslationArgument> args = translatable.arguments();
-            int argPosition = 0;
-            int lastIdx = 0;
-            while (matcher.find()) {
-                // append prior
-                if (lastIdx < matcher.start()) {
-                    consumer.accept(Component.text(translated.substring(lastIdx, matcher.start())));
-                }
-                lastIdx = matcher.end();
-
-                final @Nullable String argIdx = matcher.group(1);
-                // calculate argument position
-                if (argIdx != null) {
-                    try {
-                        final int idx = Integer.parseInt(argIdx) - 1;
-                        if (idx < args.size()) {
-                            consumer.accept(args.get(idx).asComponent());
-                        }
-                    } catch (final NumberFormatException ex) {
-                        // ignore, drop the format placeholder
-                    }
-                } else {
-                    final int idx = argPosition++;
-                    if (idx < args.size()) {
-                        consumer.accept(args.get(idx).asComponent());
-                    }
-                }
-            }
-
-            // append tail
-            if (lastIdx < translated.length()) {
-                consumer.accept(Component.text(translated.substring(lastIdx)));
+            // Share the count with nested translations, they can expand exponentially
+            if (TRANSLATED_PARTS.isBound()) {
+                flattenTranslatable(translatable, consumer);
+            } else {
+                ScopedValue.where(TRANSLATED_PARTS, new MutableInt()).run(() -> flattenTranslatable(translatable, consumer));
             }
         })
         .build();
@@ -131,6 +97,58 @@ public final class PaperAdventure {
     public static final ComponentSerializer<Component, Component, net.minecraft.network.chat.Component> WRAPPER_AWARE_SERIALIZER = new WrapperAwareSerializer(() -> CraftRegistry.getMinecraftRegistry().createSerializationContext(JavaOps.INSTANCE));
 
     private PaperAdventure() {
+    }
+
+    private static void flattenTranslatable(final TranslatableComponent translatable, final Consumer<Component> consumer) {
+        final Language language = Language.getInstance();
+        final @Nullable String fallback = translatable.fallback();
+        if (!language.has(translatable.key()) && (fallback == null || !language.has(fallback))) {
+            if (GlobalTranslator.translator().canTranslate(translatable.key(), Locale.US)) {
+                consumer.accept(GlobalTranslator.render(translatable, Locale.US));
+                return;
+            }
+        }
+        final @NotNull String translated = Language.getInstance().getOrDefault(translatable.key(), fallback != null ? fallback : translatable.key());
+
+        final Matcher matcher = LOCALIZATION_PATTERN.matcher(translated);
+        final List<TranslationArgument> args = translatable.arguments();
+        int argPosition = 0;
+        int lastIdx = 0;
+        while (matcher.find()) {
+            if (TRANSLATED_PARTS.get().getAndIncrement() >= MAX_TRANSLATED_PARTS) {
+                consumer.accept(Component.text("..."));
+                return;
+            }
+
+            // append prior
+            if (lastIdx < matcher.start()) {
+                consumer.accept(Component.text(translated.substring(lastIdx, matcher.start())));
+            }
+            lastIdx = matcher.end();
+
+            final @Nullable String argIdx = matcher.group(1);
+            // calculate argument position
+            if (argIdx != null) {
+                try {
+                    final int idx = Integer.parseInt(argIdx) - 1;
+                    if (idx < args.size()) {
+                        consumer.accept(args.get(idx).asComponent());
+                    }
+                } catch (final NumberFormatException ex) {
+                    // ignore, drop the format placeholder
+                }
+            } else {
+                final int idx = argPosition++;
+                if (idx < args.size()) {
+                    consumer.accept(args.get(idx).asComponent());
+                }
+            }
+        }
+
+        // append tail
+        if (lastIdx < translated.length()) {
+            consumer.accept(Component.text(translated.substring(lastIdx)));
+        }
     }
 
     // Key
