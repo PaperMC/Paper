@@ -7364,10 +7364,10 @@ index 0000000000000000000000000000000000000000..78659864651362de4fc104cbeb3e2e9a
 +}
 diff --git a/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
 new file mode 100644
-index 0000000000000000000000000000000000000000..4b9b5b4cb02f28978a907cc8dc5ea612e7f077bf
+index 0000000000000000000000000000000000000000..fa35bb5bd3e852e955897d3f02c570a873955e3e
 --- /dev/null
 +++ b/ca/spottedleaf/moonrise/patches/chunk_system/scheduling/ChunkHolderManager.java
-@@ -0,0 +1,1634 @@
+@@ -0,0 +1,1662 @@
 +package ca.spottedleaf.moonrise.patches.chunk_system.scheduling;
 +
 +import ca.spottedleaf.common.util.DecimalFormats;
@@ -7563,6 +7563,30 @@ index 0000000000000000000000000000000000000000..4b9b5b4cb02f28978a907cc8dc5ea612
 +        };
 +    }
 +
++    private boolean removingWorld;
++
++    // Unlike a shutdown, removing a world at runtime has to tell plugins that its chunks and entities go away.
++    // Called before the final save, so that changes made by the listeners are still written.
++    public void prepareWorldRemoval() {
++        TickThread.ensureTickThread("Removing world off-main");
++        this.removingWorld = true;
++        for (final NewChunkHolder holder : this.getChunkHolders()) {
++            if (holder.getCurrentChunk() instanceof LevelChunk levelChunk && levelChunk.isLoadedTicketLevel()) {
++                levelChunk.unloadCallback();
++            }
++        }
++    }
++
++    // after the save: entities that are removed first would be missing from it
++    private void removeEntities() {
++        for (final NewChunkHolder holder : this.getChunkHolders()) {
++            final ChunkEntitySlices entities = holder.getEntityChunk();
++            if (entities != null) {
++                entities.unload();
++            }
++        }
++    }
++
 +    public void close(final boolean save, final boolean halt) {
 +        TickThread.ensureTickThread("Closing world off-main");
 +        if (halt) {
@@ -7576,6 +7600,10 @@ index 0000000000000000000000000000000000000000..4b9b5b4cb02f28978a907cc8dc5ea612
 +
 +        if (save) {
 +            this.saveAllChunks(true, true, true, false);
++        }
++
++        if (this.removingWorld) {
++            this.removeEntities();
 +        }
 +
 +        MoonriseRegionFileIO.flush(this.world);
@@ -36576,7 +36604,7 @@ index 5a702ce6cc9e0ab1a39a3f033ae0da7be75147bb..a1ffcd6dd68825f94b2f3768e3dd9dba
      public @Nullable BlockEntity getBlockEntity(final BlockPos pos) {
          return this.wrapped.getBlockEntity(pos);
 diff --git a/net/minecraft/world/level/chunk/LevelChunk.java b/net/minecraft/world/level/chunk/LevelChunk.java
-index 9e8bbfcd90814e7590d69fb1a2fbb2a347a92915..b6eec82cb9d85cd8ed7acc5c3f12ab6c80416015 100644
+index 9e8bbfcd90814e7590d69fb1a2fbb2a347a92915..f0f88561ce7eb08608a5c254cb73cb8ba622d795 100644
 --- a/net/minecraft/world/level/chunk/LevelChunk.java
 +++ b/net/minecraft/world/level/chunk/LevelChunk.java
 @@ -61,7 +61,7 @@ import net.minecraft.world.ticks.TickContainerAccess;
@@ -36698,9 +36726,14 @@ index 9e8bbfcd90814e7590d69fb1a2fbb2a347a92915..b6eec82cb9d85cd8ed7acc5c3f12ab6c
  
              if (this.needsDecoration) {
                  this.needsDecoration = false;
-@@ -603,13 +655,15 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -602,14 +654,20 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+         }
      }
  
++    public boolean isLoadedTicketLevel() {
++        return this.loadedTicketLevel;
++    }
++
      public void unloadCallback() {
 +        if (!this.loadedTicketLevel) { LOGGER.error("Double calling chunk unload!", new Throwable()); } // Paper
          org.bukkit.Server server = this.level.getCraftServer();
@@ -36716,7 +36749,7 @@ index 9e8bbfcd90814e7590d69fb1a2fbb2a347a92915..b6eec82cb9d85cd8ed7acc5c3f12ab6c
          // Paper start
          this.loadedTicketLevel = false;
          // Paper end
-@@ -617,8 +671,31 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -617,8 +675,31 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
      @Override
      public boolean isUnsaved() {
@@ -36749,7 +36782,7 @@ index 9e8bbfcd90814e7590d69fb1a2fbb2a347a92915..b6eec82cb9d85cd8ed7acc5c3f12ab6c
      // CraftBukkit end
  
      public boolean isEmpty() {
-@@ -699,6 +776,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
+@@ -699,6 +780,7 @@ public class LevelChunk extends ChunkAccess implements DebugValueSource {
  
          this.pendingBlockEntities.clear();
          this.upgradeData.upgrade(this);
