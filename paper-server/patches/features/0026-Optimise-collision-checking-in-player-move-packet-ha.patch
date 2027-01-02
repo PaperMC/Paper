@@ -6,10 +6,10 @@ Subject: [PATCH] Optimise collision checking in player move packet handling
 Move collision logic to just the hasNewCollision call instead of getCubes + hasNewCollision
 
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109b528bc72 100644
+index 25fd68e1a9f3bb4bf3c8965789340e3712eb4820..3c631507dbba8576709cc1cad71bd8a53e22819b 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -650,6 +650,7 @@ public class ServerGamePacketListenerImpl
+@@ -646,6 +646,7 @@ public class ServerGamePacketListenerImpl
                  }
  
                  vehicle.move(MoverType.PLAYER, new Vec3(xDist, yDist, zDist));
@@ -17,7 +17,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
                  double oyDist = yDist;
                  xDist = targetX - vehicle.getX();
                  yDist = targetY - vehicle.getY();
-@@ -665,7 +666,17 @@ public class ServerGamePacketListenerImpl
+@@ -661,7 +662,17 @@ public class ServerGamePacketListenerImpl
                      LOGGER.warn("{} (vehicle of {}) moved wrongly! {}", vehicle.getPlainTextName(), this.player.getPlainTextName(), Math.sqrt(movedDist));
                  }
  
@@ -36,7 +36,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
                      vehicle.absSnapTo(oldX, oldY, oldZ, targetYRot, targetXRot);
                      this.send(ClientboundMoveVehiclePacket.fromEntity(vehicle));
                      vehicle.removeLatestMovementRecording();
-@@ -752,8 +763,32 @@ public class ServerGamePacketListenerImpl
+@@ -748,8 +759,32 @@ public class ServerGamePacketListenerImpl
      }
  
      private boolean noBlocksAround(final Entity entity) {
@@ -71,7 +71,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
      }
  
      @Override
-@@ -1584,7 +1619,7 @@ public class ServerGamePacketListenerImpl
+@@ -1576,7 +1611,7 @@ public class ServerGamePacketListenerImpl
                      }
                  }
  
@@ -80,7 +80,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
                  xDist = targetX - this.lastGoodX; // Paper - diff on change, used for checking large move vectors above
                  yDist = targetY - this.lastGoodY; // Paper - diff on change, used for checking large move vectors above
                  zDist = targetZ - this.lastGoodZ; // Paper - diff on change, used for checking large move vectors above
-@@ -1614,6 +1649,7 @@ public class ServerGamePacketListenerImpl
+@@ -1606,6 +1641,7 @@ public class ServerGamePacketListenerImpl
  
                  this.player.move(MoverType.PLAYER, new Vec3(xDist, yDist, zDist));
                  this.player.onGround = isOnGround; // CraftBukkit - SPIGOT-5810, SPIGOT-5835, SPIGOT-6828: reset by this.player.move
@@ -88,7 +88,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
                  // Paper start - prevent position desync
                  if (this.awaitingPositionFromClient != null) {
                      return; // ... thanks Mojang for letting move calls teleport across dimensions.
-@@ -1647,7 +1683,17 @@ public class ServerGamePacketListenerImpl
+@@ -1639,7 +1675,17 @@ public class ServerGamePacketListenerImpl
                  }
  
                  // Paper start - Add fail move event
@@ -107,7 +107,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
                  if (!allowMovement) {
                      io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.CLIPPED_INTO_BLOCK,
                          targetX, targetY, targetZ, targetYRot, targetXRot, false);
-@@ -1795,7 +1841,7 @@ public class ServerGamePacketListenerImpl
+@@ -1787,7 +1833,7 @@ public class ServerGamePacketListenerImpl
  
      private boolean updateAwaitingTeleport() {
          if (this.awaitingPositionFromClient != null) {
@@ -116,7 +116,7 @@ index 4746b31da9b7bcfbf7c40d1908d7f350364da329..17f4d95a0eb8dc90d4635a2b19c7c109
                  this.awaitingTeleportTime = this.tickCount;
                  this.teleport(
                      this.awaitingPositionFromClient.x,
-@@ -1814,6 +1860,36 @@ public class ServerGamePacketListenerImpl
+@@ -1806,6 +1852,36 @@ public class ServerGamePacketListenerImpl
          }
      }
  
