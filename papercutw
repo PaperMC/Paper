@@ -1,0 +1,80 @@
+#!/bin/sh
+# Runs the version of papercut in papercut/wrapper/papercut-wrapper.properties, and downloads it the first time.
+# To try your own build of papercut, set PAPERCUT_BINARY to it, or binary in
+# papercut-wrapper.local.properties next to that file.
+set -eu
+
+here=$(dirname "$0")
+local=papercut/wrapper/papercut-wrapper.local.properties
+cr=$(printf '\r') # Git and editors on Windows can add these
+
+if [ -n "${PAPERCUT_BINARY:-}" ]; then
+    echo "papercutw: using $PAPERCUT_BINARY from PAPERCUT_BINARY" >&2
+    exec "$PAPERCUT_BINARY" "$@"
+fi
+
+if [ -f "$here/$local" ]; then
+    binary=
+    while IFS='=' read -r key value || [ -n "$key" ]; do
+        case $key in binary) binary=${value%"$cr"} ;; esac
+    done < "$here/$local"
+    case $binary in
+        "") echo "papercutw: $local has no binary" >&2; exit 1 ;;
+        /* | [A-Za-z]:*) ;;
+        *) binary=$here/$binary ;;
+    esac
+    echo "papercutw: using $binary from $local" >&2
+    exec "$binary" "$@"
+fi
+
+case "$(uname -s) $(uname -m)" in
+    "Linux x86_64") platform=linux-x86_64 ;;
+    "Linux aarch64") platform=linux-arm64 ;;
+    "Darwin arm64") platform=macos-arm64 ;;
+    MINGW*" x86_64" | MSYS*" x86_64") platform=windows-x86_64 ;;
+    *) echo "papercutw: there's no papercut for $(uname -s) $(uname -m)" >&2; exit 1 ;;
+esac
+
+while IFS='=' read -r key value; do
+    value=${value%"$cr"}
+    case $key in
+        version) version=$value ;;
+        repository) repository=$value ;;
+        "sha256.$platform") sha256=$value ;;
+    esac
+done < "$here/papercut/wrapper/papercut-wrapper.properties"
+
+case $platform in windows-*) program=papercut.exe ;; *) program=papercut ;; esac
+
+# The same store papercut uses. XDG_CACHE_HOME only counts if it's a full path, and never on Windows.
+store=${PAPERCUT_STORE:-}
+if [ -z "$store" ]; then
+    case "$platform ${XDG_CACHE_HOME:-}" in
+        windows-*) cache=${LOCALAPPDATA:-} home=${USERPROFILE:-${HOME:-}} ;;
+        *" /"*) cache=$XDG_CACHE_HOME home='' ;;
+        *) cache='' home=${HOME:-} ;;
+    esac
+    if [ -z "$cache$home" ]; then
+        echo "papercutw: there's no home folder, so there's no place for the store. Set PAPERCUT_STORE" >&2
+        exit 1
+    fi
+    store=${cache:-$home/.cache}/papercut
+fi
+folder=$store/bin/$version-$sha256
+if [ ! -x "$folder/$program" ]; then
+    echo "Downloading papercut $version" >&2
+    mkdir -p "$folder"
+    download="$folder/download-$$"
+    trap 'rm -f "$download"' EXIT
+    # A build of a snapshot, such as 1.0-20261226.120000-3, is in the snapshot's folder.
+    case $version in *-*-*) path=${version%-*-*}-SNAPSHOT ;; *) path=$version ;; esac
+    curl -fsSL --retry 3 -o "$download" "$repository/io/papermc/papercut/$path/papercut-$version-$platform.bin"
+    if command -v sha256sum > /dev/null; then actual=$(sha256sum < "$download"); else actual=$(shasum -a 256 < "$download"); fi
+    if [ "${actual%% *}" != "$sha256" ]; then
+        echo "papercutw: papercut $version for $platform doesn't have the expected hash" >&2
+        exit 1
+    fi
+    chmod +x "$download"
+    mv -f "$download" "$folder/$program"
+fi
+exec "$folder/$program" "$@"

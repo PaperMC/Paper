@@ -1,0 +1,421 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "papercut.json",
+  "description": "The settings of a project that uses papercut.",
+  "type": "object",
+  "properties": {
+    "$schema": {
+      "description": "Where editors find this schema.",
+      "type": "string"
+    },
+    "name": {
+      "description": "The project's name, for messages and commits.",
+      "type": "string"
+    },
+    "upstream": {
+      "description": "The project this one forks: a commit in a Git repository, or a local folder. Minecraft's version, mache and the patched libraries come from it.",
+      "type": "object",
+      "properties": {
+        "name": {
+          "description": "The upstream's name.",
+          "type": "string"
+        },
+        "git": {
+          "description": "The URL of its Git repository.",
+          "type": "string"
+        },
+        "commit": {
+          "description": "The full hash of the commit to use.",
+          "type": "string",
+          "pattern": "^[0-9a-f]{40}$"
+        },
+        "path": {
+          "description": "A folder with the upstream in it, used as it is right now.",
+          "type": "string"
+        },
+        "allowDifferentPapercut": {
+          "description": "Only warn when an upstream uses another version of papercut. That's unsupported. Default: `false`.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "name"
+      ],
+      "oneOf": [
+        {
+          "required": [
+            "git",
+            "commit"
+          ]
+        },
+        {
+          "required": [
+            "path"
+          ]
+        }
+      ]
+    },
+    "downloads": {
+      "description": "How to get files. Only the project you're in decides this.",
+      "type": "object",
+      "properties": {
+        "repositories": {
+          "description": "The Maven repositories for mache, its tools, JST and patched libraries, in order. `mavenLocal` is the local one.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "minItems": 1
+        },
+        "cacheChangingModulesFor": {
+          "description": "How long to use a snapshot from a remote repository before looking for a newer one, like Gradle's setting with this name. Default: 24 hours.",
+          "type": "array",
+          "items": [
+            {
+              "type": "integer",
+              "minimum": 0
+            },
+            {
+              "enum": [
+                "seconds",
+                "minutes",
+                "hours",
+                "days"
+              ]
+            }
+          ],
+          "minItems": 2,
+          "maxItems": 2,
+          "examples": [
+            [
+              10,
+              "minutes"
+            ]
+          ],
+          "additionalItems": false
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "repositories"
+      ]
+    },
+    "roulette": {
+      "description": "The patch roulette server, for all of this project's patches. Not for mache.",
+      "type": "string",
+      "format": "uri"
+    },
+    "patchDefaults": {
+      "description": "For all of this project's patch sets that don't have their own.",
+      "type": "object",
+      "properties": {
+        "gitFilePatches": {
+          "description": "Write file patches in Git's format and apply them with 3-way merges. Default: `false`.",
+          "type": "boolean"
+        },
+        "filterFeaturePatches": {
+          "description": "When rebuilding, leave a feature patch alone if only its blob hashes changed. Default: `true`.",
+          "type": "boolean"
+        }
+      },
+      "additionalProperties": false
+    },
+    "minecraft": {
+      "description": "Minecraft's own sources and resources.",
+      "type": "object",
+      "properties": {
+        "side": {
+          "description": "Which Minecraft to use. The client has the whole server in it. A fork can leave this out to use its upstream's.",
+          "enum": [
+            "server",
+            "client"
+          ]
+        },
+        "mache": {
+          "description": "Where mache comes from. It also sets the Minecraft version.",
+          "anyOf": [
+            {
+              "description": "The Maven coordinates of a published one, like `io.papermc:mache:26.4.1+build.1`.",
+              "type": "string",
+              "pattern": "^[^:@]+:[^:@]+:[^:@]+$"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "A folder with mache in it, like `../mache/versions/26.4.1`.",
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "required": [
+                "path"
+              ]
+            }
+          ]
+        },
+        "version": {
+          "description": "The Minecraft version. Only for mache itself.",
+          "type": "string"
+        },
+        "manifestUrl": {
+          "description": "Mojang's list of versions, or another one in the same format. Only for mache itself.",
+          "type": "string",
+          "format": "uri"
+        },
+        "codebook": {
+          "description": "The Maven coordinates of codebook. Only for mache itself.",
+          "type": "string"
+        },
+        "codebookArgs": {
+          "description": "The arguments for codebook. Only for mache itself.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "constants": {
+          "description": "The Maven coordinates of the names for constants. Only for mache itself.",
+          "type": "string"
+        },
+        "decompiler": {
+          "description": "The Maven coordinates of the decompiler. Only for mache itself.",
+          "type": "string"
+        },
+        "decompilerArgs": {
+          "description": "The arguments for the decompiler. Only for mache itself.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "dependencies": {
+          "description": "Libraries on top of Minecraft's own, as Maven coordinates. Only for mache itself.",
+          "type": "object",
+          "properties": {
+            "compileOnly": {
+              "description": "Only needed to compile.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "implementation": {
+              "description": "Needed to compile and run.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "runtimeOnly": {
+              "description": "Only needed to run.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          "additionalProperties": false
+        },
+        "patches": {
+          "description": "The patches for Minecraft.",
+          "anyOf": [
+            {
+              "description": "The folder with `sources`, `resources`, `features` in it.",
+              "type": "string"
+            },
+            {
+              "type": "object",
+              "properties": {
+                "path": {
+                  "description": "The folder with the usual folders in it. Any of them can also be set by itself.",
+                  "type": "string"
+                },
+                "sources": {
+                  "description": "Patches for the Java sources. Default: `sources` in `path`.",
+                  "type": "string"
+                },
+                "resources": {
+                  "description": "Patches for the resources. Default: `resources` in `path`. Not for mache.",
+                  "type": "string"
+                },
+                "features": {
+                  "description": "Feature patches, which are whole commits on top of the file patches. Default: `features` in `path`. Not for mache.",
+                  "type": "string"
+                },
+                "rejects": {
+                  "description": "Where hunks that don't fit go. Default: `rejected` in `path`, or next to the patches.",
+                  "type": "string"
+                },
+                "gitFilePatches": {
+                  "description": "Write file patches in Git's format and apply them with 3-way merges. Default: `false`.",
+                  "type": "boolean"
+                },
+                "filterFeaturePatches": {
+                  "description": "When rebuilding, leave a feature patch alone if only its blob hashes changed. Default: `true`.",
+                  "type": "boolean"
+                }
+              },
+              "additionalProperties": false,
+              "anyOf": [
+                {
+                  "required": [
+                    "path"
+                  ]
+                },
+                {
+                  "required": [
+                    "sources"
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        "output": {
+          "description": "Where the source goes, in a `java` and a `resources` folder.",
+          "type": "string"
+        },
+        "accessTransformers": {
+          "description": "The access transformer file.",
+          "type": "string"
+        },
+        "imports": {
+          "description": "A file that lists library files to import even though no patch touches them.",
+          "type": "string"
+        },
+        "patchedLibraries": {
+          "description": "Every library with patched files, as Maven coordinates. The build fails if one isn't used at that version.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "additionalProperties": false,
+      "required": [
+        "patches",
+        "output"
+      ]
+    },
+    "upstreamDirs": {
+      "description": "Folders of the upstream, with patches applied to them.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "The folder in the upstream.",
+            "type": "string"
+          },
+          "exclude": {
+            "description": "Files and folders to leave out.",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "patches": {
+            "description": "The patches for this folder.",
+            "anyOf": [
+              {
+                "description": "The folder with `files`, `features` in it.",
+                "type": "string"
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "path": {
+                    "description": "The folder with the usual folders in it. Any of them can also be set by itself.",
+                    "type": "string"
+                  },
+                  "files": {
+                    "description": "Patches for single files. Default: `files` in `path`.",
+                    "type": "string"
+                  },
+                  "features": {
+                    "description": "Feature patches, which are whole commits on top of the file patches. Default: `features` in `path`.",
+                    "type": "string"
+                  },
+                  "rejects": {
+                    "description": "Where hunks that don't fit go. Default: `rejected` in `path`, or next to the patches.",
+                    "type": "string"
+                  },
+                  "gitFilePatches": {
+                    "description": "Write file patches in Git's format and apply them with 3-way merges. Default: `false`.",
+                    "type": "boolean"
+                  },
+                  "filterFeaturePatches": {
+                    "description": "When rebuilding, leave a feature patch alone if only its blob hashes changed. Default: `true`.",
+                    "type": "boolean"
+                  }
+                },
+                "additionalProperties": false,
+                "anyOf": [
+                  {
+                    "required": [
+                      "path"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "files"
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          "output": {
+            "description": "Where the patched folder goes.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "patches",
+          "output"
+        ]
+      }
+    },
+    "upstreamFiles": {
+      "description": "Single files of the upstream, with one patch each.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "from": {
+            "description": "The file in the upstream.",
+            "type": "string"
+          },
+          "patch": {
+            "description": "The patch for it.",
+            "type": "string"
+          },
+          "output": {
+            "description": "Where the patched file goes.",
+            "type": "string"
+          }
+        },
+        "additionalProperties": false,
+        "required": [
+          "from",
+          "patch",
+          "output"
+        ]
+      }
+    },
+    "updatingFrom": {
+      "description": "The project's own last commit before an update to a new Minecraft version or upstream. Merges get the old files from it. Only set it during the update.",
+      "type": "string"
+    }
+  },
+  "additionalProperties": false,
+  "required": [
+    "name",
+    "downloads",
+    "minecraft"
+  ]
+}

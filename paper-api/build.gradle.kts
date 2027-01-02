@@ -1,5 +1,4 @@
 import io.papermc.paperweight.checkstyle.JavadocTag
-import paper.libs.com.google.gson.Gson
 
 plugins {
     `java-library`
@@ -21,12 +20,6 @@ paperCheckstyle {
     customJavadocTags = projectCustomJavadocTags
     directoriesToSkipFile = layout.projectDirectory.file(".checkstyle/ignored_directories.txt")
 }
-
-val annotationsVersion = "26.1.0"
-val adventureVersion = "5.2.0"
-val bungeeCordChatVersion = "1.21-R0.2-deprecated+build.21"
-val slf4jVersion = "2.0.20"
-val log4jVersion = "2.26.0"
 
 val apiAndDocs: Configuration = configurations.create("apiAndDocs")
 configurations.api {
@@ -54,53 +47,51 @@ abstract class MockitoAgentProvider : CommandLineArgumentProvider {
 
 dependencies {
     // api dependencies are listed transitively to API consumers
-    api("com.google.guava:guava:33.8.0-jre")
-    api("com.google.code.gson:gson:2.15.0")
-    api("org.yaml:snakeyaml:2.2")
-    api("org.joml:joml:1.10.9")
-    api("it.unimi.dsi:fastutil:8.5.19")
-    api("org.apache.logging.log4j:log4j-api:$log4jVersion")
-    api("org.slf4j:slf4j-api:$slf4jVersion")
-    api("com.mojang:brigadier:1.3.11")
+    api(libs.guava)
+    api(libs.gson)
+    api(libs.snakeyaml)
+    api(libs.joml)
+    api(libs.fastutil)
+    api(libs.log4j.api)
+    api(libs.slf4j.api)
+    api(libs.brigadier)
 
     // Deprecate bungeecord-chat in favor of adventure
-    api("net.md-5:bungeecord-chat:$bungeeCordChatVersion") {
+    api(libs.bungeecord.chat) {
         exclude("com.google.guava", "guava")
     }
 
-    apiAndDocs(platform("net.kyori:adventure-bom:$adventureVersion"))
-    apiAndDocs("net.kyori:adventure-api")
-    apiAndDocs("net.kyori:adventure-key")
-    apiAndDocs("net.kyori:adventure-text-minimessage")
-    apiAndDocs("net.kyori:adventure-text-serializer-gson")
-    apiAndDocs("net.kyori:adventure-text-serializer-legacy")
-    apiAndDocs("net.kyori:adventure-text-serializer-plain")
-    apiAndDocs("net.kyori:adventure-text-logger-slf4j")
+    apiAndDocs(platform(libs.adventure.bom))
+    apiAndDocs(libs.adventure.api)
+    apiAndDocs(libs.adventure.key)
+    apiAndDocs(libs.adventure.text.minimessage)
+    apiAndDocs(libs.adventure.text.serializer.gson)
+    apiAndDocs(libs.adventure.text.serializer.legacy)
+    apiAndDocs(libs.adventure.text.serializer.plain)
+    apiAndDocs(libs.adventure.text.logger.slf4j)
 
-    api("org.apache.maven:maven-resolver-provider:3.9.6") // make API dependency for Paper Plugins
-    implementation("org.apache.maven.resolver:maven-resolver-connector-basic:1.9.18")
-    implementation("org.apache.maven.resolver:maven-resolver-transport-http:1.9.18")
+    api(libs.maven.resolver.provider) // make API dependency for Paper Plugins
+    implementation(libs.maven.resolver.connector.basic)
+    implementation(libs.maven.resolver.transport.http)
 
     // Annotations - Slowly migrate to jspecify
-    val annotations = "org.jetbrains:annotations:$annotationsVersion"
-    compileOnly(annotations)
-    testCompileOnly(annotations)
-    javadocSourcepath(annotations) // For adventure-api module requirements
+    compileOnly(libs.jetbrains.annotations)
+    testCompileOnly(libs.jetbrains.annotations)
+    javadocSourcepath(libs.jetbrains.annotations) // For adventure-api module requirements
 
-    val checkerQual = "org.checkerframework:checker-qual:4.2.3"
-    compileOnlyApi(checkerQual)
-    testCompileOnly(checkerQual)
+    compileOnlyApi(libs.checker.qual)
+    testCompileOnly(libs.checker.qual)
 
-    apiAndDocs("org.jspecify:jspecify:1.0.0")
+    apiAndDocs(libs.jspecify)
 
     // Test dependencies
-    testImplementation("org.apache.commons:commons-lang3:3.20.0")
-    testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
-    testImplementation("org.hamcrest:hamcrest:2.2")
-    testImplementation("org.mockito:mockito-core:5.22.0")
-    testImplementation("org.ow2.asm:asm-tree:9.11.1")
-    mockitoAgent("org.mockito:mockito-core:5.22.0") { isTransitive = false } // configure mockito agent that is needed in newer java versions
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
+    testImplementation(libs.commons.lang3)
+    testImplementation(libs.junit.jupiter)
+    testImplementation(libs.hamcrest)
+    testImplementation(libs.mockito.core)
+    testImplementation(libs.asm.tree)
+    mockitoAgent(libs.mockito.core) { isTransitive = false } // configure mockito agent that is needed in newer java versions
+    testRuntimeOnly(libs.junit.platform.launcher)
 
     // checkstyle
     checkstyle(project(":paper-checkstyle"))
@@ -167,11 +158,7 @@ abstract class GenerateApiVersioningFile : DefaultTask() {
     fun generate() {
         val file = outputFile.get().asFile
         file.parentFile.mkdirs()
-        val map = mapOf(
-            "version" to projectVersion.get(),
-            "currentApiVersion" to apiVersion.get()
-        )
-        file.writeText(Gson().toJson(map))
+        file.writeText("""{"version":"${projectVersion.get()}","currentApiVersion":"${apiVersion.get()}"}""")
     }
 }
 
@@ -199,12 +186,12 @@ tasks.withType<Javadoc>().configureEach {
     options.links(
         "https://guava.dev/releases/33.6.0-jre/api/docs/",
         "https://www.javadocs.dev/org.yaml/snakeyaml/2.2/",
-        "https://www.javadocs.dev/org.jetbrains/annotations/$annotationsVersion/",
+        "https://www.javadocs.dev/org.jetbrains/annotations/${libs.versions.jetbrains.annotations.get()}/",
         "https://www.javadocs.dev/org.joml/joml/1.10.9/",
         "https://www.javadocs.dev/com.google.code.gson/gson/2.15.0",
         "https://jspecify.dev/docs/api/",
-        "https://jd.papermc.io/adventure/$adventureVersion/",
-        "https://www.javadocs.dev/org.slf4j/slf4j-api/$slf4jVersion/",
+        "https://jd.papermc.io/adventure/${libs.versions.adventure.get()}/",
+        "https://www.javadocs.dev/org.slf4j/slf4j-api/${libs.versions.slf4j.get()}/",
         "https://logging.apache.org/log4j/2.x/javadoc/log4j-api/",
         "https://www.javadocs.dev/org.apache.maven.resolver/maven-resolver-api/1.7.3",
     )

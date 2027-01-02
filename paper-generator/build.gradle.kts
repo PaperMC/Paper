@@ -15,19 +15,19 @@ val serverRuntimeClasspath by configurations.registering { // resolvable?
 }
 
 dependencies {
-    minecraftJar(project(":paper-server", "mappedJarOutgoing"))
+    minecraftJar(project(":paper-server", "minecraftJar"))
     implementation(project(":paper-server", "macheMinecraftLibraries"))
 
-    implementation("com.squareup:javapoet:1.13.0")
+    implementation(libs.javapoet)
     implementation(project(":paper-api"))
-    implementation("io.papermc.typewriter:typewriter:1.0.1") {
+    implementation(libs.typewriter) {
         isTransitive = false // paper-api already have everything
     }
-    implementation("info.picocli:picocli:4.7.7")
-    implementation("io.github.classgraph:classgraph:4.8.184")
-    implementation("org.jetbrains:annotations:26.1.0")
-    testImplementation("org.junit.jupiter:junit-jupiter:6.0.3")
-    testRuntimeOnly("org.junit.platform:junit-platform-launcher:6.0.3")
+    implementation(libs.picocli)
+    implementation(libs.classgraph)
+    implementation(libs.jetbrains.annotations)
+    testImplementation(libs.junit.jupiter)
+    testRuntimeOnly(libs.junit.platform.launcher)
 
     serverRuntimeClasspath(project(":paper-server", "runtimeConfiguration"))
 }
