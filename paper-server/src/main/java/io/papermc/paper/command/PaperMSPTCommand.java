@@ -39,11 +39,11 @@ public class PaperMSPTCommand {
             .build();
     }
 
-    private int execute(CommandContext<CommandSourceStack> context) {
-        CommandSender sender = context.getSource().getSender();
-        MinecraftServer server = MinecraftServer.getServer();
+    private int execute(final CommandContext<CommandSourceStack> context) {
+        final CommandSender sender = context.getSource().getSender();
+        final MinecraftServer server = MinecraftServer.getServer();
 
-        List<Component> times = new ArrayList<>();
+        final List<Component> times = new ArrayList<>();
         times.addAll(eval(server.tickTimes5s));
         times.addAll(eval(server.tickTimes10s));
         times.addAll(eval(server.tickTimes1m));
@@ -80,15 +80,15 @@ public class PaperMSPTCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static List<Component> eval(TickData tickData) {
-        TickData.TickReportData reportData = tickData.generateTickReport(null, System.nanoTime(), MinecraftServer.getServer().tickRateManager().nanosecondsPerTick());
-        double avgD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().average() * 1.0E-6d;
-        double minD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().least() * 1.0E-6d;
-        double maxD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().greatest() * 1.0E-6d;
+    private static List<Component> eval(final TickData tickData) {
+        final TickData.TickReportData reportData = tickData.generateTickReport(null, System.nanoTime(), MinecraftServer.getServer().tickRateManager().nanosecondsPerTick());
+        final double avgD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().average() * 1.0e-6d;
+        final double minD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().least() * 1.0e-6d;
+        final double maxD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().greatest() * 1.0e-6d;
         return Arrays.asList(getColor(avgD), getColor(minD), getColor(maxD));
     }
 
-    private static Component getColor(double avg) {
+    private static Component getColor(final double avg) {
         return text(DF.format(avg), avg >= 50 ? RED : avg >= 40 ? YELLOW : GREEN);
     }
 }

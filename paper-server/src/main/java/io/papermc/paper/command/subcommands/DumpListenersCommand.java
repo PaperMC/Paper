@@ -157,7 +157,7 @@ public final class DumpListenersCommand {
     private static Class<?> findClass(final String className) throws ClassNotFoundException {
         try {
             return Class.forName(className);
-        } catch (final ClassNotFoundException _) {
+        } catch (ClassNotFoundException _) {
             for (final Plugin plugin : Bukkit.getServer().getPluginManager().getPlugins()) {
                 if (!plugin.isEnabled()) {
                     continue;
@@ -165,7 +165,7 @@ public final class DumpListenersCommand {
 
                 try {
                     return Class.forName(className, false, plugin.getClass().getClassLoader());
-                } catch (final ClassNotFoundException _) {
+                } catch (ClassNotFoundException _) {
                 }
             }
         }
