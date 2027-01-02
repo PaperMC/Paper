@@ -37,14 +37,24 @@ public final class PaperCommand {
 
     public static final DateTimeFormatter FILENAME_DATE_TIME_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd_HH.mm.ss", Locale.ROOT); // could use the formatter in Util too
 
-    public static Component asFriendlyPath(final Path path) {
-        return text(path.toString())
-            .hoverEvent(text("Click to copy the full path of the file"))
-            .clickEvent(ClickEvent.copyToClipboard(path.toAbsolutePath().toString()));
-    }
-
     public static final String BASE_PERM = "bukkit.command.paper";
     static final String DESCRIPTION = "Paper related commands";
+
+    private static final Map<String, LiteralArgumentBuilder<CommandSourceStack>> SUBCOMMANDS = Util.make(new ObjectArrayList<LiteralArgumentBuilder<CommandSourceStack>>(), list -> {
+        list.add(HeapDumpCommand.create());
+        list.add(EntityCommand.create());
+        list.add(ReloadCommand.create());
+        list.add(VersionCommand.create("version"));
+        list.add(DumpPluginsCommand.create());
+        // list.add(SyncLoadInfoCommand.create());
+        list.add(DumpItemCommand.create());
+        list.add(MobcapsCommand.createGlobal());
+        list.add(MobcapsCommand.createPlayer());
+        list.add(DumpListenersCommand.create());
+        FeatureHooks.registerPaperCommands(list);
+    }).stream().collect(Collectors.toMap(LiteralArgumentBuilder::getLiteral, Function.identity()));
+
+    private static final List<String> SUBPERMISSIONS = SUBCOMMANDS.keySet().stream().map(name -> BASE_PERM + '.' + name).toList();
 
     public static LiteralCommandNode<CommandSourceStack> create() {
         final LiteralArgumentBuilder<CommandSourceStack> rootNode = Commands.literal("paper")
@@ -74,19 +84,13 @@ public final class PaperCommand {
         }
     }
 
-    private static final Map<String, LiteralArgumentBuilder<CommandSourceStack>> SUBCOMMANDS = Util.make(new ObjectArrayList<LiteralArgumentBuilder<CommandSourceStack>>(), list -> {
-        list.add(HeapDumpCommand.create());
-        list.add(EntityCommand.create());
-        list.add(ReloadCommand.create());
-        list.add(VersionCommand.create("version"));
-        list.add(DumpPluginsCommand.create());
-        // list.add(SyncLoadInfoCommand.create());
-        list.add(DumpItemCommand.create());
-        list.add(MobcapsCommand.createGlobal());
-        list.add(MobcapsCommand.createPlayer());
-        list.add(DumpListenersCommand.create());
-        FeatureHooks.registerPaperCommands(list);
-    }).stream().collect(Collectors.toMap(LiteralArgumentBuilder::getLiteral, Function.identity()));
+    public static Component asFriendlyPath(final Path path) {
+        return text(path.toString())
+            .hoverEvent(text("Click to copy the full path of the file"))
+            .clickEvent(ClickEvent.copyToClipboard(path.toAbsolutePath().toString()));
+    }
 
-    private static final List<String> SUBPERMISSIONS = SUBCOMMANDS.keySet().stream().map(name -> BASE_PERM + '.' + name).toList();
+    private PaperCommand() {
+    }
+
 }

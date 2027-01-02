@@ -17,12 +17,13 @@ import static net.kyori.adventure.text.format.NamedTextColor.YELLOW;
 
 public final class HeapDumpCommand {
 
+    private HeapDumpCommand() {
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("heap")
             .requires(PaperCommand.hasPermission("heap"))
-            .executes(context -> {
-                return dumpHeap(context.getSource().getSender());
-            });
+            .executes(context -> dumpHeap(context.getSource().getSender()));
     }
 
     private static int dumpHeap(final CommandSender sender) {

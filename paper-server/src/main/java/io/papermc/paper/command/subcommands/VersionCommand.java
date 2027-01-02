@@ -13,4 +13,7 @@ public final class VersionCommand {
             .requires(PaperCommand.hasPermission("version"))
             .executes(PaperVersionCommand::serverVersion);
     }
+
+    private VersionCommand() {
+    }
 }

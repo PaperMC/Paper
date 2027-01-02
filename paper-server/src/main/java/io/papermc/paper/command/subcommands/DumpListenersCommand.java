@@ -36,7 +36,7 @@ public final class DumpListenersCommand {
     private static final String COMMAND_ARGUMENT_TO_FILE = "tofile";
     private static final Component HELP_MESSAGE = text("Usage: /paper dumplisteners " + COMMAND_ARGUMENT_TO_FILE + "|<className>", RED);
 
-    private static final SuggestionProvider<CommandSourceStack> EVENT_SUGGESTIONS = (context, builder) -> CompletableFuture.supplyAsync(() -> {
+    private static final SuggestionProvider<CommandSourceStack> EVENT_SUGGESTIONS = (_, builder) -> CompletableFuture.supplyAsync(() -> {
         eventClassNames().entrySet().stream()
             .filter(entry -> {
                 if (StringUtil.startsWithIgnoreCase(entry.getKey(), builder.getRemaining()) || StringUtil.startsWithIgnoreCase(entry.getKey().substring(entry.getKey().lastIndexOf('.') + 1), builder.getRemaining())) {
@@ -50,6 +50,7 @@ public final class DumpListenersCommand {
     });
 
     private static final MethodHandle EVENT_TYPES_HANDLE;
+
     static {
         try {
             MethodHandles.Lookup lookup = MethodHandles.privateLookupIn(HandlerList.class, MethodHandles.lookup());
@@ -67,15 +68,11 @@ public final class DumpListenersCommand {
                 return Command.SINGLE_SUCCESS;
             })
             .then(Commands.literal(COMMAND_ARGUMENT_TO_FILE)
-                .executes(context -> {
-                    return dumpToFile(context.getSource().getSender());
-                })
+                .executes(context -> dumpToFile(context.getSource().getSender()))
             )
             .then(Commands.argument("event", StringArgumentType.word())
                 .suggests(EVENT_SUGGESTIONS)
-                .executes(context -> {
-                    return doDumpListeners(context.getSource().getSender(), StringArgumentType.getString(context, "event"));
-                })
+                .executes(context -> doDumpListeners(context.getSource().getSender(), StringArgumentType.getString(context, "event")))
             );
     }
 
@@ -88,10 +85,10 @@ public final class DumpListenersCommand {
         );
         try {
             Files.createDirectories(path.getParent());
-            try (final PrintWriter writer = new PrintWriter(path.toFile())) {
+            try (PrintWriter writer = new PrintWriter(path.toFile())) {
                 for (final Map.Entry<String, HandlerList> entry : eventClassNames().entrySet()) {
                     final HandlerList handlers = entry.getValue();
-                    if (handlers.getRegisteredListeners().length != 0) {
+                    if (handlers.hasListeners()) {
                         writer.println(entry.getKey());
                     }
                     for (final RegisteredListener registeredListener : handlers.getRegisteredListeners()) {
@@ -101,7 +98,7 @@ public final class DumpListenersCommand {
             }
             sender.sendMessage(text("Successfully written listeners", GREEN));
             return Command.SINGLE_SUCCESS;
-        } catch (final IOException ex) {
+        } catch (IOException ex) {
             sender.sendMessage(text("Failed to write dumped listener! See the console for more info.", RED));
             MinecraftServer.LOGGER.warn("Error occurred while dumping listeners", ex);
             return 0;
@@ -136,11 +133,11 @@ public final class DumpListenersCommand {
             int size = handlers.getRegisteredListeners().length;
             sender.sendPlainMessage("Total listeners: " + size);
             return size;
-        } catch (final ClassNotFoundException e) {
+        } catch (ClassNotFoundException _) {
             sender.sendMessage(text("Unable to find a class named '" + className + "'. Make sure to use the fully qualified name.", RED));
-        } catch (final NoSuchMethodException e) {
+        } catch (NoSuchMethodException _) {
             sender.sendMessage(text("Class '" + className + "' does not have a valid getHandlerList method.", RED));
-        } catch (final ReflectiveOperationException e) {
+        } catch (ReflectiveOperationException e) {
             sender.sendMessage(text("Something went wrong, see the console for more details.", RED));
             MinecraftServer.LOGGER.warn("Error occurred while dumping listeners for class {}", className, e);
         }
@@ -160,7 +157,7 @@ public final class DumpListenersCommand {
     private static Class<?> findClass(final String className) throws ClassNotFoundException {
         try {
             return Class.forName(className);
-        } catch (final ClassNotFoundException ignored) {
+        } catch (final ClassNotFoundException _) {
             for (final Plugin plugin : Bukkit.getServer().getPluginManager().getPlugins()) {
                 if (!plugin.isEnabled()) {
                     continue;
@@ -168,10 +165,13 @@ public final class DumpListenersCommand {
 
                 try {
                     return Class.forName(className, false, plugin.getClass().getClassLoader());
-                } catch (final ClassNotFoundException ignore0) {
+                } catch (final ClassNotFoundException _) {
                 }
             }
         }
         throw new ClassNotFoundException(className);
+    }
+
+    private DumpListenersCommand() {
     }
 }

@@ -48,6 +48,9 @@ import static net.kyori.adventure.text.format.TextDecoration.ITALIC;
 
 public final class DumpItemCommand {
 
+    private DumpItemCommand() {
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("dumpitem")
             .requires(PaperCommand.hasPermission("dumpitem"))

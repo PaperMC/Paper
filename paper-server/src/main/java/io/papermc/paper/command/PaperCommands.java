@@ -5,11 +5,9 @@ import io.papermc.paper.command.brigadier.CommandRegistrationFlag;
 import io.papermc.paper.command.brigadier.CommandSourceStack;
 import java.util.List;
 import java.util.Set;
-import org.jspecify.annotations.NullMarked;
 import org.spigotmc.RestartCommand;
 import org.spigotmc.TicksPerSecondCommand;
 
-@NullMarked
 public final class PaperCommands {
 
     private PaperCommands() {

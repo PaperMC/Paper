@@ -50,16 +50,17 @@ import static net.kyori.adventure.text.format.NamedTextColor.RED;
 
 public final class DumpPluginsCommand {
 
+    private DumpPluginsCommand() {
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("dumpplugins")
             .requires(PaperCommand.hasPermission("dumpplugins"))
-            .executes(context -> {
-                return dumpPlugins(context.getSource().getSender());
-            });
+            .executes(context -> dumpPlugins(context.getSource().getSender()));
     }
 
     private static int dumpPlugins(final CommandSender sender) {
-        Path path = Path.of("debug", "plugin-info-" + PaperCommand.FILENAME_DATE_TIME_FORMATTER.format(LocalDateTime.now()) + ".json");
+        final Path path = Path.of("debug", "plugin-info-" + PaperCommand.FILENAME_DATE_TIME_FORMATTER.format(LocalDateTime.now()) + ".json");
         try {
             Files.createDirectories(path.getParent());
             sender.sendMessage(
@@ -70,8 +71,8 @@ public final class DumpPluginsCommand {
 
             final JsonObject data = writeDebug();
 
-            StringWriter stringWriter = new StringWriter();
-            JsonWriter jsonWriter = new JsonWriter(stringWriter);
+            final StringWriter stringWriter = new StringWriter();
+            final JsonWriter jsonWriter = new JsonWriter(stringWriter);
             jsonWriter.setIndent(" ");
             jsonWriter.setStrictness(Strictness.STRICT);
             Streams.write(data, jsonWriter);

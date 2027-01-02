@@ -15,6 +15,9 @@ import static org.bukkit.command.Command.broadcastCommandMessage;
 
 public final class ReloadCommand {
 
+    private ReloadCommand() {
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("reload")
             .requires(PaperCommand.hasPermission("reload"))

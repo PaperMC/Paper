@@ -29,6 +29,7 @@ import org.bukkit.World;
 import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.CraftWorld;
 import org.bukkit.craftbukkit.entity.CraftPlayer;
+import org.bukkit.craftbukkit.util.CraftSpawnCategory;
 import org.bukkit.entity.Player;
 
 import static net.kyori.adventure.text.Component.text;
@@ -49,18 +50,12 @@ public final class MobcapsCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> createGlobal() {
         return Commands.literal("mobcaps")
             .requires(PaperCommand.hasPermission("mobcaps"))
-            .executes(context -> {
-                return printMobcaps(context.getSource().getSender(), List.of(context.getSource().getLocation().getWorld()));
-            })
+            .executes(context -> printMobcaps(context.getSource().getSender(), List.of(context.getSource().getLocation().getWorld())))
             .then(Commands.literal("*")
-                .executes(context -> {
-                    return printMobcaps(context.getSource().getSender(), Bukkit.getWorlds());
-                })
+                .executes(context -> printMobcaps(context.getSource().getSender(), Bukkit.getWorlds()))
             )
             .then(Commands.argument("world", ArgumentTypes.world())
-                .executes(context -> {
-                    return printMobcaps(context.getSource().getSender(), List.of(context.getArgument("world", World.class)));
-                })
+                .executes(context -> printMobcaps(context.getSource().getSender(), List.of(context.getArgument("world", World.class))))
             );
     }
 
@@ -114,7 +109,7 @@ public final class MobcapsCommand {
         sender.sendMessage(Component.join(JoinConfiguration.noSeparators(), text("Mobcaps for player: "), text(player.getName(), NamedTextColor.GREEN)));
         sender.sendMessage(createMobcapsComponent(
             category -> level.chunkSource.chunkMap.getMobCountNear(serverPlayer, category),
-            category -> level.getWorld().getSpawnLimitUnsafe(org.bukkit.craftbukkit.util.CraftSpawnCategory.toBukkit(category))
+            category -> level.getWorld().getSpawnLimitUnsafe(CraftSpawnCategory.toBukkit(category))
         ));
         return Command.SINGLE_SUCCESS;
     }
@@ -168,5 +163,8 @@ public final class MobcapsCommand {
             })
             .map(ComponentLike::asComponent)
             .collect(Component.toComponent(Component.newline()));
+    }
+
+    private MobcapsCommand() {
     }
 }

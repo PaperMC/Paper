@@ -26,12 +26,13 @@ import static net.kyori.adventure.text.format.NamedTextColor.RED;
 
 public final class SyncLoadInfoCommand {
 
+    private SyncLoadInfoCommand() {
+    }
+
     public static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("syncloadinfo")
-            .requires(PaperCommand.hasPermission("syncloadinfo").and($ -> SyncLoadFinder.ENABLED))
-            .executes(context -> {
-                return dumpSyncLoadInfo(context.getSource().getSender());
-            })
+            .requires(PaperCommand.hasPermission("syncloadinfo").and(_ -> SyncLoadFinder.ENABLED))
+            .executes(context -> dumpSyncLoadInfo(context.getSource().getSender()))
             .then(Commands.literal("clear")
                 .executes(context -> {
                     SyncLoadFinder.clear();
@@ -61,7 +62,7 @@ public final class SyncLoadInfoCommand {
             Streams.write(data, jsonWriter);
 
             try (
-                final PrintStream out = new PrintStream(Files.newOutputStream(path), false, StandardCharsets.UTF_8)
+                PrintStream out = new PrintStream(Files.newOutputStream(path), false, StandardCharsets.UTF_8)
             ) {
                 out.print(stringWriter);
             }

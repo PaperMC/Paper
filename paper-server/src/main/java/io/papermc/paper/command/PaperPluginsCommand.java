@@ -31,9 +31,7 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.NullMarked;
 
-@NullMarked
 public final class PaperPluginsCommand {
     static final String DESCRIPTION = "Gets a list of plugins running on the server";
 
@@ -64,7 +62,7 @@ public final class PaperPluginsCommand {
 
     private static final Component INFO_ICON_SERVER_PLUGIN = INFO_ICON_START.hoverEvent(SERVER_PLUGIN_INFO).clickEvent(ClickEvent.openUrl("https://docs.papermc.io/paper/adding-plugins"));
 
-    private static final Type JAVA_PLUGIN_PROVIDER_TYPE = new TypeToken<PluginProvider<JavaPlugin>>() {}.getType();
+    private static final Type JAVA_PLUGIN_PROVIDER_TYPE = new TypeToken<PluginProvider<JavaPlugin>>() { }.getType();
 
     public static LiteralCommandNode<CommandSourceStack> create() {
         return Commands.literal("plugins")
@@ -73,6 +71,7 @@ public final class PaperPluginsCommand {
             .build();
     }
 
+    @SuppressWarnings("checkstyle:IllegalType")
     private static <T> List<Component> formatProviders(final TreeMap<String, PluginProvider<T>> plugins) {
         final List<Component> components = new ArrayList<>(plugins.size());
         for (final PluginProvider<T> entry : plugins.values()) {
@@ -159,8 +158,10 @@ public final class PaperPluginsCommand {
                 case ERRORED -> NamedTextColor.RED;
             };
         } else if (provider instanceof final PaperPluginParent.PaperServerPluginProvider serverPluginProvider && serverPluginProvider.shouldSkipCreation()) {
+            // CHECKSTYLE:OFF
             // Paper plugins will be skipped if their provider is skipped due to their initializer failing.
             // Show them as red
+            // CHECKSTYLE:ON
             return NamedTextColor.RED;
         } else {
             // Separated for future logic choice, but this indicated a provider that failed to load due to
@@ -169,6 +170,7 @@ public final class PaperPluginsCommand {
         }
     }
 
+    @SuppressWarnings("checkstyle:IllegalType")
     private static int execute(CommandContext<CommandSourceStack> context) {
         final CommandSender sender = context.getSource().getSender();
         final TreeMap<String, PluginProvider<JavaPlugin>> paperPlugins = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -210,5 +212,8 @@ public final class PaperPluginsCommand {
         }
 
         return Command.SINGLE_SUCCESS;
+    }
+
+    private PaperPluginsCommand() {
     }
 }

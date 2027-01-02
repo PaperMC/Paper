@@ -20,6 +20,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.Marker;
 import net.minecraft.world.level.ChunkPos;
 import org.apache.commons.lang3.tuple.MutablePair;
 import org.apache.commons.lang3.tuple.Pair;
@@ -32,33 +33,31 @@ import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
 
 public final class EntityCommand {
 
+    private EntityCommand() {
+    }
+
+    @SuppressWarnings("unchecked")
     public static LiteralArgumentBuilder<CommandSourceStack> create() {
         return Commands.literal("entity")
             .requires(PaperCommand.hasPermission("entity"))
             .then(Commands.literal("list")
-                .executes(context -> {
-                    return listEntities(
-                        context.getSource().getSender(),
-                        BuiltInRegistries.ENTITY_TYPE.listElements().toList(),
-                        context.getSource().getLocation().getWorld()
-                    );
-                })
+                .executes(context -> listEntities(
+                    context.getSource().getSender(),
+                    BuiltInRegistries.ENTITY_TYPE.listElements().toList(),
+                    context.getSource().getLocation().getWorld()
+                ))
                 .then(Commands.argument("entity-type", VanillaArgumentProviderImpl.resourceOrTag(Registries.ENTITY_TYPE))
-                    .executes(context -> {
-                        return listEntities(
+                    .executes(context -> listEntities(
+                        context.getSource().getSender(),
+                        (List<Holder.Reference<EntityType<?>>>) context.getArgument("entity-type", List.class),
+                        context.getSource().getLocation().getWorld()
+                    ))
+                    .then(Commands.argument("world", ArgumentTypes.world())
+                        .executes(context -> listEntities(
                             context.getSource().getSender(),
                             (List<Holder.Reference<EntityType<?>>>) context.getArgument("entity-type", List.class),
-                            context.getSource().getLocation().getWorld()
-                        );
-                    })
-                    .then(Commands.argument("world", ArgumentTypes.world())
-                        .executes(context -> {
-                            return listEntities(
-                                context.getSource().getSender(),
-                                (List<Holder.Reference<EntityType<?>>>) context.getArgument("entity-type", List.class),
-                                context.getArgument("world", World.class)
-                            );
-                        })
+                            context.getArgument("world", World.class)
+                        ))
                     )
                 )
             );
@@ -79,7 +78,7 @@ public final class EntityCommand {
             ChunkPos chunk = e.chunkPosition();
             info.left++;
             info.right.put(chunk, info.right.getOrDefault(chunk, 0) + 1);
-            if (!world.isPositionEntityTicking(e.blockPosition()) || (e instanceof net.minecraft.world.entity.Marker && !world.paperConfig().entities.markers.tick)) { // Paper - Configurable marker ticking
+            if (!world.isPositionEntityTicking(e.blockPosition()) || (e instanceof Marker && !world.paperConfig().entities.markers.tick)) {
                 nonEntityTicking.merge(key, 1, Integer::sum);
             }
         });

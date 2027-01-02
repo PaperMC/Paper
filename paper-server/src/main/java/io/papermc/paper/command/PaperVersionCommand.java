@@ -27,10 +27,9 @@ import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.util.StringUtil;
-import org.jspecify.annotations.NullMarked;
 
-@NullMarked
 public final class PaperVersionCommand {
+
     static final String DESCRIPTION = "Gets the version of this server including any plugins in use";
 
     private static final Component NOT_RUNNING = Component.text()
@@ -45,7 +44,7 @@ public final class PaperVersionCommand {
     private static final Component FAILED_TO_FETCH = Component.text("Could not fetch version information!", NamedTextColor.RED);
     private static final Component FETCHING = Component.text("Checking version, please wait...", NamedTextColor.WHITE, TextDecoration.ITALIC);
 
-    private static final VersionFetcher versionFetcher = InternalAPIBridge.get().getVersionFetcher();
+    private static final VersionFetcher VERSION_FETCHER = InternalAPIBridge.get().getVersionFetcher();
     private static CompletableFuture<ComputedVersion> computedVersion = CompletableFuture.completedFuture(new ComputedVersion(Component.empty(), -1)); // Precompute-- someday move that stuff out of bukkit
 
     public static LiteralCommandNode<CommandSourceStack> create() {
@@ -153,7 +152,7 @@ public final class PaperVersionCommand {
             return computedVersion;
         }
 
-        if (computedVersion.isCompletedExceptionally() || System.currentTimeMillis() - computedVersion.resultNow().computedTime() > versionFetcher.getCacheTime()) {
+        if (computedVersion.isCompletedExceptionally() || System.currentTimeMillis() - computedVersion.resultNow().computedTime() > VERSION_FETCHER.getCacheTime()) {
             computedVersion = fetchVersionMessage();
         }
 
@@ -165,7 +164,7 @@ public final class PaperVersionCommand {
            final Component message = Component.textOfChildren(
                Component.text(Bukkit.getVersionMessage(), NamedTextColor.WHITE),
                Component.newline(),
-               versionFetcher.getVersionMessage()
+               VERSION_FETCHER.getVersionMessage()
            );
 
            return new ComputedVersion(
@@ -178,5 +177,8 @@ public final class PaperVersionCommand {
 
     record ComputedVersion(Component message, long computedTime) {
 
+    }
+
+    private PaperVersionCommand() {
     }
 }
