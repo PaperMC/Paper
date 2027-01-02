@@ -6,10 +6,10 @@ Subject: [PATCH] Optimise collision checking in player move packet handling
 Move collision logic to just the hasNewCollision call instead of getCubes + hasNewCollision
 
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193188d47c4 100644
+index 10671c5e6e3272a3ddd340cdf1213855041fcf25..a3aa7e079012744916121009703103a3c43ef6d7 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -652,6 +652,7 @@ public class ServerGamePacketListenerImpl
+@@ -648,6 +648,7 @@ public class ServerGamePacketListenerImpl
                  }
  
                  vehicle.move(MoverType.PLAYER, new Vec3(xDist, yDist, zDist));
@@ -17,7 +17,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
                  double oyDist = yDist;
                  xDist = targetX - vehicle.getX();
                  yDist = targetY - vehicle.getY();
-@@ -667,7 +668,17 @@ public class ServerGamePacketListenerImpl
+@@ -663,7 +664,16 @@ public class ServerGamePacketListenerImpl
                      LOGGER.warn("{} (vehicle of {}) moved wrongly! {}", vehicle.getPlainTextName(), this.player.getPlainTextName(), Math.sqrt(movedDist));
                  }
  
@@ -25,8 +25,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
 +                // Paper start - optimise out extra getCubes
 +                boolean teleportBack = fail;
 +                if (!teleportBack) {
-+                    // note: only call after setLocation, or else getBoundingBox is wrong
-+                    final AABB newBox = vehicle.getBoundingBox();
++                    final AABB newBox = vehicle.getBoundingBox().move(targetX - vehicle.getX(), targetY - vehicle.getY(), targetZ - vehicle.getZ());
 +                    if (didCollide || !oldAABB.equals(newBox)) {
 +                        teleportBack = this.hasNewCollision(level, vehicle, oldAABB, newBox);
 +                    } // else: no collision at all detected, why do we care?
@@ -36,7 +35,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
                      vehicle.absSnapTo(oldX, oldY, oldZ, targetYRot, targetXRot);
                      this.send(ClientboundMoveVehiclePacket.fromEntity(vehicle));
                      vehicle.removeLatestMovementRecording();
-@@ -754,8 +765,32 @@ public class ServerGamePacketListenerImpl
+@@ -750,8 +760,32 @@ public class ServerGamePacketListenerImpl
      }
  
      private boolean noBlocksAround(final Entity entity) {
@@ -71,7 +70,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
      }
  
      @Override
-@@ -1583,7 +1618,7 @@ public class ServerGamePacketListenerImpl
+@@ -1576,7 +1610,7 @@ public class ServerGamePacketListenerImpl
                      }
                  }
  
@@ -80,7 +79,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
                  xDist = targetX - this.lastGoodX; // Paper - diff on change, used for checking large move vectors above
                  yDist = targetY - this.lastGoodY; // Paper - diff on change, used for checking large move vectors above
                  zDist = targetZ - this.lastGoodZ; // Paper - diff on change, used for checking large move vectors above
-@@ -1609,6 +1644,7 @@ public class ServerGamePacketListenerImpl
+@@ -1602,6 +1636,7 @@ public class ServerGamePacketListenerImpl
                  boolean playerStandsOnSomething = this.player.verticalCollisionBelow;
                  this.player.move(MoverType.PLAYER, new Vec3(xDist, yDist, zDist));
                  this.player.onGround = isOnGround; // CraftBukkit - SPIGOT-5810, SPIGOT-5835, SPIGOT-6828: reset by this.player.move
@@ -88,7 +87,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
                  // Paper start - prevent position desync
                  if (this.awaitingPositionFromClient != null) {
                      return; // ... thanks Mojang for letting move calls teleport across dimensions.
-@@ -1646,7 +1682,17 @@ public class ServerGamePacketListenerImpl
+@@ -1639,7 +1674,17 @@ public class ServerGamePacketListenerImpl
                  }
  
                  // Paper start - Add fail move event
@@ -107,7 +106,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
                  if (!allowMovement) {
                      io.papermc.paper.event.player.PlayerFailMoveEvent event = fireFailMove(io.papermc.paper.event.player.PlayerFailMoveEvent.FailReason.CLIPPED_INTO_BLOCK,
                          targetX, targetY, targetZ, targetYRot, targetXRot, false);
-@@ -1794,7 +1840,7 @@ public class ServerGamePacketListenerImpl
+@@ -1787,7 +1832,7 @@ public class ServerGamePacketListenerImpl
  
      private boolean updateAwaitingTeleport() {
          if (this.awaitingPositionFromClient != null) {
@@ -116,7 +115,7 @@ index c4f6e74a5e735e0b812a2555bf08f75041cbd09b..742f4b261ea3045ef6499a68f8ee3193
                  this.awaitingTeleportTime = this.tickCount;
                  this.teleport(
                      this.awaitingPositionFromClient.x,
-@@ -1813,6 +1859,36 @@ public class ServerGamePacketListenerImpl
+@@ -1806,6 +1851,36 @@ public class ServerGamePacketListenerImpl
          }
      }
  

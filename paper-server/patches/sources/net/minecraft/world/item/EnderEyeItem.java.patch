@@ -12,7 +12,7 @@
          Block.pushEntitiesUp(targetState, newState, level, pos);
          level.setBlock(pos, newState, Block.UPDATE_CLIENTS);
          level.updateNeighbourForOutputSignal(pos, Blocks.END_PORTAL_FRAME);
-@@ -64,7 +_,27 @@
+@@ -64,7 +_,31 @@
                  }
              }
  
@@ -23,6 +23,10 @@
 +            BlockPos soundPos = blockPos.offset(1, 0, 1);
 +            final ServerLevel serverLevel = (ServerLevel) level; // Paper - respect global sound events gamerule - ensured by isClientSide check above
 +            for (ServerPlayer player : serverLevel.getPlayersForGlobalSoundGamerule()) { // Paper - respect global sound events gamerule
++                if (player.level() != level) { // Don't leak location to other dimensions
++                    player.connection.send(new net.minecraft.network.protocol.game.ClientboundLevelEventPacket(LevelEvent.SOUND_END_PORTAL_SPAWN, player.blockPosition(), 0, true));
++                    continue;
++                }
 +                double deltaX = soundPos.getX() - player.getX();
 +                double deltaZ = soundPos.getZ() - player.getZ();
 +                double distanceSquared = deltaX * deltaX + deltaZ * deltaZ;

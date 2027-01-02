@@ -492,8 +492,8 @@ public class GlobalConfiguration extends ConfigurationPart {
             The limit that applies to all incoming packets of a player.
             - `action`: the action to take once the limit has been violated. `DROP` ignores packets over the limit, `KICK`
               kicks players for exceeding the limit.
-            - `interval`: the interval, in seconds, for which `max-packet-rate` applies.
-            - `max-packet-rate`: the number of packets allowed per player within the interval.""")
+            - `interval`: the interval, in seconds, over which the packet rate is averaged.
+            - `max-packet-rate`: the number of packets allowed per player per second, averaged over the interval.""")
         public PacketLimit allPackets = new PacketLimit(7.0, 500.0, PacketLimit.ViolateAction.KICK);
         @Comment("""
             Overrides `action`, `interval` and `max-packet-rate` for individual serverbound packets.

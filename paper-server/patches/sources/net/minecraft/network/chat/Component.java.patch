@@ -1,13 +1,13 @@
 --- a/net/minecraft/network/chat/Component.java
 +++ b/net/minecraft/network/chat/Component.java
-@@ -25,8 +_,19 @@
+@@ -25,9 +_,20 @@
  import net.minecraft.world.level.ChunkPos;
  import org.jspecify.annotations.Nullable;
  
 -public interface Component extends Message, FormattedText {
 +public interface Component extends Message, FormattedText, Iterable<Component> { // CraftBukkit
      int STRING_SIZE_LIMIT = 1048576;
-+
+ 
 +    // CraftBukkit start
 +    default java.util.stream.Stream<Component> stream() {
 +        return com.google.common.collect.Streams.concat(java.util.stream.Stream.of(this), this.getSiblings().stream().flatMap(Component::stream));
@@ -18,6 +18,15 @@
 +        return this.stream().iterator();
 +    }
 +    // CraftBukkit end
- 
++
      Style getStyle();
  
+     ComponentContents getContents();
+@@ -73,6 +_,7 @@
+ 
+     @Override
+     default <T> Optional<T> visitUnbounded(final FormattedText.ContentConsumer<T> output) {
++        output.visitComponent(); // Paper - Count visited parts
+         Optional<T> selfResult = this.getContents().visitUnbounded(output);
+         if (selfResult.isPresent()) {
+             return selfResult;
