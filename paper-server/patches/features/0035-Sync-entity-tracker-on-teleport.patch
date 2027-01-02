@@ -57,10 +57,10 @@ index db0f4c2bb30a057c22dae1c6155781812bb27d4b..204fc632f0759864564a3c8515f9a923
          broadcast.accept(packet);
          if (this.trackedDataValues != null) {
 diff --git a/net/minecraft/server/network/ServerGamePacketListenerImpl.java b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-index 30d915410e71a4bedc66d4fa13ce3378f97ec08d..8dd4d5b77bcf21b2dbdbf00dbf70d5073c57870b 100644
+index 30d915410e71a4bedc66d4fa13ce3378f97ec08d..e75aa1c6d1fa9b73a730113840b4bee3a53d6ef4 100644
 --- a/net/minecraft/server/network/ServerGamePacketListenerImpl.java
 +++ b/net/minecraft/server/network/ServerGamePacketListenerImpl.java
-@@ -1984,6 +1984,13 @@ public class ServerGamePacketListenerImpl
+@@ -1984,6 +1984,21 @@ public class ServerGamePacketListenerImpl
          }
  
          this.player.teleportSetPosition(destination, relatives);
@@ -68,6 +68,14 @@ index 30d915410e71a4bedc66d4fa13ce3378f97ec08d..8dd4d5b77bcf21b2dbdbf00dbf70d507
 +        if (this.player.valid) { // not while changing level: a rider kept by a cancelled dismount is still in the old one
 +            for (final net.minecraft.world.entity.Entity passenger : this.player.getIndirectPassengers()) {
 +                passenger.getVehicle().positionRider(passenger);
++            }
++
++            // remove viewers now out of range before they are sent the new position
++            final net.minecraft.server.level.ChunkMap.TrackedEntity tracker = ((ca.spottedleaf.moonrise.patches.entity_tracker.EntityTrackerEntity) this.player).moonrise$getTrackedEntity();
++            if (tracker != null) {
++                for (final ServerPlayerConnection conn : new java.util.ArrayList<>(tracker.seenBy)) {
++                    tracker.updatePlayer(conn.getPlayer());
++                }
 +            }
 +        }
 +        // Paper end - Sync entity tracker on teleport
