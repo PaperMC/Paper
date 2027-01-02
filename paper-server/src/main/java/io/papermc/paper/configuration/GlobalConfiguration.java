@@ -379,6 +379,8 @@ public class GlobalConfiguration extends ConfigurationPart {
         public boolean tabCompletion = true;
         @Comment("Hide command block output from the console, regardless of the `command_block_output` game rule.")
         public boolean silentCommandBlockConsole = false;
+        @Comment("The maximum number of macro function cache entries to keep in memory.")
+        public IntOr.Default functionMacroMaxCacheEntries = IntOr.Default.USE_DEFAULT;
     }
 
     public Time time;
