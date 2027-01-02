@@ -1,0 +1,22 @@
+--- a/net/minecraft/server/players/IpBanList.java
++++ b/net/minecraft/server/players/IpBanList.java
+@@ -30,7 +_,19 @@
+         return this.get(ip);
+     }
+ 
++    // Paper start - Fix IPv6 bans
++    @Override
++    protected String getKeyForUser(final String ip) { // the same address can be written in multiple ways
++        return com.google.common.net.InetAddresses.isInetAddress(ip) ? com.google.common.net.InetAddresses.toAddrString(com.google.common.net.InetAddresses.forString(ip)) : ip;
++    }
++    // Paper end - Fix IPv6 bans
++
+     private String getIpFromAddress(final SocketAddress address) {
++        // Paper start - Fix IPv6 bans
++        if (address instanceof final java.net.InetSocketAddress socketAddress && socketAddress.getAddress() != null) {
++            return com.google.common.net.InetAddresses.toAddrString(socketAddress.getAddress());
++        }
++        // Paper end - Fix IPv6 bans
+         String ip = address.toString();
+         if (ip.contains("/")) {
+             ip = ip.substring(ip.indexOf(47) + 1);
