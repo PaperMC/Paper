@@ -41,7 +41,7 @@ public class CraftItem extends CraftEntity implements Item {
 
     @Override
     public void setPickupDelay(int delay) {
-        this.getHandle().setPickUpDelay(Math.min(delay, NO_PICKUP_TIME));
+        this.getHandle().setPickUpDelay(Math.clamp(delay, Short.MIN_VALUE, NO_PICKUP_TIME));
     }
 
     @Override
@@ -80,7 +80,7 @@ public class CraftItem extends CraftEntity implements Item {
 
      @Override
      public boolean canPlayerPickup() {
-        return this.getHandle().pickupDelay != NO_PICKUP_TIME;
+        return !this.getHandle().hasPickUpDelay() && this.getHandle().pickupDelay >= 0;
      }
 
      @Override
