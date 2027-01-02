@@ -1,25 +1,22 @@
 package org.bukkit.craftbukkit;
 
+import io.papermc.paper.adventure.PaperAdventure;
 import ca.spottedleaf.common.time.TickData;
-import com.google.common.base.Joiner;
 import com.google.common.base.Preconditions;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.Iterators;
 import com.google.common.collect.Lists;
 import com.google.common.collect.MapMaker;
 import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.serialization.JsonOps;
-import io.papermc.paper.adventure.PaperAdventure;
+import io.papermc.paper.command.PaperCommand;
 import io.papermc.paper.configuration.GlobalConfiguration;
-import io.papermc.paper.configuration.PaperConfigurations;
 import io.papermc.paper.configuration.PaperServerConfiguration;
 import io.papermc.paper.configuration.ServerConfiguration;
 import io.papermc.paper.util.MCUtil;
 import io.papermc.paper.world.PaperWorldLoader;
 import io.papermc.paper.world.migration.WorldFolderMigration;
-import it.unimi.dsi.fastutil.objects.Object2IntOpenHashMap;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -57,7 +54,6 @@ import net.minecraft.commands.Commands;
 import net.minecraft.commands.ParseBox;
 import net.minecraft.commands.ParseContext;
 import net.minecraft.commands.arguments.EntityArgument;
-import net.minecraft.commands.arguments.selector.EntitySelector;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -397,7 +393,11 @@ public final class CraftServer implements Server {
         this.pluginManager = new SimplePluginManager(this, commandMap);
         this.paperPluginManager = new io.papermc.paper.plugin.manager.PaperPluginManagerImpl(this, this.commandMap, pluginManager);
         this.pluginManager.paperPluginManager = this.paperPluginManager;
-         // Paper end
+        // Paper end
+
+        // We have to register the permissions of the PaperCommand **after** the Commands have already been registered
+        // because of the pluginManager not being set then.
+        PaperCommand.registerPermissions();
 
         CraftRegistry.setMinecraftRegistry(console.registryAccess());
 
@@ -926,7 +926,6 @@ public final class CraftServer implements Server {
         }
         // Paper end
         this.reloadData();
-        io.papermc.paper.command.PaperCommands.registerCommands(this.console); // Paper
         this.spark.registerCommandBeforePlugins(this); // Paper - spark
         this.overrideAllCommandBlockCommands = this.commandsConfiguration.getStringList("command-block-overrides").contains("*");
         this.ignoreVanillaPermissions = this.commandsConfiguration.getBoolean("ignore-vanilla-permissions");

@@ -12,10 +12,7 @@ import net.minecraft.resources.Identifier;
 import org.bukkit.Server;
 import org.bukkit.World;
 import org.bukkit.command.CommandSender;
-import org.checkerframework.checker.nullness.qual.NonNull;
-import org.checkerframework.framework.qual.DefaultQualifier;
 
-@DefaultQualifier(NonNull.class)
 public final class CommandUtil {
     private CommandUtil() {
     }

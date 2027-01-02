@@ -61,6 +61,7 @@ import net.minecraft.commands.arguments.ObjectiveCriteriaArgument;
 import net.minecraft.commands.arguments.PatternStringArgument;
 import net.minecraft.commands.arguments.RangeArgument;
 import net.minecraft.commands.arguments.ResourceArgument;
+import net.minecraft.commands.arguments.ResourceOrTagArgument;
 import net.minecraft.commands.arguments.ScoreboardSlotArgument;
 import net.minecraft.commands.arguments.SerializableArgument;
 import net.minecraft.commands.arguments.StyleArgument;
@@ -81,6 +82,8 @@ import net.minecraft.commands.arguments.item.ItemArgument;
 import net.minecraft.commands.arguments.item.ItemPredicateArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -406,6 +409,16 @@ public class VanillaArgumentProviderImpl implements VanillaArgumentProvider {
         return this.wrap(
             ResourceArgument.resource(PaperRegistries.registryToNms(registryKey)),
             nmsRegistryKey -> TypedKey.create(registryKey, CraftNamespacedKey.fromMinecraft(nmsRegistryKey.key().identifier()))
+        );
+    }
+
+    // expose to api?
+    @SuppressWarnings("unchecked")
+    public static <T> ArgumentType<List<Holder<T>>> resourceOrTag(final ResourceKey<? extends Registry<T>> registryKey) {
+        final ArgumentType<ResourceOrTagArgument.Result<T>> base = (ArgumentType<ResourceOrTagArgument.Result<T>>) (ArgumentType<?>) ResourceOrTagArgument.resourceOrTag(registryKey);
+        return new NativeWrapperArgumentType<>(
+            base,
+            result -> result.unwrap().map(List::of, tag -> tag.stream().toList())
         );
     }
 

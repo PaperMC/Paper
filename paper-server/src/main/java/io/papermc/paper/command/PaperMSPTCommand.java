@@ -15,7 +15,6 @@ import java.util.Locale;
 import net.kyori.adventure.text.Component;
 import net.minecraft.server.MinecraftServer;
 import org.bukkit.command.CommandSender;
-import org.jspecify.annotations.NullMarked;
 
 import static net.kyori.adventure.text.Component.text;
 import static net.kyori.adventure.text.format.NamedTextColor.GOLD;
@@ -24,7 +23,7 @@ import static net.kyori.adventure.text.format.NamedTextColor.GREEN;
 import static net.kyori.adventure.text.format.NamedTextColor.RED;
 import static net.kyori.adventure.text.format.NamedTextColor.YELLOW;
 
-@NullMarked
+@SuppressWarnings("checkstyle:AbbreviationAsWordInName")
 public class PaperMSPTCommand {
     public static final String DESCRIPTION = "View server tick times";
 
@@ -40,11 +39,11 @@ public class PaperMSPTCommand {
             .build();
     }
 
-    private int execute(CommandContext<CommandSourceStack> context) {
-        CommandSender sender = context.getSource().getSender();
-        MinecraftServer server = MinecraftServer.getServer();
+    private int execute(final CommandContext<CommandSourceStack> context) {
+        final CommandSender sender = context.getSource().getSender();
+        final MinecraftServer server = MinecraftServer.getServer();
 
-        List<Component> times = new ArrayList<>();
+        final List<Component> times = new ArrayList<>();
         times.addAll(eval(server.tickTimes5s));
         times.addAll(eval(server.tickTimes10s));
         times.addAll(eval(server.tickTimes1m));
@@ -81,15 +80,15 @@ public class PaperMSPTCommand {
         return Command.SINGLE_SUCCESS;
     }
 
-    private static List<Component> eval(TickData tickData) {
-        TickData.TickReportData reportData = tickData.generateTickReport(null, System.nanoTime(), MinecraftServer.getServer().tickRateManager().nanosecondsPerTick());
-        double avgD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().average() * 1.0E-6D;
-        double minD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().least() * 1.0E-6D;
-        double maxD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().greatest() * 1.0E-6D;
+    private static List<Component> eval(final TickData tickData) {
+        final TickData.TickReportData reportData = tickData.generateTickReport(null, System.nanoTime(), MinecraftServer.getServer().tickRateManager().nanosecondsPerTick());
+        final double avgD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().average() * 1.0e-6d;
+        final double minD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().least() * 1.0e-6d;
+        final double maxD = reportData == null ? 0.0 : reportData.timePerTickData().segmentAll().greatest() * 1.0e-6d;
         return Arrays.asList(getColor(avgD), getColor(minD), getColor(maxD));
     }
 
-    private static Component getColor(double avg) {
+    private static Component getColor(final double avg) {
         return text(DF.format(avg), avg >= 50 ? RED : avg >= 40 ? YELLOW : GREEN);
     }
 }

@@ -31,11 +31,9 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.craftbukkit.util.CraftMagicNumbers;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
-import org.jspecify.annotations.NullMarked;
 
-@NullMarked
-public class PaperPluginsCommand {
-    public static final String DESCRIPTION = "Gets a list of plugins running on the server";
+public final class PaperPluginsCommand {
+    static final String DESCRIPTION = "Gets a list of plugins running on the server";
 
     private static final TextColor INFO_COLOR = TextColor.color(52, 159, 218);
 
@@ -64,16 +62,16 @@ public class PaperPluginsCommand {
 
     private static final Component INFO_ICON_SERVER_PLUGIN = INFO_ICON_START.hoverEvent(SERVER_PLUGIN_INFO).clickEvent(ClickEvent.openUrl("https://docs.papermc.io/paper/adding-plugins"));
 
-    private static final Type JAVA_PLUGIN_PROVIDER_TYPE = new TypeToken<PluginProvider<JavaPlugin>>() {}.getType();
+    private static final Type JAVA_PLUGIN_PROVIDER_TYPE = new TypeToken<PluginProvider<JavaPlugin>>() { }.getType();
 
     public static LiteralCommandNode<CommandSourceStack> create() {
-        final PaperPluginsCommand command = new PaperPluginsCommand();
         return Commands.literal("plugins")
             .requires(Commands.hasPermission("bukkit.command.plugins"))
-            .executes(command::execute)
+            .executes(PaperPluginsCommand::execute)
             .build();
     }
 
+    @SuppressWarnings("checkstyle:IllegalType")
     private static <T> List<Component> formatProviders(final TreeMap<String, PluginProvider<T>> plugins) {
         final List<Component> components = new ArrayList<>(plugins.size());
         for (final PluginProvider<T> entry : plugins.values()) {
@@ -131,9 +129,9 @@ public class PaperPluginsCommand {
     }
 
     private static Component asPlainComponents(final String strings) {
-        final net.kyori.adventure.text.TextComponent.Builder builder = Component.text();
+        final TextComponent.Builder builder = Component.text();
         for (final String string : strings.split("\n")) {
-            builder.append(Component.newline());
+            builder.appendNewline();
             builder.append(Component.text(string, NamedTextColor.WHITE));
         }
 
@@ -160,8 +158,10 @@ public class PaperPluginsCommand {
                 case ERRORED -> NamedTextColor.RED;
             };
         } else if (provider instanceof final PaperPluginParent.PaperServerPluginProvider serverPluginProvider && serverPluginProvider.shouldSkipCreation()) {
+            // CHECKSTYLE:OFF
             // Paper plugins will be skipped if their provider is skipped due to their initializer failing.
             // Show them as red
+            // CHECKSTYLE:ON
             return NamedTextColor.RED;
         } else {
             // Separated for future logic choice, but this indicated a provider that failed to load due to
@@ -170,7 +170,8 @@ public class PaperPluginsCommand {
         }
     }
 
-    private int execute(CommandContext<CommandSourceStack> context) {
+    @SuppressWarnings("checkstyle:IllegalType")
+    private static int execute(CommandContext<CommandSourceStack> context) {
         final CommandSender sender = context.getSource().getSender();
         final TreeMap<String, PluginProvider<JavaPlugin>> paperPlugins = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         final TreeMap<String, PluginProvider<JavaPlugin>> spigotPlugins = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
@@ -211,5 +212,8 @@ public class PaperPluginsCommand {
         }
 
         return Command.SINGLE_SUCCESS;
+    }
+
+    private PaperPluginsCommand() {
     }
 }
