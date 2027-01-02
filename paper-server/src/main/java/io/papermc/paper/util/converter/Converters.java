@@ -80,6 +80,16 @@ public final class Converters {
         );
     }
 
+    // a value that is a single holder of a data-driven registry value, see HolderConverter
+    public static <M, A extends Keyed> HolderConverter<Holder<M>, M, A> holder(final ResourceKey<? extends Registry<M>> registryKey) { // todo remove Keyed
+        return holder(registryKey, Function.identity(), Function.identity());
+    }
+
+    // a value that wraps a single holder of a data-driven registry value, see HolderConverter
+    public static <V, M, A extends Keyed> HolderConverter<V, M, A> holder(final ResourceKey<? extends Registry<M>> registryKey, final Function<V, Holder<M>> unwrap, final Function<Holder<M>, V> wrap) { // todo remove Keyed
+        return new HolderConverter<>(registryKey, unwrap, wrap, registryElement(registryKey));
+    }
+
     public static <M, A extends Handleable<M>> Converter<M, A> wrapper(final Function<M, A> vanillaToApi) {
         return Converter.direct(vanillaToApi, Handleable::getHandle);
     }

@@ -3,10 +3,11 @@ package io.papermc.paper.util.converter;
 import com.mojang.serialization.DataResult;
 import com.mojang.serialization.DynamicOps;
 import com.mojang.serialization.Encoder;
+import io.papermc.paper.registry.data.util.Conversions;
 import java.util.Optional;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.NullOps;
 import net.minecraft.util.Unit;
-import org.bukkit.craftbukkit.CraftRegistry;
 
 public record CodecConverter<M, A>(
     Converter<M, A> converter,
@@ -26,7 +27,7 @@ public record CodecConverter<M, A>(
     public Optional<String> validate(final M value, final boolean requireRegistryAccess) {
         DynamicOps<Unit> ops = NullOps.INSTANCE;
         if (requireRegistryAccess) {
-            ops = CraftRegistry.getMinecraftRegistry().createSerializationContext(ops);
+            ops = RegistryOps.create(ops, Conversions.current().lookup());
         }
         return this.serializer.encodeStart(ops, value).error().map(DataResult.Error::message);
     }
