@@ -5,39 +5,19 @@
          private static CompoundTag loadCompound(final DataInput input, final NbtAccounter accounter) throws IOException {
              accounter.accountBytes(48L);
 -            Map<String, Tag> values = Maps.newHashMap();
-+            it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> values = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f); // Paper - Reduce memory footprint of CompoundTag
++            Map<String, Tag> values = new HashMap<>();
  
              byte tagType;
              while ((tagType = input.readByte()) != 0) {
-@@ -165,7 +_,7 @@
-     }
- 
-     public CompoundTag() {
--        this(new HashMap<>());
-+        this(new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(8, 0.8f)); // Paper - Reduce memory footprint of CompoundTag
-     }
- 
-     @Override
-@@ -394,9 +_,16 @@
+@@ -394,7 +_,7 @@
  
      @Override
      public CompoundTag copy() {
 -        HashMap<String, Tag> newTags = new HashMap<>();
--        this.tags.forEach((key, tag) -> newTags.put(key, tag.copy()));
--        return new CompoundTag(newTags);
-+        // Paper start - Reduce memory footprint of CompoundTag
-+        it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<String, Tag> ret = new it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap<>(this.tags.size(), 0.8f);
-+        java.util.Iterator<java.util.Map.Entry<String, Tag>> iterator = (this.tags instanceof it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap) ? ((it.unimi.dsi.fastutil.objects.Object2ObjectOpenHashMap)this.tags).object2ObjectEntrySet().fastIterator() : this.tags.entrySet().iterator();
-+        while (iterator.hasNext()) {
-+            Map.Entry<String, Tag> entry = iterator.next();
-+            ret.put(entry.getKey(), entry.getValue().copy());
-+        }
-+
-+        return new CompoundTag(ret);
-+        // Paper end - Reduce memory footprint of CompoundTag
++        HashMap<String, Tag> newTags = HashMap.newHashMap(this.tags.size()); // Paper - presize map
+         this.tags.forEach((key, tag) -> newTags.put(key, tag.copy()));
+         return new CompoundTag(newTags);
      }
- 
-     @Override
 @@ -517,22 +_,47 @@
          this.merge((CompoundTag)codec.encoder().encodeStart(ops, value).getOrThrow());
      }

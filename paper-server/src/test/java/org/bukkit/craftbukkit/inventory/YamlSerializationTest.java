@@ -40,14 +40,14 @@ public class YamlSerializationTest {
         testYamlRoundTrip(item, """
             item:
               ==: org.bukkit.inventory.ItemStack
-              DataVersion: %s
-              id: minecraft:written_book
-              count: 1
               components:
-                minecraft:written_book_content: '{author:"The Destroyer",pages:[{raw:"hi"}],title:{raw:"Jon"}}'
-                minecraft:glider: '{}'
                 minecraft:enchantments: '{"minecraft:aqua_affinity":1,"minecraft:density":2}'
                 minecraft:tool: '{rules:[{blocks:"minecraft:acacia_door",correct_for_drops:1b,speed:1.0f}]}'
+                minecraft:written_book_content: '{author:"The Destroyer",pages:[{raw:"hi"}],title:{raw:"Jon"}}'
+                minecraft:glider: '{}'
+              count: 1
+              id: minecraft:written_book
+              DataVersion: %s
               schema_version: 1
             """.formatted(Bukkit.getUnsafe().getDataVersion()));
     }
@@ -67,12 +67,12 @@ public class YamlSerializationTest {
         testYamlRoundTrip(item, """
             item:
               ==: org.bukkit.inventory.ItemStack
-              DataVersion: %s
-              id: minecraft:written_book
-              count: 1
               components:
-                minecraft:written_book_content: '{author:"The Destroyer",pages:[{raw:"hi"}],title:{raw:"Jon"}}'
                 minecraft:enchantments: '{"minecraft:aqua_affinity":1,"minecraft:density":2}'
+                minecraft:written_book_content: '{author:"The Destroyer",pages:[{raw:"hi"}],title:{raw:"Jon"}}'
+              count: 1
+              id: minecraft:written_book
+              DataVersion: %s
               schema_version: 1
             """.formatted(Bukkit.getUnsafe().getDataVersion()));
     }
